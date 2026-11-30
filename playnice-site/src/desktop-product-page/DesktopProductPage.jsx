@@ -321,7 +321,7 @@ export default function DesktopProductPage({
                 <span className="desktop-product-page__sale">SALE · {String(product.discount.size).toUpperCase()} · -{product.discount.percent}%</span>
               ) : null}
 
-              {!noteMapOpen && product.image ? <ProductImageZoom key={product.slug} product={product} lang={lang} discount={Boolean(product.discount)} /> : null}
+              {(noteMapOpen ? product.noteMap : product.image) ? <ProductImageZoom key={product.slug} product={product} lang={lang} notesMode={noteMapOpen} discount={Boolean(product.discount)&&!noteMapOpen} /> : null}
               {!noteMapOpen ? (
                 <button
                   type="button"

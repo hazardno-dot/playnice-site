@@ -9,5 +9,17 @@
 .pn-image-zoom-actions button{min-width:40px;height:44px;border-radius:10px;background:#191713;color:#e1c080;border:1px solid #665538;padding:0 8px;font:inherit;cursor:pointer}
 .pn-image-zoom-actions button:disabled{opacity:.4;cursor:default}
 .pn-image-zoom-stage{flex:1;min-height:0;width:min(100%,calc(100dvh - 80px));display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
-.pn-image-zoom-stage img{width:100%;height:100%;max-height:100%;object-fit:contain;pointer-events:none;transform-origin:center}
+.pn-image-zoom-stage>img{width:100%;height:100%;max-height:100%;object-fit:contain;pointer-events:none;transform-origin:center}
 @media(max-width:760px){.pn-image-zoom-trigger{top:12px;right:12px}.pn-image-zoom-toolbar{flex-wrap:wrap}.pn-image-zoom-toolbar>span{flex-basis:100%}.pn-image-zoom-actions{margin-left:auto}.pn-image-zoom-stage{width:100%}}
+
+/* Fullscreen notes: render the actual component, not a bitmap. */
+.pn-note-zoom-stage{width:min(100%,960px);container-type:inline-size}
+.pn-note-zoom-content{width:100%;max-height:100%;transform-origin:center;pointer-events:none}
+.pn-note-zoom-content .the-note-map,.pn-note-zoom-content .the-note-map__panel{position:relative;inset:auto;height:auto;width:100%;padding:0;pointer-events:none}
+.pn-note-zoom-content .the-note-map__levels{width:100%;gap:clamp(10px,2cqw,22px)}
+.pn-note-zoom-content .the-note-map__level{width:100%;flex-wrap:wrap;gap:clamp(5px,1.4cqw,14px)}
+.pn-note-zoom-content .the-note-map__note{width:clamp(42px,12cqw,96px);gap:6px;animation:none!important;opacity:1;transform:none;pointer-events:none}
+.pn-note-zoom-content .the-note-map__thumb{width:clamp(36px,10cqw,80px);height:clamp(36px,10cqw,80px)}
+.pn-note-zoom-content .the-note-map__name{width:100%;font-size:clamp(10px,1.8cqw,16px);line-height:1.2;display:block;overflow:visible;overflow-wrap:anywhere;-webkit-line-clamp:unset}
+.pn-note-zoom-content .the-note-map__thumb img{opacity:1;mix-blend-mode:screen}
+@media(max-width:760px){.pn-note-zoom-stage{width:100%}}

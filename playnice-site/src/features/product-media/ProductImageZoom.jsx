@@ -1,13 +1,16 @@
 import React,{useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {productDisplayImage,fallbackProductImage} from "./signatureMedia";
+import TheNoteMap from "../note-map/TheNoteMap";
 import "./product-image-zoom.css";
 const clamp=n=>Math.max(1,Math.min(4,n));
-export default function ProductImageZoom({product,lang,discount=false}){
+export default function ProductImageZoom({product,lang,discount=false,notesMode=false}){
  const [open,setOpen]=useState(false),[scale,setScale]=useState(1);
  const trigger=useRef(null),dialog=useRef(null),stage=useRef(null),closeRef=useRef(null),pinch=useRef(null),pointers=useRef(new Map()),drag=useRef(null);
  const [position,setPosition]=useState({x:0,y:0});
  const sr=lang==="sr";
+ const zoomLabel=notesMode?(sr?"Uvećaj note parfema":"Enlarge fragrance notes"):(sr?"Uvećaj fotografiju":"Enlarge image");
+ const transform={transform:"translate("+position.x+"px,"+position.y+"px) scale("+scale+")"};
  function changeScale(next){setScale(clamp(next));if(next<=1)setPosition({x:0,y:0});}
  function close(){setOpen(false);}
  useEffect(()=>{
@@ -55,12 +58,12 @@ export default function ProductImageZoom({product,lang,discount=false}){
  }
  function up(e){pointers.current.delete(e.pointerId);pinch.current=null;drag.current=null;}
  return <>
-   <button ref={trigger} type="button" data-product-image-zoom className={"pn-image-zoom-trigger"+(discount?" has-sale":"")} aria-label={sr?"Uvećaj fotografiju":"Enlarge image"} title={sr?"Uvećaj fotografiju":"Enlarge image"} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setScale(1);setPosition({x:0,y:0});setOpen(true);}}>
+   <button ref={trigger} type="button" data-product-image-zoom className={"pn-image-zoom-trigger"+(discount?" has-sale":"")} aria-label={zoomLabel} title={zoomLabel} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setScale(1);setPosition({x:0,y:0});setOpen(true);}}>
      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>
    </button>
-   {open&&createPortal(<div className="pn-image-zoom-overlay" ref={dialog} role="dialog" aria-modal="true" aria-label={product.name} onClick={e=>{e.stopPropagation();if(e.target===e.currentTarget)close();}}>
+   {open&&createPortal(<div className="pn-image-zoom-overlay" ref={dialog} role="dialog" aria-modal="true" aria-label={product.name+(notesMode?" — The Note Map":"")} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchCancel={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();if(e.target===e.currentTarget)close();}}>
      <div className="pn-image-zoom-toolbar">
-       <span>{product.name}</span>
+       <span>{product.name}{notesMode?" · THE NOTE MAP":""}</span>
        <div className="pn-image-zoom-actions">
          <button type="button" disabled={scale<=1} onClick={()=>changeScale(scale-.5)} aria-label={sr?"Smanji":"Zoom out"}>−</button>
          <button type="button" onClick={()=>changeScale(1)} aria-label={sr?"Vrati veličinu":"Reset zoom"}>{Math.round(scale*100)}%</button>
@@ -68,8 +71,8 @@ export default function ProductImageZoom({product,lang,discount=false}){
          <button ref={closeRef} type="button" onClick={close} aria-label={sr?"Zatvori":"Close"}>×</button>
        </div>
      </div>
-     <div ref={stage} className="pn-image-zoom-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onDoubleClick={()=>changeScale(scale>1?1:2)}>
-       <img draggable={false} src={productDisplayImage(product)} alt={product.name} onError={e=>fallbackProductImage(e,product)} style={{transform:"translate("+position.x+"px,"+position.y+"px) scale("+scale+")"}}/>
+     <div ref={stage} className={"pn-image-zoom-stage"+(notesMode?" pn-note-zoom-stage":"")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onDoubleClick={()=>changeScale(scale>1?1:2)}>
+       {notesMode ? <div className="pn-note-zoom-content" style={transform}><TheNoteMap notes={product.noteMap} lang={lang} open /></div> : <img draggable={false} src={productDisplayImage(product)} alt={product.name} onError={e=>fallbackProductImage(e,product)} style={transform}/> }
      </div>
    </div>,document.body)}
  </>;

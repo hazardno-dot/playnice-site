@@ -426,7 +426,7 @@ export default function MobileProductPage({
           onTouchEnd={handleSignatureTouchEnd}
           onTouchCancel={handleSignatureTouchCancel}
           onClickCapture={(event) => {
-            if (event.target.closest?.('[data-product-image-zoom]')) return;
+            if (event.target.closest?.('[data-product-image-zoom], .pn-image-zoom-overlay')) return;
             if (suppressSignatureClickRef.current && event.detail !== 0) {
               suppressSignatureClickRef.current = false;
               event.preventDefault();
@@ -445,7 +445,7 @@ export default function MobileProductPage({
             </span>
           ) : null}
 
-          {!noteMapOpen && product.image ? <ProductImageZoom key={product.slug} product={product} lang={lang} /> : null}
+          {(noteMapOpen ? product.noteMap : product.image) ? <ProductImageZoom key={product.slug} product={product} lang={lang} notesMode={noteMapOpen} /> : null}
           <button
             type="button"
             className={`mobile-product-page__image-button ${product.noteMap ? "has-note-map" : ""}`}
