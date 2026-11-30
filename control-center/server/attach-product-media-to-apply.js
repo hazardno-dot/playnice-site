@@ -92,25 +92,29 @@ export default async function handler(req, res) {
     const stageRef = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/${encodeURIComponent(mediaStage.branch)}`);
     if (!stageRef?.object?.sha) return json(res, 409, { error: "Product media staging branch no longer exists." });
 
-    const attached = [];
-    const changed = [];
+    if (draft.apply_branch === "main" || draft.apply_branch === mediaStage.branch) return json(res,409,{error:"Invalid Product preview branch."});
+    const prefix = "cc-product-media-stage-"+slug+"-";
+    if (!mediaStage.branch.startsWith(prefix) || !/^\d{12}$/.test(mediaStage.branch.slice(prefix.length))) return json(res,409,{error:"Invalid Product media staging branch."});
+    const pr = await github(`/repos/${OWNER}/${REPO_NAME}/pulls/${draft.apply_pr_number}`);
+    if(pr.state!=="open" || pr.head?.ref!==draft.apply_branch || pr.base?.ref!=="main" || pr.head?.repo?.full_name!==REPO) return json(res,409,{error:"Product preview PR no longer matches the draft."});
+    const destinationRef = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/${encodeURIComponent(draft.apply_branch)}`);
+    const parent = destinationRef.object.sha;
+    const parentCommit = await github(`/repos/${OWNER}/${REPO_NAME}/git/commits/${parent}`);
+    const attached = [], changed = [], entries = [];
     for (const path of mediaStage.files) {
-      const source = await githubFile(path, mediaStage.branch);
-      if (!source?.content || !source?.sha) throw new Error(`Staged media file is missing: ${path}`);
-      const destination = await githubFile(path, draft.apply_branch);
+      const source = await githubFile(path, stageRef.object.sha);
+      if (!source?.sha || source.type!=="file") throw new Error(`Staged media file is missing: ${path}`);
+      const destination = await githubFile(path, parent);
       if (destination?.sha !== source.sha) {
-        await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            message: `Control Center apply: ${slug} product media`,
-            content: String(source.content).replace(/\s+/g, ""),
-            ...(destination?.sha ? { sha: destination.sha } : {}),
-            branch: draft.apply_branch,
-          }),
-        });
+        entries.push({path,mode:"100644",type:"blob",sha:source.sha});
         changed.push(path);
       }
       attached.push(path);
+    }
+    if(entries.length){
+      const tree = await github(`/repos/${OWNER}/${REPO_NAME}/git/trees`,{method:"POST",body:JSON.stringify({base_tree:parentCommit.tree.sha,tree:entries})});
+      const commit = await github(`/repos/${OWNER}/${REPO_NAME}/git/commits`,{method:"POST",body:JSON.stringify({message:`Control Center apply: ${slug} product media (atomic)`,tree:tree.sha,parents:[parent]})});
+      await github(`/repos/${OWNER}/${REPO_NAME}/git/refs/heads/${encodeURIComponent(draft.apply_branch)}`,{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
     }
 
     if (changed.length) {
