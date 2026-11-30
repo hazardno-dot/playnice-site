@@ -3,7 +3,7 @@ import {products} from "@shop/data/products/index.js";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import "./signature-image-studio.css";
-import {saveSignatureRow,loadSignatureRows,restoreSignatureRows,importMissingSignatureRows} from "./signatureBulkStorage.mjs";
+import {saveSignatureRow,loadSignatureRows,restoreSignatureRows,importMissingSignatureRows,generatedApprovalCandidates,approveGeneratedSignatureRows} from "./signatureBulkStorage.mjs";
 
 import {exportSignaturePackage,importSignaturePackage} from "./signatureBulkTransfer.mjs";
 import {signatureBatchPlan} from "./signatureBulkPlan.mjs";
@@ -76,6 +76,22 @@ export default function SignatureBulkStudio(){
     }finally{if(run.current===controller)run.current=null;if(mounted.current)setBusy(false);}
   }
   const [transferMessage,setTransferMessage]=useState("");
+  const [confirmAll,setConfirmAll]=useState(false),[approvalMessage,setApprovalMessage]=useState("");
+  const candidates=generatedApprovalCandidates(Object.entries(rows).map(([slug,row])=>({...row,slug,version:1})),catalog);
+  useEffect(()=>{setConfirmAll(false);},[rows]);
+  async function approveAll(){
+    if(!storageReady||run.current||writing.current||!confirmAll||!candidates.length)return;
+    writing.current=true;setSaving(true);setStorageError("");setApprovalMessage("");
+    try{
+      const updated=await approveGeneratedSignatureRows(catalog,candidates.map(r=>r.slug));
+      if(mounted.current){
+        const next={...results.current};
+        for(const row of updated)next[row.slug]={...next[row.slug],...row};
+        results.current=next;setRows(next);setApprovalMessage(updated.length+" generated products approved and saved locally.");
+      }
+    }catch(error){if(mounted.current)setStorageError(error.message);}
+    finally{writing.current=false;if(mounted.current){setSaving(false);setConfirmAll(false);}}
+  }
   const [prepared,setPrepared]=useState(null),[applyMessage,setApplyMessage]=useState(""),[applyResult,setApplyResult]=useState(null);
   useEffect(()=>{setPrepared(null);setApplyResult(null);setApplyMessage("");},[rows]);
   async function apply(kind){
@@ -143,6 +159,9 @@ export default function SignatureBulkStudio(){
     {open&&<>
       <div className="signature-bulk-toolbar"><button type="button" disabled={!storageReady||saving||busy||!values.length} onClick={()=>transfer("export")}>Export backup</button><label>Import backup <input type="file" accept=".json,application/json" disabled={!storageReady||saving||busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)transfer("import",file);}}/></label></div>
       {transferMessage&&<small role="status">{transferMessage}</small>}
+      <div className="signature-bulk-toolbar"><button type="button" disabled={!storageReady||saving||busy||!candidates.length} onClick={()=>setConfirmAll(true)}>Approve all generated ({candidates.length})</button></div>
+      {confirmAll&&<div className="signature-bulk-card" role="group" aria-label="Confirm bulk approval"><strong>Approve {candidates.length} generated products?</strong><small>Confirm that you have visually reviewed these compositions. Products marked Review or Error are excluded. No GitHub writes.</small><div className="signature-bulk-toolbar"><button type="button" disabled={saving||busy} onClick={approveAll}>Confirm approval</button><button type="button" disabled={saving} onClick={()=>setConfirmAll(false)}>Cancel</button></div></div>}
+      {approvalMessage&&<small role="status">{approvalMessage}</small>}
       {uploadPlan&&<small>Approved upload plan: {uploadPlan.products} products · {uploadPlan.files} Signature files · {uploadPlan.chunks.length} preparation batches.</small>}
       <div className="signature-bulk-toolbar"><button type="button" disabled={!storageReady||saving||busy||!uploadPlan?.products} onClick={()=>apply("prepare")}>Prepare approved files</button><button type="button" disabled={!prepared||saving||busy||Boolean(applyResult)} onClick={()=>apply("finalize")}>Create bulk preview PR</button></div>
       {applyMessage&&<small role="status">{applyMessage}</small>}{applyResult?.url&&<a href={applyResult.url} target="_blank" rel="noreferrer">Open Draft PR #{applyResult.pr}</a>}

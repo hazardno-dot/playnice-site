@@ -44,3 +44,27 @@ export async function importMissingSignatureRows(records){
    }
  });}finally{db.close();}
 }
+
+export function generatedApprovalCandidates(records,catalog){
+ return restoreSignatureRows(records,catalog).filter(r=>r.status==="generated"&&!r.reduced);
+}
+export async function approveGeneratedSignatureRows(catalog,expectedSlugs){
+ const db=await openDb();
+ try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,"readwrite"),store=tx.objectStore(STORE);
+   let updated=[],failure;
+   tx.oncomplete=()=>resolve(updated);
+   tx.onerror=()=>reject(tx.error||new Error("Bulk approval failed."));
+   tx.onabort=()=>reject(failure||tx.error||new Error("Bulk approval aborted."));
+   const request=store.getAll();
+   request.onsuccess=()=>{
+     const candidates=generatedApprovalCandidates(request.result,catalog);
+     const expected=new Set(expectedSlugs);
+     if(candidates.length!==expected.size||candidates.some(r=>!expected.has(r.slug))){
+       failure=new Error("Local results changed. Reload and review before approving.");tx.abort();return;
+     }
+     updated=candidates.map(r=>signatureRecord(r.slug,{...r,status:"approved"}));
+     for(const row of updated)store.put(row);
+   };
+ });}finally{db.close();}
+}
