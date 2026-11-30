@@ -128,7 +128,20 @@ export async function renderSignatureImage({source,template,name="",settings={},
   }
   const d=layout.decant;
   ctx.drawImage(sample,d.x,d.y,d.width,d.height);
-  const blob=await toBlob(canvas,"image/webp",0.92);
-  if(blob.type!=="image/webp") throw new Error("WebP export unavailable.");
-  return {blob,analysis,layout,color};
+  const blob=await encodeSignatureWebp(canvas,500000,[0.92,0.86,0.8,0.74,0.68,0.6]);
+  const {canvas:thumb,ctx:tc}=canvasOf(320,320);
+  tc.imageSmoothingEnabled=true;
+  tc.imageSmoothingQuality="high";
+  tc.drawImage(canvas,0,0,320,320);
+  const thumbnail=await encodeSignatureWebp(thumb,30000,[0.86,0.8,0.74,0.68,0.62,0.56,0.5,0.42,0.34,0.25]);
+  return {blob,thumbnail,analysis,layout,color};
+}
+
+async function encodeSignatureWebp(canvas,maxBytes,qualities) {
+  for(const quality of qualities){
+    const blob=await toBlob(canvas,"image/webp",quality);
+    if(blob.type!=="image/webp") throw new Error("WebP export unavailable.");
+    if(blob.size<=maxBytes)return blob;
+  }
+  throw new Error("Signature "+canvas.width+"px image exceeds "+Math.round(maxBytes/1000)+" KB budget. Review source image.");
 }
