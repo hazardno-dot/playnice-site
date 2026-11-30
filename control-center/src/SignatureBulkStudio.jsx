@@ -3,6 +3,7 @@ import {products} from "@shop/data/products/index.js";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import "./signature-image-studio.css";
+import {saveSignatureRow,loadSignatureRows,restoreSignatureRows} from "./signatureBulkStorage.mjs";
 
 const catalog=products.filter(p=>p.slug);
 const labelRect={x:0.075,y:0.47,width:0.85,height:0.32};
@@ -13,17 +14,32 @@ const preset=p=>{
 };
 export default function SignatureBulkStudio(){
   const [open,setOpen]=useState(false),[rows,setRows]=useState({}),[busy,setBusy]=useState(false),[filter,setFilter]=useState("all"),[query,setQuery]=useState(""),[limit,setLimit]=useState("10"),[zoom,setZoom]=useState(null);
-  const results=useRef({}),run=useRef(null),mounted=useRef(true);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;run.current?.abort();Object.values(results.current).forEach(r=>{if(r.url)URL.revokeObjectURL(r.url);if(r.thumbUrl)URL.revokeObjectURL(r.thumbUrl);});};},[]);
+  const [storageReady,setStorageReady]=useState(false),[storageError,setStorageError]=useState(""),[saving,setSaving]=useState(false);
+  const results=useRef({}),run=useRef(null),mounted=useRef(true),writing=useRef(false);
+  useEffect(()=>{
+    mounted.current=true;let cancelled=false;
+    loadSignatureRows().then(records=>{
+      if(cancelled)return;
+      const restored={};
+      for(const row of restoreSignatureRows(records,catalog)){
+        restored[row.slug]={...row,url:row.blob?URL.createObjectURL(row.blob):undefined,thumbUrl:row.thumbnail?URL.createObjectURL(row.thumbnail):undefined};
+      }
+      results.current=restored;setRows(restored);setStorageReady(true);
+    }).catch(error=>{if(!cancelled)setStorageError("Could not restore local results: "+error.message);});
+    return()=>{cancelled=true;mounted.current=false;run.current?.abort();Object.values(results.current).forEach(r=>{if(r.url)URL.revokeObjectURL(r.url);if(r.thumbUrl)URL.revokeObjectURL(r.thumbUrl);});};
+  },[]);
   useEffect(()=>{if(!zoom)return;const close=e=>{if(e.key==="Escape")setZoom(null);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[zoom]);
-  function save(slug,row){
+  async function save(slug,row){
+    try {await saveSignatureRow(slug,row);} catch(error){if(row.url&&row.url!==results.current[slug]?.url)URL.revokeObjectURL(row.url);if(row.thumbUrl&&row.thumbUrl!==results.current[slug]?.thumbUrl)URL.revokeObjectURL(row.thumbUrl);if(mounted.current)setStorageError("Local save failed: "+error.message);throw error;}
+    if(!mounted.current){if(row.url)URL.revokeObjectURL(row.url);if(row.thumbUrl)URL.revokeObjectURL(row.thumbUrl);return;}
     const prior=results.current[slug];
     if(prior?.url&&prior.url!==row.url)URL.revokeObjectURL(prior.url);
     if(prior?.thumbUrl&&prior.thumbUrl!==row.thumbUrl)URL.revokeObjectURL(prior.thumbUrl);
     results.current={...results.current,[slug]:row};if(mounted.current)setRows(results.current);
   }
   async function generate(items){
-    if(run.current||!items.length)return;
+    if(run.current||writing.current||!storageReady||!items.length)return;
+    setStorageError("");
     const controller=new AbortController();run.current=controller;setBusy(true);
     try{
       for(const p of items){
@@ -45,8 +61,10 @@ export default function SignatureBulkStudio(){
           const config=preset(p);
           const r=await renderSignatureImage({source,template:master,...config});
           if(controller.signal.aborted||!mounted.current)break;
-          save(p.slug,{status:r.layout.reduced?"review":"generated",url:URL.createObjectURL(r.blob),thumbUrl:URL.createObjectURL(r.thumbnail),blob:r.blob,thumbnail:r.thumbnail,color:r.color,reduced:r.layout.reduced,config});
-        }catch(error){if(!controller.signal.aborted&&mounted.current)save(p.slug,{status:"error",error:error.message||String(error)});}
+          await save(p.slug,{sourcePath:p.image,status:r.layout.reduced?"review":"generated",url:URL.createObjectURL(r.blob),thumbUrl:URL.createObjectURL(r.thumbnail),blob:r.blob,thumbnail:r.thumbnail,color:r.color,reduced:r.layout.reduced,config});
+        }catch(error){if(!controller.signal.aborted&&mounted.current){
+          try{await save(p.slug,{sourcePath:p.image,status:"error",error:error.message||String(error)});}catch{controller.abort();break;}
+        }}
         finally{if(source)URL.revokeObjectURL(source);}
         if(!controller.signal.aborted)await new Promise(resolve=>setTimeout(resolve,30));
       }
@@ -55,16 +73,22 @@ export default function SignatureBulkStudio(){
   const values=Object.values(rows),approved=values.filter(r=>r.status==="approved").length;
   const pending=catalog.filter(p=>!rows[p.slug]);
   const visible=catalog.filter(p=>(!query||[p.name,p.slug,p.shortName].join(" ").toLowerCase().includes(query.toLowerCase()))&&(filter==="all"||(rows[p.slug]?.status||"pending")===filter));
-  const select=(p,status)=>{const r=results.current[p.slug];if(r?.blob)save(p.slug,{...r,status});};
+  const select=async(p,status)=>{
+    const r=results.current[p.slug];if(!r?.blob||run.current||writing.current||!storageReady)return;
+    writing.current=true;setSaving(true);setStorageError("");
+    try{await save(p.slug,{...r,status});}catch{}finally{writing.current=false;if(mounted.current)setSaving(false);}
+  };
   return <section className="signature-studio signature-bulk">
     <header><strong>Bulk Signature Generator</strong><button type="button" onClick={()=>setOpen(v=>!v)}>{open?"Hide":"Open"}</button></header>
     <small>{catalog.length} catalog products · {values.length} processed · {approved} approved · Local review only</small>
+    <small role="status">{storageReady?(saving?"Saving locally…":"Local storage ready · results restored on reload"):"Opening local storage…"}</small>
+    {storageError&&<p role="alert">{storageError}</p>}
     {open&&<>
       <div className="signature-bulk-toolbar">
-        <label>Batch size <select value={limit} disabled={busy} onChange={e=>setLimit(e.target.value)}><option value="10">10</option><option value="25">25</option><option value="all">All remaining</option></select></label>
-        <button type="button" disabled={busy||!pending.length} onClick={()=>generate(limit==="all"?pending:pending.slice(0,Number(limit)))}>Generate next batch</button>
+        <label>Batch size <select value={limit} disabled={!storageReady||saving||busy} onChange={e=>setLimit(e.target.value)}><option value="10">10</option><option value="25">25</option><option value="all">All remaining</option></select></label>
+        <button type="button" disabled={!storageReady||saving||busy||!pending.length} onClick={()=>generate(limit==="all"?pending:pending.slice(0,Number(limit)))}>Generate next batch</button>
         <button type="button" disabled={!busy} onClick={()=>run.current?.abort()}>Stop after current</button>
-        <button type="button" disabled={busy||!values.some(r=>r.status==="error")} onClick={()=>generate(catalog.filter(p=>rows[p.slug]?.status==="error"))}>Retry errors</button>
+        <button type="button" disabled={!storageReady||saving||busy||!values.some(r=>r.status==="error")} onClick={()=>generate(catalog.filter(p=>rows[p.slug]?.status==="error"))}>Retry errors</button>
       </div>
       <progress max={catalog.length||1} value={values.length}/>
       <small>{values.filter(r=>r.status==="generated").length} generated · {values.filter(r=>r.status==="review").length} needs review · {values.filter(r=>r.status==="error").length} errors · {pending.length} pending</small>
@@ -75,12 +99,12 @@ export default function SignatureBulkStudio(){
           <strong>{p.shortName||p.name}</strong><small>{r?.status||"pending"}{r?.color?" · "+r.color:""}{r?.blob?" · "+(r.blob.size/1000).toFixed(1)+" kB":""}</small>
           {r?.error&&<small role="alert">{r.error}</small>}{r?.reduced&&<small>Decant reduced — inspect geometry.</small>}
           <div className="signature-bulk-toolbar">
-            <button type="button" disabled={busy} onClick={()=>generate([p])}>{r?"Regenerate":"Generate"}</button>
-            {r?.blob&&<><button type="button" disabled={busy||r.status==="approved"} onClick={()=>select(p,"approved")}>Approve</button><button type="button" disabled={busy||r.status==="review"} onClick={()=>select(p,"review")}>Review</button><a href={r.url} download={p.slug+".webp"}>600</a><a href={r.thumbUrl} download={p.slug+"-thumb.webp"}>320</a></>}
+            <button type="button" disabled={!storageReady||saving||busy} onClick={()=>generate([p])}>{r?"Regenerate":"Generate"}</button>
+            {r?.blob&&<><button type="button" disabled={!storageReady||saving||busy||r.status==="approved"} onClick={()=>select(p,"approved")}>Approve</button><button type="button" disabled={!storageReady||saving||busy||r.status==="review"} onClick={()=>select(p,"review")}>Review</button><a href={r.url} download={p.slug+".webp"}>600</a><a href={r.thumbUrl} download={p.slug+"-thumb.webp"}>320</a></>}
           </div>
         </article>;
       })}</div>
-      <small>Approvals and generated files are in memory for this session. No original images, product data or GitHub branches are modified. Review all results before any future batch publication.</small>
+      <small>Generated files and approvals are saved in IndexedDB for this browser and exact site address. Clearing site data or switching Preview URLs can make results unavailable. No GitHub writes.</small>
     </>}
     {zoom&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(null)}><button type="button" autoFocus onClick={()=>setZoom(null)}>Close ×</button><img src={zoom} alt="Enlarged signature" onClick={e=>e.stopPropagation()}/></div>}
   </section>;
