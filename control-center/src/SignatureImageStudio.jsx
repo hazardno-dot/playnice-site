@@ -9,7 +9,7 @@ const initialLabel={x:0.075,y:0.47,width:0.85,height:0.32};
 function loadPreferences(slug) {
   try { return JSON.parse(localStorage.getItem("pn-signature-v2-master:"+slug)) || {}; } catch { return {}; }
 }
-export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName=""}) {
+export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName="",onSignatureReady}) {
   const [saved]=useState(()=>loadPreferences(slug));
   const [zoom,setZoom]=useState(false);
   const [sourceLoading,setSourceLoading]=useState(false);
@@ -69,6 +69,10 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     }).catch(e=>{if(!cancelled)setError(e.message);}).finally(()=>{if(!cancelled)setBusy(false);});
     return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);if(thumbUrl)URL.revokeObjectURL(thumbUrl);};
   },[source,name,settings,labelRect]);
+  useEffect(()=>{
+    onSignatureReady?.(sourceFile && !localFile && result && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
+    return ()=>onSignatureReady?.(null);
+  },[onSignatureReady,sourceFile,localFile,result,busy,sourceLoading]);
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
   const reset=()=>{setSettings({...SIGNATURE_DEFAULTS});setLabelRect(initialLabel);setName(initialName);};
   const range=(label,key,min,max,step)=> <label>{label}: {settings[key]}<input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/></label>;
