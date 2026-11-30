@@ -7,11 +7,17 @@ const template="/playnice-signature-decant.webp";
 const logo="/playnice-header-logo.svg";
 // Initial crop calibration; verify against the actual photograph in preview.
 const initialLabel={x:0.10,y:0.55,width:0.80,height:0.30};
-export default function SignatureImageStudio({sourceFile,initialName=""}) {
+function loadPreferences(slug) {
+  try { return JSON.parse(localStorage.getItem("pn-signature-v2:"+slug)) || {}; } catch { return {}; }
+}
+export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName=""}) {
+  const [saved]=useState(()=>loadPreferences(slug));
+  const [zoom,setZoom]=useState(false);
+  const [sourceLoading,setSourceLoading]=useState(false);
   const [localFile,setLocalFile]=useState(null);
-  const [name,setName]=useState(initialName);
-  const [settings,setSettings]=useState({...SIGNATURE_DEFAULTS});
-  const [labelRect,setLabelRect]=useState(initialLabel);
+  const [name,setName]=useState(saved.name ?? initialName);
+  const [settings,setSettings]=useState({...SIGNATURE_DEFAULTS,...saved.settings});
+  const [labelRect,setLabelRect]=useState(saved.labelRect || initialLabel);
   const [source,setSource]=useState("");
   const [preview,setPreview]=useState("");
   const [result,setResult]=useState(null);
@@ -20,14 +26,38 @@ export default function SignatureImageStudio({sourceFile,initialName=""}) {
   const [busy,setBusy]=useState(false);
   const file=localFile||sourceFile;
   useEffect(()=>{
+    try { localStorage.setItem("pn-signature-v2:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
+  },[slug,name,settings,labelRect]);
+  useEffect(()=>{
     let cancelled=false,url="";
-    setSource("");setError("");
-    if(file) optimizeImage(file,IMAGE_OPTIMIZER_PRESETS.productShop).then(r=>{
-      if(cancelled)return;
-      url=URL.createObjectURL(r.blob);setSource(url);
-    }).catch(e=>{if(!cancelled)setError(e.message);});
-    return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);};
-  },[file]);
+    const controller=new AbortController();
+    setSource("");setError("");setSourceLoading(Boolean(file||catalogImage));
+    async function load(){
+      try {
+        let input=file;
+        if(!input && catalogImage){
+          if(!/^\/products\/[a-z0-9._-]+\.png$/i.test(catalogImage)) throw new Error("Unsupported catalog image path. Choose a local original.");
+          const response=await fetch("https://www.playniceshop.me"+catalogImage,{signal:controller.signal,credentials:"omit"});
+          if(!response.ok)throw new Error("Catalog image unavailable. Choose a local original.");
+          const blob=await response.blob();
+          input=new File([blob],"original.png",{type:blob.type});
+        }
+        if(!input)return;
+        const r=await optimizeImage(input,IMAGE_OPTIMIZER_PRESETS.productShop);
+        if(cancelled)return;
+        url=URL.createObjectURL(r.blob);setSource(url);
+      }catch(e){if(!cancelled)setError("Could not load original: "+e.message+" — local upload remains available.");}
+      finally{if(!cancelled)setSourceLoading(false);}
+    }
+    load();
+    return ()=>{cancelled=true;controller.abort();if(url)URL.revokeObjectURL(url);};
+  },[file,catalogImage]);
+  useEffect(()=>{
+    if(!zoom)return;
+    const close=e=>{if(e.key==="Escape")setZoom(false);};
+    window.addEventListener("keydown",close);
+    return ()=>window.removeEventListener("keydown",close);
+  },[zoom]);
   useEffect(()=>{
     let cancelled=false,url="";
     setPreview("");setResult(null);
@@ -44,10 +74,11 @@ export default function SignatureImageStudio({sourceFile,initialName=""}) {
   const range=(label,key,min,max,step)=> <label>{label}: {settings[key]}<input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/></label>;
   return <section className="signature-studio">
     <header><strong>Signature Image Studio</strong><small>Local preview · no GitHub writes</small></header>
-    <label>Original image<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e=>setLocalFile(e.target.files?.[0]||null)}/></label>
+    <label>{sourceLoading?"Loading catalog image…":"Original image · optional local override"}<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e=>setLocalFile(e.target.files?.[0]||null)}/></label>
+    {localFile&&<button type="button" onClick={()=>setLocalFile(null)}>Use catalog / Shop image</button>}
     <div className={"signature-studio-previews"+(light?" is-light":"")}>
       <div>{source&&<img src={source} alt="Original"/>}<span>Original</span></div>
-      <div>{preview&&<img src={preview} alt="Signature composition"/>}<span>{busy?"Rendering…":"Signature"}</span></div>
+      <div>{preview&&<button className="signature-preview-zoom" type="button" onClick={()=>setZoom(true)} aria-label="Enlarge signature preview"><img src={preview} alt="Signature composition"/></button>}<span>{busy?"Rendering…":preview?"Signature · click to enlarge":"Signature"}</span></div>
     </div>
     <div className="signature-studio-controls">
       <label>Fragrance name<input value={name} onChange={e=>setName(e.target.value)}/></label>
@@ -60,8 +91,10 @@ export default function SignatureImageStudio({sourceFile,initialName=""}) {
       <label><input type="checkbox" checked={light} onChange={e=>setLight(e.target.checked)}/> Light preview background</label>
       <details><summary>Template label calibration</summary>{Object.keys(initialLabel).map(k=><label key={k}>{k}: {labelRect[k].toFixed(2)}<input type="range" min={0.01} max={0.99} step={0.01} value={labelRect[k]} onChange={e=>setLabelRect(r=>({...r,[k]:Number(e.target.value)}))}/></label>)}</details>
       <button type="button" onClick={reset}>Reset</button>
-      {preview&&<a download="signature.webp" href={preview}>Export WebP</a>}
+      {preview&&<a download={slug+"-signature.webp"} href={preview}>Export WebP</a>}
     </div>
+    {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
+    <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
     {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}
   </section>;
