@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
 import { IMAGE_OPTIMIZER_PRESETS, formatImageBytes, optimizeImage } from "./imageOptimizer.mjs";
 import "./product-media-upload.css";
+import SignatureImageStudio from "./SignatureImageStudio";
 
 const PRODUCT_WORKFLOW_UPDATED_EVENT = "playnice:product-workflow-updated";
 const MEDIA_STAGE_SESSION_PREFIX = "playnice:product-media-stage:";
@@ -384,6 +385,7 @@ export default function ProductMediaUploadBridge() {
     </div>
     {error ? <div className="product-media-error">{error}</div> : null}
     {result ? <div className="product-media-result"><div><span>MEDIA STAGED</span><code>{result.stage_branch || "product draft"}</code></div><small>2 optimized image files staged for {slug}. Continue with Bulk product input, review and Save Draft.</small></div> : null}
+    <SignatureImageStudio key={slug} sourceFile={shopFile} initialName={slug.replace(/-/g, " ")} />
     <div className="product-media-actions"><button className="primary" disabled={busy || Boolean(optimizing) || !shopFile || !justInFile} onClick={stageMedia}>{busy ? "Staging media…" : "Stage product media"}</button></div>
   </section>, slot);
 }
