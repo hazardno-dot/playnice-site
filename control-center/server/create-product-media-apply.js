@@ -190,9 +190,9 @@ async function handler(req, res) {
     const savedStage = draft?.payload?.mediaStage;
     let branch = "";
 
-    if (requestedBranch && requestedBaseSha === baseSha && /^cc-product-media-stage-[a-z0-9-]+-\d{12}$/i.test(requestedBranch) && await readRef(requestedBranch)) {
+    if (requestedBranch && requestedBaseSha === baseSha && requestedBranch.startsWith(`cc-product-media-stage-${slug}-`) && /^\d{12}$/.test(requestedBranch.slice(`cc-product-media-stage-${slug}-`.length)) && await readRef(requestedBranch)) {
       branch = requestedBranch;
-    } else if (savedStage?.branch && savedStage.baseSha === baseSha && /^cc-product-media-stage-[a-z0-9-]+-\d{12}$/i.test(savedStage.branch) && await readRef(savedStage.branch)) {
+    } else if (savedStage?.branch && savedStage.baseSha === baseSha && savedStage.branch.startsWith(`cc-product-media-stage-${slug}-`) && /^\d{12}$/.test(savedStage.branch.slice(`cc-product-media-stage-${slug}-`.length)) && await readRef(savedStage.branch)) {
       branch = savedStage.branch;
     } else {
       const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 12);

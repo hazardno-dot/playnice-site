@@ -280,6 +280,11 @@ export default function ProductMediaUploadBridge() {
   const pick = async (variant, sourceFile) => {
     setError(""); setResult(null);
     const isShop = variant === "shop";
+    if (isShop) {
+      setSignatureMedia(null); setJustInFile(null); setJustInInfo(null); setJustInPreview("");
+      if (justInPreviewRef.current) URL.revokeObjectURL(justInPreviewRef.current);
+      justInPreviewRef.current = "";
+    }
     const setFile = isShop ? setShopFile : setJustInFile;
     const setInfo = isShop ? setShopInfo : setJustInInfo;
     const setPreview = isShop ? setShopPreview : setJustInPreview;
@@ -311,6 +316,14 @@ export default function ProductMediaUploadBridge() {
         originalBytes: optimized.originalBytes,
       });
       setPreview(nextPreview);
+      if (isShop) {
+        const thumb = await optimizeImage(optimizedFile, JUST_IN_PRESET);
+        const thumbFile = new File([thumb.blob], (slug || "product") + ".webp", {type:"image/webp"});
+        justInPreviewRef.current = URL.createObjectURL(thumb.blob);
+        setJustInFile(thumbFile);
+        setJustInPreview(justInPreviewRef.current);
+        setJustInInfo({width:thumb.width,height:thumb.height,bytes:thumb.blob.size,originalWidth:thumb.originalWidth,originalHeight:thumb.originalHeight,originalBytes:thumb.originalBytes});
+      }
     } catch (optimizeError) {
       setFile(null); setInfo(null); setPreview("");
       setError(`${isShop ? "Shop" : "Just In"} optimization failed: ${optimizeError.message || String(optimizeError)}`);
@@ -366,7 +379,7 @@ export default function ProductMediaUploadBridge() {
   return createPortal(<section className="product-media-panel">
     <div className="product-media-head">
       <div><span>PRODUCT MEDIA</span><strong>AUTO-OPTIMIZE / STAGE</strong></div>
-      <small>Upload JPG, PNG or WebP · Control Center creates the exact Shop and Just In assets · both files required</small>
+      <small>Upload JPG, PNG or WebP · One Shop upload generates the original thumbnail and Signature pair · Just In override optional</small>
     </div>
     <div className="product-media-grid">
       <MediaCard
@@ -377,7 +390,7 @@ export default function ProductMediaUploadBridge() {
         preview={shopPreview}
         contract={`JPG / PNG / WebP → 600 × 600 PNG · contain · transparent padding · target ≤ ${formatImageBytes(SHOP_PRESET.maxBytes)}`}
         path={`/products/${slug}.png`}
-        optimizing={optimizing === "shop"}
+        optimizing={Boolean(optimizing) || busy}
         onPick={(file) => pick("shop", file)}
       />
       <MediaCard
@@ -388,7 +401,7 @@ export default function ProductMediaUploadBridge() {
         preview={justInPreview}
         contract={`JPG / PNG / WebP → 320 × 320 WebP · contain · transparent padding · target ≤ ${formatImageBytes(JUST_IN_PRESET.maxBytes)}`}
         path={`/products/thumbs/${slug}.webp`}
-        optimizing={optimizing === "just-in"}
+        optimizing={Boolean(optimizing) || busy}
         onPick={(file) => pick("just-in", file)}
       />
     </div>

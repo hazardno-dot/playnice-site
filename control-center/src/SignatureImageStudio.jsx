@@ -31,7 +31,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   useEffect(()=>{
     let cancelled=false,url="";
     const controller=new AbortController();
-    setSource("");setError("");setSourceLoading(Boolean(file||catalogImage));
+    setSource("");setResult(null);onSignatureReady?.(null);setError("");setSourceLoading(Boolean(file||catalogImage));
     async function load(){
       try {
         let input=file;
@@ -60,19 +60,19 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   },[zoom]);
   useEffect(()=>{
     let cancelled=false,url="",thumbUrl="";
-    setPreview("");setThumbnail("");setResult(null);
+    setPreview("");setThumbnail("");setResult(null);onSignatureReady?.(null);
     if(!source){setBusy(false);return;}
     setBusy(true);setError("");
     renderSignatureImage({source,template,name,settings,labelRect}).then(r=>{
       if(cancelled)return;
-      url=URL.createObjectURL(r.blob);thumbUrl=URL.createObjectURL(r.thumbnail);setPreview(url);setThumbnail(thumbUrl);setResult(r);
+      url=URL.createObjectURL(r.blob);thumbUrl=URL.createObjectURL(r.thumbnail);setPreview(url);setThumbnail(thumbUrl);setResult({...r,renderSource:source,renderFile:file,renderName:name,renderSettings:settings,renderLabel:labelRect});
     }).catch(e=>{if(!cancelled)setError(e.message);}).finally(()=>{if(!cancelled)setBusy(false);});
     return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);if(thumbUrl)URL.revokeObjectURL(thumbUrl);};
   },[source,name,settings,labelRect]);
   useEffect(()=>{
-    onSignatureReady?.(sourceFile && !localFile && result && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
+    onSignatureReady?.(sourceFile && !localFile && result && result.renderSource===source && result.renderFile===sourceFile && result.renderName===name && result.renderSettings===settings && result.renderLabel===labelRect && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
     return ()=>onSignatureReady?.(null);
-  },[onSignatureReady,sourceFile,localFile,result,busy,sourceLoading]);
+  },[onSignatureReady,sourceFile,localFile,result,busy,sourceLoading,source,name,settings,labelRect]);
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
   const reset=()=>{setSettings({...SIGNATURE_DEFAULTS});setLabelRect(initialLabel);setName(initialName);};
   const range=(label,key,min,max,step)=> <label>{label}: {settings[key]}<input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/></label>;
