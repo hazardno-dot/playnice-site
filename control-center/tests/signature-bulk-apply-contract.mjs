@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const server=fs.readFileSync("control-center/server/bulk-signature-apply.js","utf8");
+assert.ok(server.includes('admin_users?user_id=eq.'));
+assert.ok(server.includes('verified(r,item.proof)'));
+assert.ok(server.includes('main.head!==session.base'));
+assert.ok(server.includes('draft:true'));
+assert.ok(server.includes('base_tree:main.tree,tree:entries'));
+assert.ok(server.includes('prefix+"signature/"+slug+".webp"'));
+assert.ok(server.includes('prefix+"signature/thumbs/"+slug+".webp"'));
+assert.ok(!server.includes('method:"PUT"'));
+console.log("PASS bulk Signature apply structural safeguards");

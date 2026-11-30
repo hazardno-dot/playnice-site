@@ -7,6 +7,8 @@ import {saveSignatureRow,loadSignatureRows,restoreSignatureRows,importMissingSig
 
 import {exportSignaturePackage,importSignaturePackage} from "./signatureBulkTransfer.mjs";
 import {signatureBatchPlan} from "./signatureBulkPlan.mjs";
+import {supabase} from "./supabase";
+import {prepareBulkSignature,finalizeBulkSignature} from "./signatureBulkApply.mjs";
 
 const catalog=products.filter(p=>p.slug);
 const labelRect={x:0.075,y:0.47,width:0.85,height:0.32};
@@ -74,6 +76,29 @@ export default function SignatureBulkStudio(){
     }finally{if(run.current===controller)run.current=null;if(mounted.current)setBusy(false);}
   }
   const [transferMessage,setTransferMessage]=useState("");
+  const [prepared,setPrepared]=useState(null),[applyMessage,setApplyMessage]=useState(""),[applyResult,setApplyResult]=useState(null);
+  useEffect(()=>{setPrepared(null);setApplyResult(null);setApplyMessage("");},[rows]);
+  async function apply(kind){
+    if(!storageReady||run.current||writing.current)return;
+    writing.current=true;setSaving(true);setStorageError("");
+    try{
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session?.access_token)throw Error("Admin session expired.");
+      if(kind==="prepare"){
+        setPrepared(null);setApplyResult(null);
+        const plan=signatureBatchPlan(results.current);
+        if(!plan.products)throw Error("Approve at least one product.");
+        setApplyMessage("Preparing 0 / "+plan.products);
+        const value=await prepareBulkSignature(session.access_token,plan,n=>setApplyMessage("Prepared "+n+" / "+plan.products));
+        setPrepared(value);setApplyMessage("All approved pairs prepared. No branch or deployment created.");
+      }else{
+        if(!prepared)throw Error("Prepare approved files first.");
+        const result=await finalizeBulkSignature(session.access_token,prepared);
+        setApplyResult(result);setApplyMessage(result.unchanged?"All approved files already match main.":"Draft PR created. Visual QA and merge approval still required.");
+      }
+    }catch(error){setStorageError(error.message);setApplyMessage("Bulk operation stopped.");}
+    finally{writing.current=false;if(mounted.current)setSaving(false);}
+  }
   async function transfer(kind,file){
     if(!storageReady||run.current||writing.current)return;
     writing.current=true;setSaving(true);setStorageError("");setTransferMessage("");
@@ -118,7 +143,9 @@ export default function SignatureBulkStudio(){
     {open&&<>
       <div className="signature-bulk-toolbar"><button type="button" disabled={!storageReady||saving||busy||!values.length} onClick={()=>transfer("export")}>Export backup</button><label>Import backup <input type="file" accept=".json,application/json" disabled={!storageReady||saving||busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)transfer("import",file);}}/></label></div>
       {transferMessage&&<small role="status">{transferMessage}</small>}
-      {uploadPlan&&<small>Approved upload plan: {uploadPlan.products} products · {uploadPlan.files} Signature files · {uploadPlan.chunks.length} preparation batches. No GitHub writes yet.</small>}
+      {uploadPlan&&<small>Approved upload plan: {uploadPlan.products} products · {uploadPlan.files} Signature files · {uploadPlan.chunks.length} preparation batches.</small>}
+      <div className="signature-bulk-toolbar"><button type="button" disabled={!storageReady||saving||busy||!uploadPlan?.products} onClick={()=>apply("prepare")}>Prepare approved files</button><button type="button" disabled={!prepared||saving||busy||Boolean(applyResult)} onClick={()=>apply("finalize")}>Create bulk preview PR</button></div>
+      {applyMessage&&<small role="status">{applyMessage}</small>}{applyResult?.url&&<a href={applyResult.url} target="_blank" rel="noreferrer">Open Draft PR #{applyResult.pr}</a>}
       <div className="signature-bulk-toolbar">
         <label>Batch size <select value={limit} disabled={!storageReady||saving||busy} onChange={e=>setLimit(e.target.value)}><option value="10">10</option><option value="25">25</option><option value="all">All remaining</option></select></label>
         <button type="button" disabled={!storageReady||saving||busy||!pending.length} onClick={()=>generate(limit==="all"?pending:pending.slice(0,Number(limit)))}>Generate next batch</button>
@@ -139,7 +166,7 @@ export default function SignatureBulkStudio(){
           </div>
         </article>;
       })}</div>
-      <small>Generated files and approvals are saved in IndexedDB for this browser and exact site address. Clearing site data or switching Preview URLs can make results unavailable. No GitHub writes.</small>
+      <small>Generated files and approvals are saved in IndexedDB for this browser and exact site address. Clearing site data or switching Preview URLs can make results unavailable. Only explicit bulk apply prepares Git blobs and creates a Draft PR.</small>
     </>}
     {zoom&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(null)}><button type="button" autoFocus onClick={()=>setZoom(null)}>Close ×</button><img src={zoom} alt="Enlarged signature" onClick={e=>e.stopPropagation()}/></div>}
   </section>;

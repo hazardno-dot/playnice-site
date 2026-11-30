@@ -1,4 +1,5 @@
 const ROUTES = {
+  "bulk-signature-apply": () => import("../server/bulk-signature-apply.js"),
   "attach-product-media-to-apply": () => import("../server/attach-product-media-to-apply.js"),
   "commerce-shipping": () => import("../server/commerce-shipping.js"),
   "create-announcement-apply-v2": () => import("../server/create-announcement-apply-v2.js"),
