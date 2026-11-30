@@ -3,12 +3,12 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import "./signature-image-studio.css";
 
-const template="/playnice-signature-decant.webp";
+const template="/playnice-signature-decant-master.webp";
 const logo="/playnice-header-logo.svg";
 // Initial crop calibration; verify against the actual photograph in preview.
-const initialLabel={x:0.10,y:0.55,width:0.80,height:0.30};
+const initialLabel={x:0.075,y:0.47,width:0.85,height:0.32};
 function loadPreferences(slug) {
-  try { return JSON.parse(localStorage.getItem("pn-signature-v2:"+slug)) || {}; } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem("pn-signature-v2-master:"+slug)) || {}; } catch { return {}; }
 }
 export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName=""}) {
   const [saved]=useState(()=>loadPreferences(slug));
@@ -26,7 +26,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const [busy,setBusy]=useState(false);
   const file=localFile||sourceFile;
   useEffect(()=>{
-    try { localStorage.setItem("pn-signature-v2:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
+    try { localStorage.setItem("pn-signature-v2-master:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
   },[slug,name,settings,labelRect]);
   useEffect(()=>{
     let cancelled=false,url="";
