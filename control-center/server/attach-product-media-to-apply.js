@@ -83,8 +83,9 @@ export default async function handler(req, res) {
     const expected = new Set([
       `playnice-site/public/products/${slug}.png`,
       `playnice-site/public/products/thumbs/${slug}.webp`,
+      ...(mediaStage.files.length === 4 ? [`playnice-site/public/products/signature/${slug}.webp`, `playnice-site/public/products/signature/thumbs/${slug}.webp`] : []),
     ]);
-    if (mediaStage.files.length !== 2 || mediaStage.files.some((path) => !expected.has(path))) {
+    if (mediaStage.files.length !== expected.size || new Set(mediaStage.files).size !== expected.size || mediaStage.files.some((path) => !expected.has(path))) {
       return json(res, 409, { error: "Staged Product media paths do not match the locked Shop / Just In contract." });
     }
 
