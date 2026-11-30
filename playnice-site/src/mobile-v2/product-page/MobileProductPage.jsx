@@ -1,3 +1,4 @@
+import SignatureDecant from "../../features/product-media/SignatureDecant";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getProductPurchaseSelection } from "../../features/commerce/commerceDerivations";
 import TheNoteMap from "../../features/note-map/TheNoteMap";
@@ -459,7 +460,7 @@ export default function MobileProductPage({
             }
           >
             {product.image ? (
-              <img src={product.image} alt={product.name} />
+              <SignatureDecant image={product.image} name={product.name} />
             ) : (
               <span className="mobile-product-page__monogram">{product.name.charAt(0)}</span>
             )}
