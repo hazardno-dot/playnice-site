@@ -51,8 +51,8 @@ export default function SignatureBulkStudio(){
         if(controller.signal.aborted)break;
         let source="";
         try{
-          if(!/^\/products\/[a-z0-9._-]+\.png$/i.test(p.image||""))throw Error("Unsupported original path.");
-          const response=await fetch("https://www.playniceshop.me"+p.image,{signal:controller.signal,credentials:"omit"});
+          if(!/^\/products\/[\p{L}\p{M}\p{N}._'’ -]+\.png$/iu.test(p.image||"")||p.image.includes(".."))throw Error("Unsupported original path.");
+          const response=await fetch("https://www.playniceshop.me/products/"+encodeURIComponent(p.image.slice("/products/".length)),{signal:controller.signal,credentials:"omit"});
           if(!response.ok)throw Error("Original unavailable ("+response.status+").");
           const original=await response.blob();
           const file=new File([original],p.slug+".png",{type:original.type});

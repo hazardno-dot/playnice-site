@@ -125,7 +125,7 @@ function assertDimensions(label, dimensions, size) {
 const root="/repos/"+REPO, prefix="playnice-site/public/products/";
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{40}$/.test(v);
 const slugOk=v=>typeof v==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)&&v.length<=150;
-const sourceOk=v=>typeof v==="string"&&/^\/products\/[a-z0-9._-]+\.png$/i.test(v)&&!v.includes("..");
+const sourceOk=v=>typeof v==="string"&&/^\/products\/[\p{L}\p{M}\p{N}._'’ -]+\.png$/iu.test(v)&&!v.includes("..");
 const sign=v=>createHmac("sha256",GITHUB_TOKEN).update(JSON.stringify(v)).digest("hex");
 function verified(v,s){if(typeof s!=="string"||! /^[a-f0-9]{64}$/.test(s))return false;return timingSafeEqual(Buffer.from(sign(v),"hex"),Buffer.from(s,"hex"));}
 async function mainSnapshot(){
