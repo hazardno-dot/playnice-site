@@ -605,10 +605,38 @@ export default async function handler(req, res) {
     const copyChanges = copyChangesBetween(baseline.copy || {}, approved.copy || {});
     const discoveryChanges = discoveryChangesBetween(baseline.discovery || {}, approved.discovery || {});
     const changes = [...identityChanges, ...coreChanges, ...(discountChange.changed ? [discountChange] : []), ...inspiredByChanges, ...noteMapChanges, ...recommendationChanges, ...wearChanges, ...doNotWearChanges, ...whatToWearChanges, ...copyChanges, ...discoveryChanges];
-    if (!changes.length) return json(res, 409, { error: "No supported approved changes remain to apply." });
+    let mediaFiles;
+    try {
+      const { productMediaPlan } = await import("../lib/product-media-plan.mjs");
+      mediaFiles=productMediaPlan(slug,approved.mediaStage);
+    }
+    catch(error){return json(res,409,{error:error.message});}
+    if (!changes.length && !mediaFiles.length) return json(res, 409, { error: "No supported approved changes remain to apply." });
 
     const mainRef = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
     const baseSha = mainRef.object.sha;
+    const mediaEntries=[];
+    if(mediaFiles.length){
+      const stage=approved.mediaStage;
+      const stageRef=await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/${encodeURIComponent(stage.branch)}`);
+      const stageSha=stageRef?.object?.sha;
+      if(!stageSha)throw new Error("Media staging branch is missing.");
+      for(const path of mediaFiles){
+        const file=await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}?ref=${stageSha}`);
+        if(file.type!=="file"||!file.sha)throw new Error("Missing staged media: "+path);
+        let current=null;
+        try {current=await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}?ref=${baseSha}`);}
+        catch(error){if(error.status!==404 && !/not found/i.test(error.message))throw error;}
+        let baseline=null;
+        try {baseline=await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}?ref=${stage.baseSha}`);}
+        catch(error){if(error.status!==404 && !/not found/i.test(error.message))throw error;}
+        if(current?.sha!==baseline?.sha && current?.sha!==file.sha) return json(res,409,{error:"LIVE DRIFT: media changed since staging: "+path});
+        if(current?.sha!==file.sha){
+          mediaEntries.push({path,mode:"100644",type:"blob",sha:file.sha});
+          changes.push({section:"Media",field:path,live:current?.sha||"Not present",next:file.sha});
+        }
+      }
+    }
     const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 12);
     const safeSlug = slug.replace(/[^a-z0-9-]/gi, "-").toLowerCase();
     let branch = "";
@@ -712,7 +740,7 @@ export default async function handler(req, res) {
       changedFiles.push(filePath);
     }
 
-    if (!stagedFiles.size || stagedFiles.size !== changedFiles.length) {
+    if ((!stagedFiles.size && !mediaEntries.length) || stagedFiles.size !== changedFiles.length) {
       return json(res, 409, { error: "Product apply produced an incomplete or empty staged file set." });
     }
 
@@ -723,7 +751,8 @@ export default async function handler(req, res) {
       return json(res, 409, { error: "LIVE DRIFT: main changed during Product Apply. Prepare again before retrying." });
     }
     const baseCommit = await github(`/repos/${OWNER}/${REPO_NAME}/git/commits/${baseSha}`);
-    const treeEntries = [];
+    const treeEntries = [...mediaEntries];
+    changedFiles.push(...mediaEntries.map(entry=>entry.path));
     for (const [filePath, nextSource] of stagedFiles) {
       const blob = await github(`/repos/${OWNER}/${REPO_NAME}/git/blobs`, {
         method: "POST",

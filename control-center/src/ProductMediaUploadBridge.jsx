@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
 import { IMAGE_OPTIMIZER_PRESETS, formatImageBytes, optimizeImage } from "./imageOptimizer.mjs";
 import "./product-media-upload.css";
+import SignatureImageStudio from "./SignatureImageStudio";
+import { products } from "@shop/data/products/index.js";
 
 const PRODUCT_WORKFLOW_UPDATED_EVENT = "playnice:product-workflow-updated";
 const MEDIA_STAGE_SESSION_PREFIX = "playnice:product-media-stage:";
@@ -126,6 +128,7 @@ export default function ProductMediaUploadBridge() {
   const [slot, setSlot] = useState(null);
   const [slug, setSlug] = useState("");
   const [shopFile, setShopFile] = useState(null);
+  const [signatureMedia, setSignatureMedia] = useState(null);
   const [justInFile, setJustInFile] = useState(null);
   const [shopInfo, setShopInfo] = useState(null);
   const [justInInfo, setJustInInfo] = useState(null);
@@ -277,6 +280,11 @@ export default function ProductMediaUploadBridge() {
   const pick = async (variant, sourceFile) => {
     setError(""); setResult(null);
     const isShop = variant === "shop";
+    if (isShop) {
+      setSignatureMedia(null); setJustInFile(null); setJustInInfo(null); setJustInPreview("");
+      if (justInPreviewRef.current) URL.revokeObjectURL(justInPreviewRef.current);
+      justInPreviewRef.current = "";
+    }
     const setFile = isShop ? setShopFile : setJustInFile;
     const setInfo = isShop ? setShopInfo : setJustInInfo;
     const setPreview = isShop ? setShopPreview : setJustInPreview;
@@ -308,6 +316,14 @@ export default function ProductMediaUploadBridge() {
         originalBytes: optimized.originalBytes,
       });
       setPreview(nextPreview);
+      if (isShop) {
+        const thumb = await optimizeImage(optimizedFile, JUST_IN_PRESET);
+        const thumbFile = new File([thumb.blob], (slug || "product") + ".webp", {type:"image/webp"});
+        justInPreviewRef.current = URL.createObjectURL(thumb.blob);
+        setJustInFile(thumbFile);
+        setJustInPreview(justInPreviewRef.current);
+        setJustInInfo({width:thumb.width,height:thumb.height,bytes:thumb.blob.size,originalWidth:thumb.originalWidth,originalHeight:thumb.originalHeight,originalBytes:thumb.originalBytes});
+      }
     } catch (optimizeError) {
       setFile(null); setInfo(null); setPreview("");
       setError(`${isShop ? "Shop" : "Just In"} optimization failed: ${optimizeError.message || String(optimizeError)}`);
@@ -318,13 +334,17 @@ export default function ProductMediaUploadBridge() {
 
   const stageMedia = async () => {
     if (!slug || !shopFile || !justInFile) return;
+    const signature = signatureMedia?.sourceFile === shopFile ? signatureMedia : null;
+    if (!signature) { setError("Generate Signature media from the selected Shop original before staging."); return; }
     setBusy(true); setError(""); setResult(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Admin session expired. Sign in again.");
-      const [shopBase64, justInBase64] = await Promise.all([
+      const [shopBase64, justInBase64, signatureBase64, signatureThumbBase64] = await Promise.all([
         fileToBase64(shopFile),
         fileToBase64(justInFile),
+        fileToBase64(signature.blob),
+        fileToBase64(signature.thumbnail),
       ]);
       const stored = readStoredMediaStage(slug);
       const response = await fetch("/api/create-product-media-apply", {
@@ -334,6 +354,8 @@ export default function ProductMediaUploadBridge() {
           product_slug: slug,
           shop_base64: shopBase64,
           just_in_base64: justInBase64,
+          signature_base64: signatureBase64,
+          signature_thumb_base64: signatureThumbBase64,
           stage_branch: stored?.branch || "",
           base_sha: stored?.baseSha || "",
         }),
@@ -353,10 +375,11 @@ export default function ProductMediaUploadBridge() {
   };
 
   if (!slot || !slug) return null;
+  const catalogProduct = products.find((product) => product.slug === slug);
   return createPortal(<section className="product-media-panel">
     <div className="product-media-head">
       <div><span>PRODUCT MEDIA</span><strong>AUTO-OPTIMIZE / STAGE</strong></div>
-      <small>Upload JPG, PNG or WebP · Control Center creates the exact Shop and Just In assets · both files required</small>
+      <small>Upload JPG, PNG or WebP · One Shop upload generates the original thumbnail and Signature pair · Just In override optional</small>
     </div>
     <div className="product-media-grid">
       <MediaCard
@@ -367,7 +390,7 @@ export default function ProductMediaUploadBridge() {
         preview={shopPreview}
         contract={`JPG / PNG / WebP → 600 × 600 PNG · contain · transparent padding · target ≤ ${formatImageBytes(SHOP_PRESET.maxBytes)}`}
         path={`/products/${slug}.png`}
-        optimizing={optimizing === "shop"}
+        optimizing={Boolean(optimizing) || busy}
         onPick={(file) => pick("shop", file)}
       />
       <MediaCard
@@ -378,12 +401,13 @@ export default function ProductMediaUploadBridge() {
         preview={justInPreview}
         contract={`JPG / PNG / WebP → 320 × 320 WebP · contain · transparent padding · target ≤ ${formatImageBytes(JUST_IN_PRESET.maxBytes)}`}
         path={`/products/thumbs/${slug}.webp`}
-        optimizing={optimizing === "just-in"}
+        optimizing={Boolean(optimizing) || busy}
         onPick={(file) => pick("just-in", file)}
       />
     </div>
     {error ? <div className="product-media-error">{error}</div> : null}
-    {result ? <div className="product-media-result"><div><span>MEDIA STAGED</span><code>{result.stage_branch || "product draft"}</code></div><small>2 optimized image files staged for {slug}. Continue with Bulk product input, review and Save Draft.</small></div> : null}
-    <div className="product-media-actions"><button className="primary" disabled={busy || Boolean(optimizing) || !shopFile || !justInFile} onClick={stageMedia}>{busy ? "Staging media…" : "Stage product media"}</button></div>
+    {result ? <div className="product-media-result"><div><span>MEDIA STAGED</span><code>{result.stage_branch || "product draft"}</code></div><small>{result.media_stage?.files?.length || 2} optimized image files staged for {slug}. Continue with Bulk product input, review and Save Draft.</small></div> : null}
+    <SignatureImageStudio key={slug} slug={slug} sourceFile={shopFile} onSignatureReady={setSignatureMedia} catalogImage={catalogProduct?.image} initialName={catalogProduct?.shortName || catalogProduct?.name || slug.replace(/-/g, " ")} />
+    <div className="product-media-actions"><button className="primary" disabled={busy || Boolean(optimizing) || !shopFile || !justInFile || signatureMedia?.sourceFile !== shopFile} onClick={stageMedia}>{busy ? "Staging media…" : "Stage product media"}</button></div>
   </section>, slot);
 }

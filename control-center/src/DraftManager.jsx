@@ -10,6 +10,7 @@ import { validateProductDraft } from "./draftValidation";
 import { makeLiveSnapshot, snapshotsEqual, buildPatchPlan } from "./prepublish";
 import { requestOpenProduct } from "./productNavigation.mjs";
 import "./draft-manager.css";
+import { productMediaPlan } from "../lib/product-media-plan.mjs";
 
 const formatDate = (value) => {
   if (!value) return "Unknown time";
@@ -106,7 +107,15 @@ export default function DraftManager() {
     const live = getLiveProduct(row.product_slug), changes = buildChanges(live, row.payload), validation = validateProductDraft(live, row.payload);
     const currentSnapshot = live ? makeLiveSnapshot(live) : { kind: "new_product", product_slug: row.product_slug };
     const drifted = Boolean(row.baseline_snapshot) && !snapshotsEqual(row.baseline_snapshot, currentSnapshot);
+    let mediaFiles=[];
+    try { mediaFiles=productMediaPlan(row.product_slug,row.payload?.mediaStage); }
+    catch(error){ validation.status="blocked"; validation.errors.push({section:"Media",field:"stage",message:error.message}); validation.issues.push({level:"error",section:"Media",field:"stage",message:error.message}); }
     const patchPlan = buildPatchPlan(changes);
+    for(const file of mediaFiles){
+      const change={section:"Media",label:file.split("/").slice(3).join("/"),liveValue:"Current live asset (if present)",draftValue:"Staged asset · "+row.payload.mediaStage.branch};
+      changes.push(change);
+      patchPlan.push({file,items:[change]});
+    }
     const readyToApply = row.review_status === "approved" && !drifted && validation.status !== "blocked" && Boolean(row.prepared_at) && changes.length > 0;
     return { ...row, live, changes, groupedChanges: groupChanges(changes), validation, currentSnapshot, drifted, patchPlan, readyToApply };
   }), [drafts]);

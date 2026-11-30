@@ -79,19 +79,23 @@ export default function ProductMediaStatusBridge() {
   }, [slug]);
 
   if (!slot || !slug) return null;
-  const mediaStage = row?.approved_payload?.mediaStage || row?.payload?.mediaStage;
+  const currentRow = row?.product_slug === slug ? row : null;
+  const mediaStage = currentRow?.approved_payload?.mediaStage || currentRow?.payload?.mediaStage;
   const isNewProduct = !products.some((product) => product.slug === slug);
   const hasStage = Boolean(mediaStage?.branch && Array.isArray(mediaStage?.files) && mediaStage.files.length >= 2);
   const hasShop = hasStage && mediaStage.files.some((path) => /\/products\/[^/]+\.png$/i.test(path));
   const hasJustIn = hasStage && mediaStage.files.some((path) => /\/products\/thumbs\/[^/]+\.webp$/i.test(path));
-  const attached = Boolean(row?.apply_branch && row?.apply_pr_number);
+  const paths = new Set(mediaStage?.files || []);
+  const hasSignature = paths.has("playnice-site/public/products/signature/"+slug+".webp");
+  const hasSignatureThumb = paths.has("playnice-site/public/products/signature/thumbs/"+slug+".webp");
+  const attached = Boolean(currentRow?.apply_branch && currentRow?.apply_pr_number);
   if (!hasStage && !isNewProduct) return null;
 
   return createPortal(
     <section className="product-media-persisted" aria-label="Uploaded Product media status">
       <div className="product-media-persisted-copy">
         <span>{hasStage ? "MEDIA UPLOADED" : "MEDIA REQUIRED"}</span>
-        <strong>{hasStage ? (attached ? "STAGED + ATTACHED TO PREVIEW" : "READY IN PRODUCT DRAFT") : "STAGE SHOP + JUST IN BEFORE REVIEW"}</strong>
+        <strong>{hasStage ? (attached ? "STAGED · PREVIEW BRANCH EXISTS" : "READY IN PRODUCT DRAFT") : "STAGE SHOP + JUST IN BEFORE REVIEW"}</strong>
         <small>{hasStage ? "No re-upload needed. These files remain linked to this Product workflow." : "New products cannot enter review until both canonical image files are staged."}</small>
         {mediaStage?.branch ? <code>{mediaStage.branch}</code> : null}
       </div>
@@ -106,6 +110,7 @@ export default function ProductMediaStatusBridge() {
           <span>JUST IN</span>
           <small>320×320 WEBP</small>
         </div>
+        {(hasStage || isNewProduct) && [[hasSignature,"SIGNATURE","600×600 WEBP"],[hasSignatureThumb,"SIGNATURE JUST IN","320×320 WEBP"]].map(([ready,label,format])=><div key={label} className={ready?"is-ready":"is-missing"}><b>{ready?"✓":"–"}</b><span>{label}</span><small>{format}</small></div>)}
       </div>
     </section>,
     slot

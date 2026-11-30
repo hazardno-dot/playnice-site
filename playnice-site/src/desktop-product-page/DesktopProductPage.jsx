@@ -1,3 +1,4 @@
+import { productDisplayImage, fallbackProductImage } from "../features/product-media/signatureMedia";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getProductPurchaseSelection } from "../features/commerce/commerceDerivations";
 import TheNoteMap from "../features/note-map/TheNoteMap";
@@ -329,7 +330,7 @@ export default function DesktopProductPage({
                     : product.name}
                 >
                   {product.image ? (
-                    <img src={product.image} alt={product.name} />
+                    <img key={product.slug} src={productDisplayImage(product)} alt={product.name} onError={(event)=>fallbackProductImage(event,product)} />
                   ) : (
                     <span>{product.name.charAt(0)}</span>
                   )}

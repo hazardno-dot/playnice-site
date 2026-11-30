@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import DraftManager from "./DraftManager";
+import SignatureBulkStudio from "./SignatureBulkStudio";
 import InlineValidationBridge from "./InlineValidationBridge";
 import ProductBulkPasteBridge from "./ProductBulkPasteBridge";
 import ProductMediaUploadBridge from "./ProductMediaUploadBridge";
@@ -184,6 +185,6 @@ export default function ControlCenterManagers() {
     <SiteHealthOverviewBridge />
     <BrowserQaSiteHealthBridge />
     <BrowserQaOverviewBridge />
-    {slots.apply ? createPortal(<ControlledApplyManager />, slots.apply) : <ControlledApplyManager />}
+    {slots.apply ? createPortal(<><ControlledApplyManager /><SignatureBulkStudio /></>, slots.apply) : <ControlledApplyManager />}
   </>;
 }

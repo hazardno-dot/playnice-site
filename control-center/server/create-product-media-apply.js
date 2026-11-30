@@ -167,6 +167,16 @@ async function handler(req, res) {
     assertDimensions("Shop", pngDimensions(shop.buffer), 600);
     assertDimensions("Just In", webpDimensions(justIn.buffer), 320);
 
+    const signatureRequested = Boolean(req.body?.signature_base64 || req.body?.signature_thumb_base64);
+    let signature, signatureThumb;
+    if (signatureRequested) {
+      signature = decodeImage("Signature", req.body?.signature_base64);
+      signatureThumb = decodeImage("Signature thumbnail", req.body?.signature_thumb_base64);
+      assertDimensions("Signature", webpDimensions(signature.buffer), 600);
+      assertDimensions("Signature thumbnail", webpDimensions(signatureThumb.buffer), 320);
+      if (signature.buffer.length > 500000 || signatureThumb.buffer.length > 30000) return json(res, 400, {error:"Signature media exceeds byte budget."});
+    }
+
     const draftResponse = await supabaseFetch(`/rest/v1/product_drafts?product_slug=eq.${encodeURIComponent(slug)}&select=product_slug,payload,review_status,apply_branch,apply_pr_number`, token);
     const drafts = await readJson(draftResponse, "Supabase Product draft");
     if (!draftResponse.ok) throw new Error(drafts?.message || "Could not read Product draft.");
@@ -180,9 +190,9 @@ async function handler(req, res) {
     const savedStage = draft?.payload?.mediaStage;
     let branch = "";
 
-    if (requestedBranch && requestedBaseSha === baseSha && /^cc-product-media-stage-[a-z0-9-]+-\d{12}$/i.test(requestedBranch) && await readRef(requestedBranch)) {
+    if (requestedBranch && requestedBaseSha === baseSha && requestedBranch.startsWith(`cc-product-media-stage-${slug}-`) && /^\d{12}$/.test(requestedBranch.slice(`cc-product-media-stage-${slug}-`.length)) && await readRef(requestedBranch)) {
       branch = requestedBranch;
-    } else if (savedStage?.branch && savedStage.baseSha === baseSha && /^cc-product-media-stage-[a-z0-9-]+-\d{12}$/i.test(savedStage.branch) && await readRef(savedStage.branch)) {
+    } else if (savedStage?.branch && savedStage.baseSha === baseSha && savedStage.branch.startsWith(`cc-product-media-stage-${slug}-`) && /^\d{12}$/.test(savedStage.branch.slice(`cc-product-media-stage-${slug}-`.length)) && await readRef(savedStage.branch)) {
       branch = savedStage.branch;
     } else {
       const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 12);
@@ -194,6 +204,11 @@ async function handler(req, res) {
       { slug, label: "shop", path: `${SHOP_PUBLIC_PREFIX}/products/${slug}.png`, content: shop.base64 },
       { slug, label: "just-in", path: `${SHOP_PUBLIC_PREFIX}/products/thumbs/${slug}.webp`, content: justIn.base64 },
     ];
+
+    if (signatureRequested) files.push(
+      {slug,label:"signature",path:`${SHOP_PUBLIC_PREFIX}/products/signature/${slug}.webp`,content:signature.base64},
+      {slug,label:"signature-thumb",path:`${SHOP_PUBLIC_PREFIX}/products/signature/thumbs/${slug}.webp`,content:signatureThumb.base64}
+    );
 
     // GitHub Contents API advances the branch head on every PUT. Keep these writes
     // serialized so the second file always starts from the branch state created by the first.

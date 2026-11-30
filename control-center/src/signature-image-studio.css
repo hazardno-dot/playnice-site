@@ -1,0 +1,44 @@
+.signature-studio{display:grid;gap:14px;padding:16px;border:1px solid rgba(180,150,90,.32);border-radius:12px;margin-top:16px}
+.signature-studio header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.signature-studio-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.signature-studio-previews>div{position:relative;aspect-ratio:1;background:#101216;border:1px solid #555;border-radius:8px;overflow:hidden;display:grid;place-items:center}
+.signature-studio-previews.is-light>div{background:#e5e5e5}
+.signature-studio-previews img{width:100%;height:100%;object-fit:contain}
+.signature-studio-previews span{position:absolute;bottom:5px;left:5px;padding:4px 8px;background:#171717;color:#fff;border-radius:4px;font-size:12px}
+.signature-studio-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:center}
+.signature-studio label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.signature-studio input[type=range]{width:100%;accent-color:#b99a62}
+.signature-studio input[type=text],.signature-studio input:not([type]){width:100%}
+.signature-studio input[type=file]{max-width:100%}
+.signature-studio button,.signature-studio a{justify-self:start}
+.signature-studio p[role=alert]{color:#ef9d86}
+@media(max-width:640px){.signature-studio-controls{grid-template-columns:1fr}}
+
+.signature-studio{color:#e1e6e3;background:rgba(18,27,23,.5);font-size:14px}
+.signature-studio header strong{font-size:16px;font-weight:600;color:#e9d5a1}
+.signature-studio header small,.signature-studio>small{color:#a1b4a8;font-size:12px}
+.signature-studio-controls>label{color:#d4ddd7}
+.signature-studio input:not([type]),.signature-studio input[type=text]{box-sizing:border-box;background:#101914;color:#e7eee9;border:1px solid #35463d;border-radius:7px;padding:9px 11px;font:inherit}
+.signature-studio input[type=color]{background:#101914;border:1px solid #526258;border-radius:6px;width:48px;height:30px;padding:3px}
+.signature-studio input[type=file]{color:#b8c8bf;font:inherit}
+.signature-studio input[type=file]::file-selector-button,.signature-studio button:not(.signature-preview-zoom),.signature-studio a{background:#19271f;color:#e5d09b;border:1px solid #58634c;border-radius:7px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.signature-studio input[type=file]::file-selector-button{margin-right:10px}
+.signature-studio button:not(.signature-preview-zoom):hover,.signature-studio a:hover{background:#26382b;border-color:#c5a66b}
+.signature-studio button:focus-visible,.signature-studio a:focus-visible,.signature-studio input:focus-visible{outline:2px solid #c5a66b;outline-offset:3px}
+.signature-studio input[type=checkbox]{accent-color:#b99a62}
+.signature-studio details{color:#b7c6bd}
+.signature-studio details summary{cursor:pointer}
+.signature-studio .signature-preview-zoom{width:100%;height:100%;display:block;border:0;background:transparent;padding:0;cursor:zoom-in}
+.signature-zoom-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10000;display:grid;place-items:center;padding:24px}
+.signature-zoom-overlay img{width:min(600px,85vw,80vh);height:auto;max-height:80vh;object-fit:contain;background:#14171b;border:1px solid #58634c;border-radius:10px}
+.signature-zoom-overlay>button{position:absolute;right:24px;top:24px}
+
+.signature-bulk-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.signature-bulk select{background:#101914;color:#e7eee9;border:1px solid #35463d;border-radius:7px;padding:8px;font:inherit}
+.signature-bulk progress{width:100%;accent-color:#b99a62}
+.signature-bulk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;max-height:70vh;overflow:auto}
+.signature-bulk-card{display:grid;gap:6px;align-content:start;padding:10px;border:1px solid #35463d;border-radius:10px;min-width:0}
+.signature-bulk-image{aspect-ratio:1;display:grid;place-items:center;background:#101317;border-radius:8px;overflow:hidden}
+.signature-bulk-image img{width:100%;height:100%;object-fit:contain}
+.signature-bulk-card small{color:#a1b4a8;overflow-wrap:anywhere}
+.signature-bulk button:disabled{opacity:.45;cursor:not-allowed}

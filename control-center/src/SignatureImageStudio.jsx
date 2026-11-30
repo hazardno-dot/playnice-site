@@ -1,0 +1,107 @@
+import React, {useEffect,useState} from "react";
+import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
+import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
+import "./signature-image-studio.css";
+
+const template="/playnice-signature-decant-master.webp";
+// Initial crop calibration; verify against the actual photograph in preview.
+const initialLabel={x:0.075,y:0.47,width:0.85,height:0.32};
+function loadPreferences(slug) {
+  try { return JSON.parse(localStorage.getItem("pn-signature-v2-master:"+slug)) || {}; } catch { return {}; }
+}
+export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName="",onSignatureReady}) {
+  const [saved]=useState(()=>loadPreferences(slug));
+  const [zoom,setZoom]=useState(false);
+  const [sourceLoading,setSourceLoading]=useState(false);
+  const [localFile,setLocalFile]=useState(null);
+  const [name,setName]=useState(saved.name ?? initialName);
+  const [settings,setSettings]=useState({...SIGNATURE_DEFAULTS,...saved.settings});
+  const [labelRect,setLabelRect]=useState(saved.labelRect || initialLabel);
+  const [source,setSource]=useState("");
+  const [preview,setPreview]=useState("");
+  const [thumbnail,setThumbnail]=useState("");
+  const [result,setResult]=useState(null);
+  const [error,setError]=useState("");
+  const [light,setLight]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const file=localFile||sourceFile;
+  useEffect(()=>{
+    try { localStorage.setItem("pn-signature-v2-master:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
+  },[slug,name,settings,labelRect]);
+  useEffect(()=>{
+    let cancelled=false,url="";
+    const controller=new AbortController();
+    setSource("");setResult(null);onSignatureReady?.(null);setError("");setSourceLoading(Boolean(file||catalogImage));
+    async function load(){
+      try {
+        let input=file;
+        if(!input && catalogImage){
+          if(!/^\/products\/[a-z0-9._-]+\.png$/i.test(catalogImage)) throw new Error("Unsupported catalog image path. Choose a local original.");
+          const response=await fetch("https://www.playniceshop.me"+catalogImage,{signal:controller.signal,credentials:"omit"});
+          if(!response.ok)throw new Error("Catalog image unavailable. Choose a local original.");
+          const blob=await response.blob();
+          input=new File([blob],"original.png",{type:blob.type});
+        }
+        if(!input)return;
+        const r=await optimizeImage(input,IMAGE_OPTIMIZER_PRESETS.productShop);
+        if(cancelled)return;
+        url=URL.createObjectURL(r.blob);setSource(url);
+      }catch(e){if(!cancelled)setError("Could not load original: "+e.message+" — local upload remains available.");}
+      finally{if(!cancelled)setSourceLoading(false);}
+    }
+    load();
+    return ()=>{cancelled=true;controller.abort();if(url)URL.revokeObjectURL(url);};
+  },[file,catalogImage]);
+  useEffect(()=>{
+    if(!zoom)return;
+    const close=e=>{if(e.key==="Escape")setZoom(false);};
+    window.addEventListener("keydown",close);
+    return ()=>window.removeEventListener("keydown",close);
+  },[zoom]);
+  useEffect(()=>{
+    let cancelled=false,url="",thumbUrl="";
+    setPreview("");setThumbnail("");setResult(null);onSignatureReady?.(null);
+    if(!source){setBusy(false);return;}
+    setBusy(true);setError("");
+    renderSignatureImage({source,template,name,settings,labelRect}).then(r=>{
+      if(cancelled)return;
+      url=URL.createObjectURL(r.blob);thumbUrl=URL.createObjectURL(r.thumbnail);setPreview(url);setThumbnail(thumbUrl);setResult({...r,renderSource:source,renderFile:file,renderName:name,renderSettings:settings,renderLabel:labelRect});
+    }).catch(e=>{if(!cancelled)setError(e.message);}).finally(()=>{if(!cancelled)setBusy(false);});
+    return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);if(thumbUrl)URL.revokeObjectURL(thumbUrl);};
+  },[source,name,settings,labelRect]);
+  useEffect(()=>{
+    onSignatureReady?.(sourceFile && !localFile && result && result.renderSource===source && result.renderFile===sourceFile && result.renderName===name && result.renderSettings===settings && result.renderLabel===labelRect && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
+    return ()=>onSignatureReady?.(null);
+  },[onSignatureReady,sourceFile,localFile,result,busy,sourceLoading,source,name,settings,labelRect]);
+  const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
+  const reset=()=>{setSettings({...SIGNATURE_DEFAULTS});setLabelRect(initialLabel);setName(initialName);};
+  const range=(label,key,min,max,step)=> <label>{label}: {settings[key]}<input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/></label>;
+  return <section className="signature-studio">
+    <header><strong>Signature Image Studio</strong><small>Local preview · no GitHub writes</small></header>
+    <label>{sourceLoading?"Loading catalog image…":"Original image · optional local override"}<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e=>setLocalFile(e.target.files?.[0]||null)}/></label>
+    {localFile&&<button type="button" onClick={()=>setLocalFile(null)}>Use catalog / Shop image</button>}
+    <div className={"signature-studio-previews"+(light?" is-light":"")}>
+      <div>{source&&<img src={source} alt="Original"/>}<span>Original</span></div>
+      <div>{preview&&<button className="signature-preview-zoom" type="button" onClick={()=>setZoom(true)} aria-label="Enlarge signature preview"><img src={preview} alt="Signature composition"/></button>}<span>{busy?"Rendering…":preview?"Signature · click to enlarge":"Signature"}</span></div>
+    </div>
+    <div className="signature-studio-controls">
+      <label>Fragrance name<input value={name} onChange={e=>setName(e.target.value)}/></label>
+      <label>Label color<input type="color" value={settings.color||result?.analysis.color||"#232328"} onChange={e=>change("color",e.target.value)}/></label>
+      <button type="button" onClick={()=>change("color",null)}>Auto color</button>
+      {range("Decant height ratio","ratio",0.35,0.70,0.01)}
+      {range("Gap (px)","gap",2,24,1)}
+      {range("Baseline offset (px)","bottomOffset",-24,24,1)}
+      <label><input type="checkbox" checked={settings.showName} onChange={e=>change("showName",e.target.checked)}/> Show fragrance name</label>
+      <label><input type="checkbox" checked={light} onChange={e=>setLight(e.target.checked)}/> Light preview background</label>
+      <details><summary>Template label calibration</summary>{Object.keys(initialLabel).map(k=><label key={k}>{k}: {labelRect[k].toFixed(2)}<input type="range" min={0.01} max={0.99} step={0.01} value={labelRect[k]} onChange={e=>setLabelRect(r=>({...r,[k]:Number(e.target.value)}))}/></label>)}</details>
+      <button type="button" onClick={reset}>Reset</button>
+      {preview&&<a download={slug+"-signature.webp"} href={preview}>Export 600 × 600 WebP</a>}
+      {thumbnail&&<a download={slug+"-signature-thumb.webp"} href={thumbnail}>Export 320 × 320 WebP</a>}
+    </div>
+    {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
+    {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
+    <small>Settings saved locally for this product · no catalog changes.</small>
+    {error&&<p role="alert">{error}</p>}
+    {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}
+  </section>;
+}

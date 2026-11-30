@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {signatureRecord,restoreSignatureRows} from "../src/signatureBulkStorage.mjs";
+const p={slug:"test",image:"/products/test.png"};
+const blob=new Blob(["test"],{type:"image/webp"});
+const row=signatureRecord(p.slug,{sourcePath:p.image,status:"approved",blob,thumbnail:blob,url:"blob:temporary",thumbUrl:"blob:thumb"});
+assert.equal(row.url,undefined);
+assert.equal(row.thumbUrl,undefined);
+assert.equal(row.status,"approved");
+assert.equal(restoreSignatureRows([row],[p]).length,1);
+assert.equal(restoreSignatureRows([row],[{...p,image:"/products/new.png"}]).length,0);
+assert.equal(restoreSignatureRows([{...row,thumbnail:null}],[p]).length,0);
+assert.equal(restoreSignatureRows([{...row,version:2}],[p]).length,0);
+console.log("PASS bulk signature persistence record and restoration contract");

@@ -1,3 +1,4 @@
+import { productDisplayImage, fallbackProductImage } from "./features/product-media/signatureMedia";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import "./App.css";
 import { isValidCheckoutEmail } from "./lib/checkoutEmailValidation";
@@ -4893,7 +4894,9 @@ const openFromProductCard = () => {
       aria-label={product.name}
     >
       <img
-        src={product.image || "/placeholder.png"}
+        key={product.slug}
+        src={productDisplayImage(product)}
+        onError={(event)=>fallbackProductImage(event,product)}
         alt={product.name}
         className="product-card-image"
         loading="lazy"
@@ -6363,19 +6366,14 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
 
                   <span className="new-arrival-card-image-wrap">
                     <img
-                      src={getProductThumbnail(product.image)}
+                      key={product.slug}
+                      src={productDisplayImage(product,{thumbnail:true,originalThumbnail:getProductThumbnail(product.image)})}
                       alt={isClone ? "" : product.name}
                       className="new-arrival-card-image"
                       loading="lazy"
                       decoding="async"
                       draggable="false"
-                      onError={(event) => {
-                        const image = event.currentTarget;
-
-                        if (image.src.endsWith(".webp")) {
-                          image.src = product.image;
-                        }
-                      }}
+                      onError={(event)=>fallbackProductImage(event,product,getProductThumbnail(product.image))}
                     />
                   </span>
 
