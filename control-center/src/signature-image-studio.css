@@ -32,3 +32,13 @@
 .signature-zoom-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10000;display:grid;place-items:center;padding:24px}
 .signature-zoom-overlay img{width:min(600px,85vw,80vh);height:auto;max-height:80vh;object-fit:contain;background:#14171b;border:1px solid #58634c;border-radius:10px}
 .signature-zoom-overlay>button{position:absolute;right:24px;top:24px}
+
+.signature-bulk-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.signature-bulk select{background:#101914;color:#e7eee9;border:1px solid #35463d;border-radius:7px;padding:8px;font:inherit}
+.signature-bulk progress{width:100%;accent-color:#b99a62}
+.signature-bulk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;max-height:70vh;overflow:auto}
+.signature-bulk-card{display:grid;gap:6px;align-content:start;padding:10px;border:1px solid #35463d;border-radius:10px;min-width:0}
+.signature-bulk-image{aspect-ratio:1;display:grid;place-items:center;background:#101317;border-radius:8px;overflow:hidden}
+.signature-bulk-image img{width:100%;height:100%;object-fit:contain}
+.signature-bulk-card small{color:#a1b4a8;overflow-wrap:anywhere}
+.signature-bulk button:disabled{opacity:.45;cursor:not-allowed}
