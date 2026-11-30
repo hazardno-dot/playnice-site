@@ -1,0 +1,108 @@
+// Pure image analysis and layout; browser rendering is deliberately separate.
+export const SIGNATURE_DEFAULTS = Object.freeze({ ratio: 0.55, gap: 8, bottomOffset: 0, cap: "black", color: null, showName: true });
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const finite = (n, fallback) => Number.isFinite(n) ? n : fallback;
+
+export function analyzeSignaturePixels(data, width, height) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4) throw new Error("Invalid image pixels.");
+  let left = width, top = height, right = -1, bottom = -1, count = 0;
+  const bins = new Map();
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    const a = data[i+3];
+    if (a < 32) continue;
+    left = Math.min(left,x); right = Math.max(right,x); top = Math.min(top,y); bottom = Math.max(bottom,y); count++;
+    if (a < 210) continue;
+    const r = data[i], g = data[i+1], b = data[i+2], hi = Math.max(r,g,b), lo = Math.min(r,g,b);
+    const chroma = hi-lo;
+    if (hi < 35 || lo > 225 || chroma < 22) continue;
+    const key = [r,g,b].map(v => Math.floor(v/32)).join(",");
+    const bin = bins.get(key) || {r:0,g:0,b:0,n:0,score:0};
+    bin.r+=r; bin.g+=g; bin.b+=b; bin.n++; bin.score+=0.5+chroma/255;
+    bins.set(key,bin);
+  }
+  if (!count) throw new Error("Image is empty.");
+  if (count / (width*height) > 0.96) throw new Error("Transparent product image required; remove background first.");
+  const best = [...bins.values()].sort((a,b)=>b.score-a.score)[0];
+  let color = "#232328";
+  if (best && best.n >= count*0.015) {
+    const rgb = [best.r,best.g,best.b].map(v=>v/best.n);
+    const scale = Math.min(1, 135/Math.max(...rgb));
+    color = "#" + rgb.map(v=>Math.round(v*scale).toString(16).padStart(2,"0")).join("");
+  }
+  return {bounds:{x:left,y:top,width:right-left+1,height:bottom-top+1},color};
+}
+
+export function signatureLayout(bounds, width, height, aspect, settings = {}) {
+  const b = bounds;
+  if (![b.x,b.y,b.width,b.height,width,height,aspect].every(Number.isFinite) || b.width<=0 || b.height<=0 || aspect<=0 || b.x<0 || b.y<0 || b.x+b.width>width || b.y+b.height>height) throw new Error("Invalid signature geometry.");
+  const ratio = clamp(finite(settings.ratio,SIGNATURE_DEFAULTS.ratio),0.35,0.70);
+  const gap = clamp(finite(settings.gap,SIGNATURE_DEFAULTS.gap),2,24)*width/600;
+  const offset = clamp(finite(settings.bottomOffset,0),-24,24)*height/600;
+  const x = b.x+b.width+gap;
+  const baseline = clamp(b.y+b.height+offset,0,height);
+  const requestedHeight = b.height*ratio;
+  const availableWidth = width-x-2*width/600;
+  const sampleHeight = Math.min(requestedHeight,availableWidth/aspect,baseline);
+  if (sampleHeight < b.height*0.25) throw new Error("Insufficient space to place decant without moving original; review source padding.");
+  return {original:{x:0,y:0,width,height},decant:{x,y:baseline-sampleHeight,width:sampleHeight*aspect,height:sampleHeight},reduced:sampleHeight < requestedHeight-0.01};
+}
+
+function loadImage(source) {
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>reject(new Error("Could not load signature image asset."));
+    img.src=source;
+  });
+}
+function toBlob(canvas,type,quality) {
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Image export failed.")),type,quality));
+}
+function canvasOf(width,height) {
+  const canvas=document.createElement("canvas"); canvas.width=width; canvas.height=height;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  if(!ctx) throw new Error("Canvas unavailable.");
+  return {canvas,ctx};
+}
+function fitText(ctx, text, width, initial) {
+  let size=initial;
+  while(size>5) {ctx.font="600 "+size+"px Georgia, serif"; if(ctx.measureText(text).width<=width) break; size--;}
+  return size;
+}
+
+// The supplied template is a transparent, approved photograph with a blank label
+// area. Label coordinates are normalized against the actual template dimensions.
+export async function renderSignatureImage({source,template,logo,name="",settings={},labelRect}) {
+  if(!labelRect || ![labelRect.x,labelRect.y,labelRect.width,labelRect.height].every(Number.isFinite) || labelRect.x<0 || labelRect.y<0 || labelRect.width<=0 || labelRect.height<=0 || labelRect.x+labelRect.width>1 || labelRect.y+labelRect.height>1) throw new Error("Valid template label bounds required.");
+  const [original,decant,brand]=await Promise.all([loadImage(source),loadImage(template),loadImage(logo)]);
+  const width=original.naturalWidth,height=original.naturalHeight;
+  if(width!==600 || height!==600) throw new Error("Use normalized 600 × 600 original.");
+  const {canvas,ctx}=canvasOf(width,height);
+  ctx.drawImage(original,0,0);
+  const analysis=analyzeSignaturePixels(ctx.getImageData(0,0,width,height).data,width,height);
+  const layout=signatureLayout(analysis.bounds,width,height,decant.naturalWidth/decant.naturalHeight,settings);
+  const {canvas:sample,ctx:sc}=canvasOf(decant.naturalWidth,decant.naturalHeight);
+  sc.drawImage(decant,0,0);
+  const r={x:labelRect.x*sample.width,y:labelRect.y*sample.height,w:labelRect.width*sample.width,h:labelRect.height*sample.height};
+  const color=/^#[0-9a-f]{6}$/i.test(settings.color||"")?settings.color:analysis.color;
+  sc.fillStyle=color; sc.fillRect(r.x,r.y,r.w,r.h);
+  sc.strokeStyle="#d4b477"; sc.lineWidth=Math.max(1,r.w*0.012); sc.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
+  const showName=settings.showName!==false && Boolean(name.trim());
+  const logoW=r.w*0.82,logoH=logoW*brand.naturalHeight/brand.naturalWidth;
+  const actualH=Math.min(logoH,r.h*(showName?0.52:0.8));
+  const actualW=actualH*brand.naturalWidth/brand.naturalHeight;
+  sc.drawImage(brand,r.x+(r.w-actualW)/2,r.y+r.h*(showName?0.08:0.1),actualW,actualH);
+  if(showName){
+    const text=name.trim().slice(0,90);
+    sc.textAlign="center";sc.textBaseline="middle";sc.fillStyle="#fff3d7";
+    const font=fitText(sc,text,r.w*0.85,Math.floor(r.w*0.12));
+    sc.font="600 "+font+"px Georgia, serif";
+    sc.fillText(text,r.x+r.w/2,r.y+r.h*0.78,r.w*0.85);
+  }
+  const d=layout.decant;
+  ctx.drawImage(sample,d.x,d.y,d.width,d.height);
+  const blob=await toBlob(canvas,"image/webp",0.92);
+  if(blob.type!=="image/webp") throw new Error("WebP export unavailable.");
+  return {blob,analysis,layout,color};
+}
