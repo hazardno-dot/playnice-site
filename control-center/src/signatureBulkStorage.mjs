@@ -29,3 +29,18 @@ export function restoreSignatureRows(records,catalog){
   const paths=new Map(catalog.map(p=>[p.slug,p.image]));
   return records.filter(r=>r.version===1&&paths.has(r.slug)&&r.sourcePath===paths.get(r.slug)&&["generated","review","approved","error"].includes(r.status)&&(r.status==="error"||(r.blob instanceof Blob&&r.thumbnail instanceof Blob&&r.blob.type==="image/webp"&&r.thumbnail.type==="image/webp"&&r.blob.size>0&&r.thumbnail.size>0&&r.blob.size<=500000&&r.thumbnail.size<=30000)));
 }
+
+export async function importMissingSignatureRows(records){
+ const db=await openDb();
+ try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,"readwrite"),store=tx.objectStore(STORE);
+   let added=0,skipped=0;
+   tx.oncomplete=()=>resolve({added,skipped});
+   tx.onerror=()=>reject(tx.error||new Error("Backup import failed."));
+   tx.onabort=()=>reject(tx.error||new Error("Backup import aborted."));
+   for(const row of records){
+     const req=store.get(row.slug);
+     req.onsuccess=()=>{if(req.result){skipped++;return;}store.add(row);added++;};
+   }
+ });}finally{db.close();}
+}

@@ -3,7 +3,10 @@ import {products} from "@shop/data/products/index.js";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import "./signature-image-studio.css";
-import {saveSignatureRow,loadSignatureRows,restoreSignatureRows} from "./signatureBulkStorage.mjs";
+import {saveSignatureRow,loadSignatureRows,restoreSignatureRows,importMissingSignatureRows} from "./signatureBulkStorage.mjs";
+
+import {exportSignaturePackage,importSignaturePackage} from "./signatureBulkTransfer.mjs";
+import {signatureBatchPlan} from "./signatureBulkPlan.mjs";
 
 const catalog=products.filter(p=>p.slug);
 const labelRect={x:0.075,y:0.47,width:0.85,height:0.32};
@@ -70,6 +73,35 @@ export default function SignatureBulkStudio(){
       }
     }finally{if(run.current===controller)run.current=null;if(mounted.current)setBusy(false);}
   }
+  const [transferMessage,setTransferMessage]=useState("");
+  async function transfer(kind,file){
+    if(!storageReady||run.current||writing.current)return;
+    writing.current=true;setSaving(true);setStorageError("");setTransferMessage("");
+    try{
+      if(kind==="export"){
+        const blob=await exportSignaturePackage(results.current);
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a");a.href=url;a.download="playnice-signature-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        setTransferMessage("Backup exported.");
+      }else{
+        const pkg=await importSignaturePackage(file,catalog);
+        const added=await importMissingSignatureRows(pkg.records);
+        const records=await loadSignatureRows();
+        const restored={};
+        for(const row of restoreSignatureRows(records,catalog)){
+          restored[row.slug]={...row,url:row.blob?URL.createObjectURL(row.blob):undefined,thumbUrl:row.thumbnail?URL.createObjectURL(row.thumbnail):undefined};
+        }
+        if(mounted.current){
+          Object.values(results.current).forEach(r=>{if(r.url)URL.revokeObjectURL(r.url);if(r.thumbUrl)URL.revokeObjectURL(r.thumbUrl);});
+          results.current=restored;setRows(restored);setZoom(null);
+          setTransferMessage(added.added+" restored · "+(added.skipped+pkg.skipped)+" skipped (existing or no longer in catalog).");
+        }else{Object.values(restored).forEach(r=>{if(r.url)URL.revokeObjectURL(r.url);if(r.thumbUrl)URL.revokeObjectURL(r.thumbUrl);});}
+      }
+    }catch(error){if(mounted.current)setStorageError("Backup transfer failed: "+error.message);}
+    finally{writing.current=false;if(mounted.current)setSaving(false);}
+  }
+  let uploadPlan=null;try{uploadPlan=signatureBatchPlan(rows);}catch{}
   const values=Object.values(rows),approved=values.filter(r=>r.status==="approved").length;
   const pending=catalog.filter(p=>!rows[p.slug]);
   const visible=catalog.filter(p=>(!query||[p.name,p.slug,p.shortName].join(" ").toLowerCase().includes(query.toLowerCase()))&&(filter==="all"||(rows[p.slug]?.status||"pending")===filter));
@@ -84,6 +116,9 @@ export default function SignatureBulkStudio(){
     <small role="status">{storageReady?(saving?"Saving locally…":"Local storage ready · results restored on reload"):"Opening local storage…"}</small>
     {storageError&&<p role="alert">{storageError}</p>}
     {open&&<>
+      <div className="signature-bulk-toolbar"><button type="button" disabled={!storageReady||saving||busy||!values.length} onClick={()=>transfer("export")}>Export backup</button><label>Import backup <input type="file" accept=".json,application/json" disabled={!storageReady||saving||busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)transfer("import",file);}}/></label></div>
+      {transferMessage&&<small role="status">{transferMessage}</small>}
+      {uploadPlan&&<small>Approved upload plan: {uploadPlan.products} products · {uploadPlan.files} Signature files · {uploadPlan.chunks.length} preparation batches. No GitHub writes yet.</small>}
       <div className="signature-bulk-toolbar">
         <label>Batch size <select value={limit} disabled={!storageReady||saving||busy} onChange={e=>setLimit(e.target.value)}><option value="10">10</option><option value="25">25</option><option value="all">All remaining</option></select></label>
         <button type="button" disabled={!storageReady||saving||busy||!pending.length} onClick={()=>generate(limit==="all"?pending:pending.slice(0,Number(limit)))}>Generate next batch</button>
