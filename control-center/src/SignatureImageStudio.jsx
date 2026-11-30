@@ -4,7 +4,6 @@ import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mj
 import "./signature-image-studio.css";
 
 const template="/playnice-signature-decant-master.webp";
-const logo="/playnice-header-logo.svg";
 // Initial crop calibration; verify against the actual photograph in preview.
 const initialLabel={x:0.075,y:0.47,width:0.85,height:0.32};
 function loadPreferences(slug) {
@@ -20,6 +19,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const [labelRect,setLabelRect]=useState(saved.labelRect || initialLabel);
   const [source,setSource]=useState("");
   const [preview,setPreview]=useState("");
+  const [thumbnail,setThumbnail]=useState("");
   const [result,setResult]=useState(null);
   const [error,setError]=useState("");
   const [light,setLight]=useState(false);
@@ -59,15 +59,15 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     return ()=>window.removeEventListener("keydown",close);
   },[zoom]);
   useEffect(()=>{
-    let cancelled=false,url="";
-    setPreview("");setResult(null);
+    let cancelled=false,url="",thumbUrl="";
+    setPreview("");setThumbnail("");setResult(null);
     if(!source){setBusy(false);return;}
     setBusy(true);setError("");
-    renderSignatureImage({source,template,logo,name,settings,labelRect}).then(r=>{
+    renderSignatureImage({source,template,name,settings,labelRect}).then(r=>{
       if(cancelled)return;
-      url=URL.createObjectURL(r.blob);setPreview(url);setResult(r);
+      url=URL.createObjectURL(r.blob);thumbUrl=URL.createObjectURL(r.thumbnail);setPreview(url);setThumbnail(thumbUrl);setResult(r);
     }).catch(e=>{if(!cancelled)setError(e.message);}).finally(()=>{if(!cancelled)setBusy(false);});
-    return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);};
+    return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);if(thumbUrl)URL.revokeObjectURL(thumbUrl);};
   },[source,name,settings,labelRect]);
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
   const reset=()=>{setSettings({...SIGNATURE_DEFAULTS});setLabelRect(initialLabel);setName(initialName);};
@@ -91,9 +91,11 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
       <label><input type="checkbox" checked={light} onChange={e=>setLight(e.target.checked)}/> Light preview background</label>
       <details><summary>Template label calibration</summary>{Object.keys(initialLabel).map(k=><label key={k}>{k}: {labelRect[k].toFixed(2)}<input type="range" min={0.01} max={0.99} step={0.01} value={labelRect[k]} onChange={e=>setLabelRect(r=>({...r,[k]:Number(e.target.value)}))}/></label>)}</details>
       <button type="button" onClick={reset}>Reset</button>
-      {preview&&<a download={slug+"-signature.webp"} href={preview}>Export WebP</a>}
+      {preview&&<a download={slug+"-signature.webp"} href={preview}>Export 600 × 600 WebP</a>}
+      {thumbnail&&<a download={slug+"-signature-thumb.webp"} href={thumbnail}>Export 320 × 320 WebP</a>}
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
+    {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
     <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
     {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}
