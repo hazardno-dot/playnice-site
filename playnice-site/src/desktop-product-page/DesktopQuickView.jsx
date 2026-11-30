@@ -1,3 +1,4 @@
+import { productDisplayImage, fallbackProductImage } from "../features/product-media/signatureMedia";
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { products } from "../data/products";
@@ -349,7 +350,7 @@ export default function DesktopQuickView() {
         <div className="desktop-quick-view__media">
           <div className="desktop-quick-view__image-stage">
             {product.image ? (
-              <img src={product.image} alt={product.name} />
+              <img key={product.slug} src={productDisplayImage(product)} alt={product.name} onError={(event)=>fallbackProductImage(event,product)} />
             ) : (
               <span>{product.name.charAt(0)}</span>
             )}
