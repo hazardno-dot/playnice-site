@@ -73,9 +73,9 @@ function fitText(ctx, text, width, initial) {
 
 // The supplied template is a transparent, approved photograph with a blank label
 // area. Label coordinates are normalized against the actual template dimensions.
-export async function renderSignatureImage({source,template,logo,name="",settings={},labelRect}) {
+export async function renderSignatureImage({source,template,name="",settings={},labelRect}) {
   if(!labelRect || ![labelRect.x,labelRect.y,labelRect.width,labelRect.height].every(Number.isFinite) || labelRect.x<0 || labelRect.y<0 || labelRect.width<=0 || labelRect.height<=0 || labelRect.x+labelRect.width>1 || labelRect.y+labelRect.height>1) throw new Error("Valid template label bounds required.");
-  const [original,decant,brand]=await Promise.all([loadImage(source),loadImage(template),loadImage(logo)]);
+  const [original,decant]=await Promise.all([loadImage(source),loadImage(template)]);
   const width=original.naturalWidth,height=original.naturalHeight;
   if(width!==600 || height!==600) throw new Error("Use normalized 600 × 600 original.");
   const {canvas,ctx}=canvasOf(width,height);
@@ -103,16 +103,28 @@ export async function renderSignatureImage({source,template,logo,name="",setting
   sc.beginPath();sc.roundRect(r.x+1,r.y+1,r.w-2,r.h-2,radius);
   sc.strokeStyle="#d4b477";sc.lineWidth=Math.max(1,r.w*0.012);sc.stroke();
   const showName=settings.showName!==false && Boolean(name.trim());
-  const logoW=r.w*0.82,logoH=logoW*brand.naturalHeight/brand.naturalWidth;
-  const actualH=Math.min(logoH,r.h*(showName?0.52:0.8));
-  const actualW=actualH*brand.naturalWidth/brand.naturalHeight;
-  sc.drawImage(brand,r.x+(r.w-actualW)/2,r.y+r.h*(showName?0.08:0.1),actualW,actualH);
+  sc.textAlign="center";
+  sc.textBaseline="middle";
+  sc.fillStyle="#f2d18a";
+  const brandSize=fitText(sc,"PLAYNICE",r.w*0.90,Math.floor(r.w*0.24));
+  sc.font="600 "+brandSize+"px Georgia, serif";
+  sc.fillText("PLAYNICE",r.x+r.w/2,r.y+r.h*(showName?0.32:0.50),r.w*0.90);
   if(showName){
-    const text=name.trim().slice(0,90);
-    sc.textAlign="center";sc.textBaseline="middle";sc.fillStyle="#fff3d7";
-    const font=fitText(sc,text,r.w*0.85,Math.floor(r.w*0.12));
+    const words=name.trim().slice(0,90).split(/\s+/);
+    let lines=[words.join(" ")];
+    sc.font="600 "+Math.floor(r.w*0.17)+"px Georgia, serif";
+    if(words.length>1 && sc.measureText(lines[0]).width>r.w*0.88){
+      let best=Infinity;
+      for(let i=1;i<words.length;i++){
+        const a=words.slice(0,i).join(" "),b=words.slice(i).join(" ");
+        const score=Math.max(sc.measureText(a).width,sc.measureText(b).width);
+        if(score<best){best=score;lines=[a,b];}
+      }
+    }
+    const font=Math.min(...lines.map(line=>fitText(sc,line,r.w*0.88,Math.floor(r.w*0.17))));
     sc.font="600 "+font+"px Georgia, serif";
-    sc.fillText(text,r.x+r.w/2,r.y+r.h*0.78,r.w*0.85);
+    sc.fillStyle="#fff3d7";
+    lines.forEach((line,i)=>sc.fillText(line,r.x+r.w/2,r.y+r.h*0.72+(i-(lines.length-1)/2)*font*1.2,r.w*0.88));
   }
   const d=layout.decant;
   ctx.drawImage(sample,d.x,d.y,d.width,d.height);
