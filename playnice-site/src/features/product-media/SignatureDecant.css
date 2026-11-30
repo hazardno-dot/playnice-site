@@ -1,41 +1,38 @@
-.mobile-product-page__visual-frame .mobile-product-page__image-button .pn-signature-decant,
-.desktop-product-page__visual .desktop-product-page__image-button .pn-signature-decant {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 3%;
-  width: min(118%, 320px);
-  margin-inline: auto;
-  pointer-events: none;
+/* Preserve the original image as the sole in-flow grid item.
+   The sample must never influence its size, position or gallery geometry. */
+.pn-signature-decant {
+  display: contents;
 }
-.mobile-product-page__visual-frame .mobile-product-page__image-button .pn-signature-decant__original,
-body.desktop-product-route-active .desktop-product-page__image-button .pn-signature-decant__original,
-.desktop-product-page__visual .desktop-product-page__image-button .pn-signature-decant__original {
-  display: block;
-  width: 76%;
-  min-width: 0;
-  height: auto;
-  object-fit: contain;
+.desktop-product-page__image-button {
+  position: relative;
 }
-.mobile-product-page__visual-frame .mobile-product-page__image-button .pn-signature-decant__sample,
-body.desktop-product-route-active .desktop-product-page__image-button .pn-signature-decant__sample,
-.desktop-product-page__visual .desktop-product-page__image-button .pn-signature-decant__sample {
+.mobile-product-page__visual-frame .mobile-product-page__image-button img.pn-signature-decant__sample,
+.desktop-product-page__visual .desktop-product-page__image-button img.pn-signature-decant__sample,
+body.desktop-product-route-active .desktop-product-page__image-button img.pn-signature-decant__sample {
+  position: absolute;
   display: block;
-  width: 17%;
-  min-width: 0;
-  height: auto;
-  max-height: 125px;
+  width: auto;
+  height: 100px;
+  max-height: 100px;
+  max-width: none;
   object-fit: contain;
-  object-position: bottom;
+  left: 65%;
+  top: 50%;
+  transform: translateY(12%);
   filter: none;
+  pointer-events: none;
+  user-select: none;
 }
-.desktop-product-page__visual .desktop-product-page__image-button .pn-signature-decant {
-  width: min(88%, 520px);
+.desktop-product-page__image-button:hover img.pn-signature-decant__sample {
+  transform: translateY(12%);
 }
-body.desktop-product-route-active .desktop-product-page__image-button .pn-signature-decant__sample,
-.desktop-product-page__visual .desktop-product-page__image-button .pn-signature-decant__sample {
-  max-height: 210px;
+.mobile-product-page__visual-frame .mobile-product-page__image-button img.pn-signature-decant__sample {
+  left: 86%;
+  height: 65px;
+  max-height: 65px;
+  transform: translateY(12%);
 }
-.mobile-product-page__visual-frame.is-note-map-open .pn-signature-decant {
+.mobile-product-page__visual-frame.is-note-map-open img.pn-signature-decant__sample {
   visibility: hidden;
+  opacity: 0;
 }
