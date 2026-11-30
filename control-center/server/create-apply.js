@@ -1,4 +1,3 @@
-import { productMediaPlan } from "../lib/product-media-plan.mjs";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -607,7 +606,10 @@ export default async function handler(req, res) {
     const discoveryChanges = discoveryChangesBetween(baseline.discovery || {}, approved.discovery || {});
     const changes = [...identityChanges, ...coreChanges, ...(discountChange.changed ? [discountChange] : []), ...inspiredByChanges, ...noteMapChanges, ...recommendationChanges, ...wearChanges, ...doNotWearChanges, ...whatToWearChanges, ...copyChanges, ...discoveryChanges];
     let mediaFiles;
-    try { mediaFiles=productMediaPlan(slug,approved.mediaStage); }
+    try {
+      const { productMediaPlan } = await import("../lib/product-media-plan.mjs");
+      mediaFiles=productMediaPlan(slug,approved.mediaStage);
+    }
     catch(error){return json(res,409,{error:error.message});}
     if (!changes.length && !mediaFiles.length) return json(res, 409, { error: "No supported approved changes remain to apply." });
 
