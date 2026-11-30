@@ -73,17 +73,18 @@ function fitText(ctx, text, width, initial) {
 
 // The supplied template is a transparent, approved photograph with a blank label
 // area. Label coordinates are normalized against the actual template dimensions.
-export async function renderSignatureImage({source,template,name="",settings={},labelRect}) {
+export async function renderSignatureImage({source,template,name="",settings={},labelRect,hd=false}) {
   if(!labelRect || ![labelRect.x,labelRect.y,labelRect.width,labelRect.height].every(Number.isFinite) || labelRect.x<0 || labelRect.y<0 || labelRect.width<=0 || labelRect.height<=0 || labelRect.x+labelRect.width>1 || labelRect.y+labelRect.height>1) throw new Error("Valid template label bounds required.");
   const [original,decant]=await Promise.all([loadImage(source),loadImage(template)]);
   const width=original.naturalWidth,height=original.naturalHeight;
-  if(width!==600 || height!==600) throw new Error("Use normalized 600 × 600 original.");
+  const edge=hd?1200:600;
+  if(width!==edge || height!==edge) throw new Error("Use normalized "+edge+" × "+edge+" original.");
   const {canvas,ctx}=canvasOf(width,height);
   ctx.drawImage(original,0,0);
   const analysis=analyzeSignaturePixels(ctx.getImageData(0,0,width,height).data,width,height);
   const layout=signatureLayout(analysis.bounds,width,height,decant.naturalWidth/decant.naturalHeight,settings);
-  const {canvas:sample,ctx:sc}=canvasOf(decant.naturalWidth,decant.naturalHeight);
-  sc.drawImage(decant,0,0);
+  const {canvas:sample,ctx:sc}=canvasOf(decant.naturalWidth*(hd?2:1),decant.naturalHeight*(hd?2:1));
+  sc.drawImage(decant,0,0,sample.width,sample.height);
   const r={x:labelRect.x*sample.width,y:labelRect.y*sample.height,w:labelRect.width*sample.width,h:labelRect.height*sample.height};
   const color=/^#[0-9a-f]{6}$/i.test(settings.color||"")?settings.color:analysis.color;
   const radius=Math.min(r.w*0.10,r.h*0.06);
@@ -128,6 +129,7 @@ export async function renderSignatureImage({source,template,name="",settings={},
   }
   const d=layout.decant;
   ctx.drawImage(sample,d.x,d.y,d.width,d.height);
+  if(hd){const blob=await encodeSignatureWebp(canvas,200000,[0.94,0.92,0.88,0.84,0.80,0.76,0.72]);return {blob,analysis,layout,color};}
   const blob=await encodeSignatureWebp(canvas,500000,[0.92,0.86,0.8,0.74,0.68,0.6]);
   const {canvas:thumb,ctx:tc}=canvasOf(320,320);
   tc.imageSmoothingEnabled=true;

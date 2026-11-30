@@ -143,6 +143,16 @@ export default function ControlCenterManagers() {
     };
   }, []);
 
+  const [productsVisible,setProductsVisible]=useState(false);
+  useEffect(()=>{
+    const stage=document.querySelector(".main-stage");
+    if(!stage)return;
+    const sync=()=>setProductsVisible(stage.querySelector(".topbar h1")?.textContent?.trim()==="Products");
+    sync();
+    const observer=new MutationObserver(sync);
+    observer.observe(stage,{childList:true,subtree:true,characterData:true});
+    return()=>observer.disconnect();
+  },[]);
   return <>
     {slots.draft ? createPortal(<DraftManager />, slots.draft) : <DraftManager />}
     <InlineValidationBridge />
@@ -185,6 +195,6 @@ export default function ControlCenterManagers() {
     <SiteHealthOverviewBridge />
     <BrowserQaSiteHealthBridge />
     <BrowserQaOverviewBridge />
-    {slots.apply ? createPortal(<><ControlledApplyManager /><SignatureBulkStudio /></>, slots.apply) : <ControlledApplyManager />}
+    {slots.apply ? createPortal(<><ControlledApplyManager />{productsVisible && <SignatureBulkStudio />}</>, slots.apply) : <ControlledApplyManager />}
   </>;
 }

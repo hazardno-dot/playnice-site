@@ -2,6 +2,7 @@ import React, {useEffect,useState} from "react";
 import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import "./signature-image-studio.css";
+import SignatureHdPilot from "./SignatureHdPilot";
 
 const template="/playnice-signature-decant-master.webp";
 // Initial crop calibration; verify against the actual photograph in preview.
@@ -100,6 +101,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
+    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} />
     <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
     {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}
