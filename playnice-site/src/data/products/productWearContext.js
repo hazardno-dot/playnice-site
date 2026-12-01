@@ -530,5 +530,10 @@ export const productWearContext = {
   "Nishane Ani X Extrait de Parfum": {
     "sr": "Putovanja, grad, večera i promenljivo vreme.",
     "en": "Travel, city days, dinner and changing weather."
+  },
+
+  "Parfums de Marly Castley Eau de Parfum": {
+    "sr": "Posao, važni sastanci, putovanja i izlazak posle posla.",
+    "en": "Work, important meetings, travel and after-hours drinks."
   }
 };

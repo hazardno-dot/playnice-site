@@ -4185,6 +4185,55 @@ export const productCopy = {
       "en": "For vanilla lovers who want brightness, freshness and a cool mineral edge.",
       "sr": "Za one koji vole bogatu vanilu, ali žele i svetlu, osvežavajuću stranu tog karaktera."
     }
+  },
+
+  "Parfums de Marly Castley Eau de Parfum": {
+    "miniTag": {
+      "en": "⚡ Citrus / Spicy",
+      "sr": "⚡ Citrusni / Začinski"
+    },
+    "card": {
+      "en": "Bergamot and ginger cut through pepper, resins and noble woods.",
+      "sr": "Bergamot i đumbir seku kroz biber, smole i plemenito drvo."
+    },
+    "modal": {
+      "en": "Bergamot and ginger sparkle with black pepper. Timut and neroli add a zesty edge before akigalawood, labdanum and benzoin form a refined, warm base.",
+      "sr": "Bergamot i đumbir blistaju uz crni biber. Timut i neroli unose živu citrusnu oštrinu, dok akigalavud, labdanum i benzoin grade otmenu, toplu bazu."
+    },
+    "scentType": {
+      "en": "Citrus spicy woody amber",
+      "sr": "Citrusni, začinski i drvenasto-ambrasti"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Bergamot",
+        "Đumbir",
+        "Timut biber",
+        "Akigalavud"
+      ],
+      "en": [
+        "Bergamot",
+        "Ginger",
+        "Timut Pepper",
+        "Akigalawood"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Energičan",
+        "Začinski",
+        "Elegantan"
+      ],
+      "en": [
+        "Energetic",
+        "Spicy",
+        "Elegant"
+      ]
+    },
+    "whyChoose": {
+      "en": "For bright citrus and electric spices grounded in refined, resinous woods.",
+      "sr": "Za one koji žele energične citruse i začine, ali sa ozbiljnom, elegantnom drvenom bazom."
+    }
   }
 };
 

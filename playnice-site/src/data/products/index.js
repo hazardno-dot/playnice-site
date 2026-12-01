@@ -3502,6 +3502,32 @@ export const products = [
       heart: ["lavender","sage","green-apple","black-currant","rose","patchouli"],
       base: ["cedarwood","cashmere","vanilla","ambergris","white-musk","sandalwood"]
     }
+  },
+  {
+    id: 126,
+    addedAt: "2026-12-01T22:54:09.028Z",
+    slug: "parfums-de-marly-castley",
+    name: "Parfums de Marly Castley Eau de Parfum",
+    modalName: "Parfums de Marly Castley EDP",
+    shortName: "Castley",
+    category: "Niche",
+    image: "/products/parfums-de-marly-castley.png",
+    sizes: {"2ml":8,"5ml":18,"10ml":32},
+    badge: "LUXURY PICK",
+    rating: 9,
+    ratingLabel: "PlayNice Pick",
+    season: "all",
+    moods: ["clean","signature","rich"],
+    recommendations: ["goldfield-banks-ingenious-ginger","mancera-cosmic-pepper","nishane-hacivat-x"],
+    inspiredBy: {
+      name: "Original Parfums de Marly creation",
+      short: "Citrus Spicy Woody Amber DNA"
+    },
+    noteMap: {
+      top: ["bergamot","ginger","black-pepper"],
+      heart: ["petitgrain","timut-pepper","neroli"],
+      base: ["akigalawood","labdanum","benzoin"]
+    }
   }
 
 ];
