@@ -3818,6 +3818,37 @@ export const discoveryProfiles = {
     "cleanliness": 8.2,
     "versatility": 9,
     "gourmandness": 0.8
+  },
+
+  "nishane-wulong-cha": {
+    "date": 6.8,
+    "casual": 9.5,
+    "citrus": 9.5,
+    "office": 9.5,
+    "unisex": 9.8,
+    "warmth": 2.8,
+    "aquatic": 1.5,
+    "dryness": 3.5,
+    "evening": 5.5,
+    "powdery": 1.2,
+    "airiness": 8.8,
+    "darkness": 0.5,
+    "elegance": 9.2,
+    "feminine": 5,
+    "florality": 2.5,
+    "freshness": 9.4,
+    "longevity": 8,
+    "masculine": 5,
+    "spiciness": 2.5,
+    "sweetness": 2.5,
+    "woodiness": 1.8,
+    "creaminess": 3.2,
+    "fruitiness": 5.2,
+    "projection": 7.5,
+    "aromaticity": 8.5,
+    "cleanliness": 9.5,
+    "versatility": 9.2,
+    "gourmandness": 0.8
   }
 };
 

@@ -535,5 +535,10 @@ export const productWearContext = {
   "Parfums de Marly Castley Eau de Parfum": {
     "sr": "Posao, važni sastanci, putovanja i izlazak posle posla.",
     "en": "Work, important meetings, travel and after-hours drinks."
+  },
+
+  "Nishane Wūlóng Chá Extrait de Parfum": {
+    "sr": "Vreli dani, posao, putovanja i mirna jutra u gradu.",
+    "en": "Hot days, work, travel and quiet city mornings."
   }
 };

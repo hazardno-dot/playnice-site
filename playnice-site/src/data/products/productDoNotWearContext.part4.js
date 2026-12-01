@@ -200,6 +200,10 @@ export default [
   {
     "sr": "Kad bežiš iz zatvora kroz ventilaciju. Čuvari će pratiti miris, a upravnik tražiti ime parfema i link za 10 ml.",
     "en": "When escaping prison through the vents. Guards will follow your scent, and the warden will demand the fragrance name and a link for 10 ml."
+  },
+  {
+    "sr": "Kad pljačkaš kinesku čajdžinicu. Vlasnik će te nanjušiti, zaboraviti na pljačku i zaposliti kao luksuzni čajnik. Bez plate, naravno.",
+    "en": "When robbing a Chinese tea shop. The owner will smell you, forget the robbery and hire you as a luxury teapot. Unpaid, naturally."
   }
 
 ];

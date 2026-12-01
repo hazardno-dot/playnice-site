@@ -202,6 +202,10 @@ const entries = [
   {
     "sr": "Bela košulja, tamnoplavi sako i elegantne pantalone. Za opušteniji dan, polo majica i mokasine.",
     "en": "White shirt, navy blazer and tailored trousers. For a relaxed day, a polo shirt and leather loafers."
+  },
+  {
+    "sr": "Bela lanena košulja, bež pantalone i mokasine. Za veče, svetli sako i diskretan sat.",
+    "en": "White linen shirt, beige trousers and loafers. For evening, a light blazer and understated watch."
   }
 
 ];
