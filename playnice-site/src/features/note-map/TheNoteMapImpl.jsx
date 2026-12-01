@@ -158,6 +158,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/oolong-tea.webp",
     fallback: "•",
   },
+  "litsea-cubeba": {
+    sr: "Litsea kubeba",
+    en: "Litsea Cubeba",
+    image: "/note-map/litsea-cubeba.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
