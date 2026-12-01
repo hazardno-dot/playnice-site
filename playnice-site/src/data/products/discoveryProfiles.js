@@ -3787,6 +3787,37 @@ export const discoveryProfiles = {
     "cleanliness": 6.5,
     "versatility": 8.5,
     "gourmandness": 7.5
+  },
+
+  "parfums-de-marly-castley": {
+    "date": 8.2,
+    "casual": 8,
+    "citrus": 9.2,
+    "office": 8.5,
+    "unisex": 5.5,
+    "warmth": 5.8,
+    "aquatic": 0,
+    "dryness": 7.5,
+    "evening": 8.5,
+    "powdery": 1.5,
+    "airiness": 7.2,
+    "darkness": 3.2,
+    "elegance": 9.5,
+    "feminine": 2.5,
+    "florality": 2.5,
+    "freshness": 8.8,
+    "longevity": 8.5,
+    "masculine": 8.5,
+    "spiciness": 8.5,
+    "sweetness": 2.8,
+    "woodiness": 8.2,
+    "creaminess": 1.8,
+    "fruitiness": 1.5,
+    "projection": 8,
+    "aromaticity": 7.8,
+    "cleanliness": 8.2,
+    "versatility": 9,
+    "gourmandness": 0.8
   }
 };
 

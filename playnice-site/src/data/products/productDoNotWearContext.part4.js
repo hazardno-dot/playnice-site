@@ -196,6 +196,10 @@ export default [
   {
     "sr": "Kad ideš u zoološki vrt. Ako polarni medved oseti ovu vanilu, preskočiće ogradu, pojesti čuvara i tražiti da mu spakuješ još 10 ml za poneti. (Prilikom pisanja ovog teksta nijedan čuvar nije stradao.)",
     "en": "At the zoo. If a polar bear smells this vanilla, he'll jump the fence, eat the zookeeper and ask for another 10 ml to go. (No zookeepers were harmed in the making of this text.)"
+  },
+  {
+    "sr": "Kad bežiš iz zatvora kroz ventilaciju. Čuvari će pratiti miris, a upravnik tražiti ime parfema i link za 10 ml.",
+    "en": "When escaping prison through the vents. Guards will follow your scent, and the warden will demand the fragrance name and a link for 10 ml."
   }
 
 ];
