@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {createCatalogCountRefresh} from "../src/catalogCountRefresh.mjs";
+let reads=0,visible=true,painted=[],timers=[],release;
+const ctl=createCatalogCountRefresh({read:()=>{reads++;return new Promise(resolve=>{release=resolve;});},render:v=>painted.push(v),isVisible:()=>visible,schedule:fn=>{timers.push(fn);return fn;},cancel:fn=>{timers=timers.filter(x=>x!==fn);}});
+const tick=()=>timers.shift()?.();
+ctl.mount();for(let i=0;i<1000;i++)ctl.domChanged();assert.equal(timers.length,1);tick();assert.equal(reads,1);
+for(let i=0;i<1000;i++)ctl.domChanged();assert.equal(timers.length,0);
+release(3);await Promise.resolve();assert.equal(reads,1);assert.equal(painted.at(-1),3);
+for(let i=0;i<1000;i++)ctl.domChanged();assert.equal(timers.length,0);
+for(let i=0;i<100;i++)ctl.invalidate();assert.equal(timers.length,1);tick();assert.equal(reads,2);
+for(let i=0;i<100;i++)ctl.invalidate();assert.equal(timers.length,0);release(4);await Promise.resolve();assert.equal(timers.length,1);
+visible=false;tick();assert.equal(reads,2);visible=true;ctl.invalidate();tick();assert.equal(reads,3);ctl.dispose();release(5);await Promise.resolve();assert.equal(painted.at(-1),4);assert.equal(timers.length,0);
+console.log("PASS catalog DOM feedback and request coalescing");

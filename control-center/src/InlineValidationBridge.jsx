@@ -36,16 +36,18 @@ const getSelectedSlug = (root) => {
 
 function addFitBadge(field, fit, isNewProduct) {
   if (!field?.label || !fit?.visualMeasured) return;
-  const badge = document.createElement("div");
+  const existing = field.label.querySelector(":scope > .card-copy-inline-fit");
+  const badge = existing || document.createElement("div");
   const failed = fit.visualPass === false;
   badge.className = `card-copy-inline-fit ${failed ? "is-fail" : "is-pass"}`;
-  badge.innerHTML = `<strong>CARD FIT · ${failed ? "TOO LONG" : "2-LINE PASS"}</strong><span>${fit.chars} chars · ${fit.lines} ${fit.lines === 1 ? "line" : "lines"} · ${fit.textWidth}px text${fit.activeMax ? ` · char ceiling ${fit.activeMax}` : ""}</span>`;
-  if (failed && !isNewProduct) badge.title = "Existing product: visual-fit warning. Shorten when this copy is next edited.";
-  field.label.appendChild(badge);
+  const markup = `<strong>CARD FIT · ${failed ? "TOO LONG" : "2-LINE PASS"}</strong><span>${fit.chars} chars · ${fit.lines} ${fit.lines === 1 ? "line" : "lines"} · ${fit.textWidth}px text${fit.activeMax ? ` · char ceiling ${fit.activeMax}` : ""}</span>`;
+  if(badge.innerHTML!==markup)badge.innerHTML=markup;
+  badge.title=failed&&!isNewProduct?"Existing product: visual-fit warning. Shorten when this copy is next edited.":"";
+  if(!existing)field.label.appendChild(badge);
 }
 
 function collectIssues(root) {
-  root.querySelectorAll(".card-copy-inline-fit").forEach((node) => node.remove());
+  const previousBadges = new Set(root.querySelectorAll(".card-copy-inline-fit"));
 
   const domFields = [...root.querySelectorAll(".edit-field")].map((label) => {
     const name = label.querySelector(":scope > span")?.textContent?.trim() || "Field";
@@ -74,6 +76,7 @@ function collectIssues(root) {
 
     const fit = classifyCardCopyFit(field.value, lang, { isNewProduct });
     addFitBadge(field, fit, isNewProduct);
+    if(fit.visualMeasured)previousBadges.delete(field.label.querySelector(":scope > .card-copy-inline-fit"));
     if (fit.visualPass === false) {
       issues.push({
         index,
@@ -90,6 +93,7 @@ function collectIssues(root) {
     field?.label.classList.add(issue.level === "error" ? "inline-field-error" : "inline-field-warning");
   });
 
+  previousBadges.forEach(node=>node.remove());
   return issues;
 }
 
@@ -129,11 +133,12 @@ export default function InlineValidationBridge() {
         const editor = document.querySelector(".edit-mode");
         if (!editor) {
           setVisible(false);
-          setIssues([]);
+          setIssues(current=>current.length?[]:current);
           return;
         }
         setVisible(true);
-        setIssues(collectIssues(editor));
+        const next=collectIssues(editor);
+        setIssues(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);
       }, 60);
     };
 
