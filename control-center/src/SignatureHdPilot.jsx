@@ -3,7 +3,7 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {supabase} from "./supabase";
 import {createHdPreview} from "./signatureBulkApply.mjs";
 import {renderSignatureImage} from "./signatureImageEngine.mjs";
-export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady}){
+export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady,onEditHdReady}){
  const [manualFile,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100);
  const [publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState(""),[approved,setApproved]=useState(false);
  const file=rawSourceFile||manualFile;
@@ -36,6 +36,10 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template,
   onHdReady?.(stagingMode&&current&&approved&&!busy&&result.hdBytes<=200000?{sourceFile:rawSourceFile,blob:result.hdBlob}:null);
   return()=>onHdReady?.(null);
  },[onHdReady,stagingMode,current,approved,busy,result,rawSourceFile]);
+ useEffect(()=>{
+  onEditHdReady?.(!stagingMode&&current&&approved&&!busy?{blob:result.hdBlob,settingsKey:JSON.stringify([name,color,ratio,gap,offset,showName,capColor,liquidColor,labelKey])}:null);
+  return()=>onEditHdReady?.(null);
+ },[onEditHdReady,stagingMode,current,approved,busy,result,name,color,ratio,gap,offset,showName,capColor,liquidColor,labelKey]);
  const canPublish=Boolean(!stagingMode&&current&&approved&&result&&!publishing&&!busy&&!publication&&result.hdBytes<=200000);
  async function publish(){
   if(!canPublish)return;

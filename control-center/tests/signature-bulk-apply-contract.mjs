@@ -14,3 +14,7 @@ console.log("PASS bulk Signature apply structural safeguards");
 assert.ok(server.includes('image(body.hd,1200,200000)'));
 assert.ok(server.includes('signaturePaths(slug).every(p=>main.paths.has(p))'));
 assert.ok(server.includes('prefix+"signature/hd/"+slug+".webp"'));
+
+assert.ok(server.includes('action==="publish-signature-preview"'));
+assert.ok(server.includes('main.paths.has(hdPath)&&!body.hd'));
+assert.ok(server.includes('image(body.main,600,500000),image(body.thumb,320,30000)'));

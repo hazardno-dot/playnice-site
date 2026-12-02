@@ -3,6 +3,8 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import "./signature-image-studio.css";
 import SignatureHdPilot from "./SignatureHdPilot";
+import {supabase} from "./supabase";
+import {createSignaturePreview} from "./signatureBulkApply.mjs";
 
 const template="/playnice-signature-decant-master.webp";
 // Initial crop calibration; verify against the actual photograph in preview.
@@ -25,6 +27,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const [error,setError]=useState("");
   const [light,setLight]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [approvedResult,setApprovedResult]=useState(null),[editHd,setEditHd]=useState(null),[publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState("");
   const file=localFile||sourceFile;
   useEffect(()=>{
     try { localStorage.setItem("pn-signature-v2-master:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
@@ -74,6 +77,21 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     onSignatureReady?.(sourceFile && !localFile && result && result.renderSource===source && result.renderFile===sourceFile && result.renderName===name && result.renderSettings===settings && result.renderLabel===labelRect && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
     return ()=>onSignatureReady?.(null);
   },[onSignatureReady,sourceFile,localFile,result,busy,sourceLoading,source,name,settings,labelRect]);
+  const existingMode=Boolean(catalogImage&&!sourceFile&&!localFile);
+  const currentResult=Boolean(result&&result.renderSource===source&&result.renderFile===file&&result.renderName===name&&result.renderSettings===settings&&result.renderLabel===labelRect&&!busy&&!sourceLoading);
+  const hdKey=JSON.stringify([name,result?.color||settings.color,settings.ratio,settings.gap,settings.bottomOffset,settings.showName,settings.capColor,settings.liquidColor,JSON.stringify(labelRect)]);
+  const matchingHd=editHd?.settingsKey===hdKey?editHd.blob:null;
+  const canPublish=existingMode&&currentResult&&approvedResult===result&&!publishing&&!publication;
+  useEffect(()=>{setApprovedResult(null);setPublication(null);setPublishError("");},[result,matchingHd]);
+  async function publishSignature(){
+    if(!canPublish)return;
+    setPublishing(true);setPublishError("");
+    try{
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session?.access_token)throw Error("Admin session expired.");
+      setPublication(await createSignaturePreview(session.access_token,slug,result.blob,result.thumbnail,matchingHd));
+    }catch(e){setPublishError(e.message);}finally{setPublishing(false);}
+  }
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
   const reset=()=>{setSettings({...SIGNATURE_DEFAULTS});setLabelRect(initialLabel);setName(initialName);};
   const range=(label,key,min,max,step)=> <label>{label}: {settings[key]}<input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/></label>;
@@ -119,7 +137,16 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
-    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} />
+    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} />
+    {existingMode&&<fieldset className="signature-control-group">
+      <legend>Update published Signature</legend>
+      <small>Uses the existing original. Only Signature images are updated. If HD is already published, approve a matching HD source in the panel above first.</small>
+      <small>Output: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
+      <label><input type="checkbox" checked={currentResult&&approvedResult===result} disabled={!currentResult||publishing||!!publication} onChange={e=>setApprovedResult(e.target.checked?result:null)}/> I reviewed the Signature composition and approve the update.</label>
+      <div className="signature-hd-actions"><button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publishSignature}>{publishing?"Creating Signature preview…":"Create Signature preview PR"}</button></div>
+      {publishError&&<p role="alert">{publishError}</p>}
+      {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
+    </fieldset>}
     <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
     {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}

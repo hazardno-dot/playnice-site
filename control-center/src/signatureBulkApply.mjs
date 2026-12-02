@@ -24,3 +24,5 @@ export async function prepareBulkSignature(token,plan,onProgress){
 export function finalizeBulkSignature(token,prepared){return request(token,{action:"finalize",...prepared});}
 
 export async function createHdPreview(token,slug,blob){return request(token,{action:"publish-hd-preview",slug,hd:await encode(blob)});}
+
+export async function createSignaturePreview(token,slug,blob,thumbnail,hd){return request(token,{action:"publish-signature-preview",slug,main:await encode(blob),thumb:await encode(thumbnail),...(hd?{hd:await encode(hd)}:{})});}

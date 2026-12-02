@@ -156,6 +156,31 @@ export default async function handler(req,res){
   const admins=await readJson(ar,"Admin lookup");
   if(!ar.ok||!Array.isArray(admins)||!admins.length)return json(res,403,{error:"PlayNice admin access required."});
   const body=req.body||{},action=body.action;
+  if(action==="publish-signature-preview"){
+   const slug=body.slug;
+   if(!slugOk(slug))throw Error("Invalid product slug.");
+   const main=await mainSnapshot();
+   const paths=signaturePaths(slug),hdPath=prefix+"signature/hd/"+slug+".webp";
+   if(!paths.every(p=>main.paths.has(p)))throw Error("Published Signature pair required.");
+   if(main.paths.has(hdPath)&&!body.hd)return json(res,409,{error:"This product has published HD media. Approve a matching HD source before updating Signature colors."});
+   const contents=[image(body.main,600,500000),image(body.thumb,320,30000)];
+   if(body.hd){paths.push(hdPath);contents.push(image(body.hd,1200,200000));}
+   const entries=[];
+   for(let i=0;i<paths.length;i++){
+    const blob=await github(root+"/git/blobs",{method:"POST",body:JSON.stringify({content:contents[i],encoding:"base64"})});
+    if(!sha(blob.sha))throw Error("Invalid Git blob response.");
+    if(main.paths.get(paths[i])!==blob.sha)entries.push({path:paths[i],mode:"100644",type:"blob",sha:blob.sha});
+   }
+   if(!entries.length)return json(res,200,{ok:true,unchanged:true});
+   const branch="cc-signature-edit-"+slug+"-"+randomUUID().slice(0,12);
+   const tree=await github(root+"/git/trees",{method:"POST",body:JSON.stringify({base_tree:main.tree,tree:entries})});
+   const commit=await github(root+"/git/commits",{method:"POST",body:JSON.stringify({message:"Signature appearance: "+slug,tree:tree.sha,parents:[main.head]})});
+   const latest=await github(root+"/git/ref/heads/main");
+   if(latest.object.sha!==main.head)return json(res,409,{error:"Main changed. Review and retry."});
+   await github(root+"/git/refs",{method:"POST",body:JSON.stringify({ref:"refs/heads/"+branch,sha:commit.sha})});
+   const pr=await github(root+"/pulls",{method:"POST",body:JSON.stringify({title:"Signature appearance — "+slug,head:branch,base:"main",draft:true,body:"Approved Signature outputs only; originals and product data unchanged. Visual QA and explicit merge required."})});
+   return json(res,200,{ok:true,pr:pr.number,url:pr.html_url,branch,files:entries.length});
+  }
   if(action==="publish-hd-preview"){
    const slug=body.slug;
    if(!slugOk(slug))throw Error("Invalid product slug.");
