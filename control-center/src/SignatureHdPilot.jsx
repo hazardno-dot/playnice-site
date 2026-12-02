@@ -3,12 +3,12 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {supabase} from "./supabase";
 import {createHdPreview} from "./signatureBulkApply.mjs";
 import {renderSignatureImage} from "./signatureImageEngine.mjs";
-export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady}){
+export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady,onEditHdReady}){
  const [manualFile,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100);
  const [publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState(""),[approved,setApproved]=useState(false);
  const file=rawSourceFile||manualFile;
  const stagingMode=Boolean(rawSourceFile);
- const color=settings.color,ratio=settings.ratio,gap=settings.gap,offset=settings.bottomOffset,showName=settings.showName;
+ const color=settings.color,ratio=settings.ratio,gap=settings.gap,offset=settings.bottomOffset,showName=settings.showName,capColor=settings.capColor,liquidColor=settings.liquidColor;
  const labelKey=JSON.stringify(labelRect);
  useEffect(()=>{
   let cancelled=false;const urls=[];
@@ -21,21 +21,25 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template,
     if(cancelled)return;
     const normal=await optimizeImage(file,IMAGE_OPTIMIZER_PRESETS.productShop);
     if(cancelled)return;
-    const opts={template,name,settings:{color,ratio,gap,bottomOffset:offset,showName},labelRect:JSON.parse(labelKey)};
+    const opts={template,name,settings:{color,ratio,gap,bottomOffset:offset,showName,capColor,liquidColor},labelRect:JSON.parse(labelKey)};
     const [sd,hd]=await Promise.all([renderSignatureImage({...opts,source:makeUrl(normal.blob)}),renderSignatureImage({...opts,source:makeUrl(original.blob),hd:true})]);
     if(cancelled)return;
-    setResult({sourceFile:file,renderName:name,renderColor:color,renderRatio:ratio,renderGap:gap,renderOffset:offset,renderShowName:showName,renderLabelKey:labelKey,hdBlob:hd.blob,sd:makeUrl(sd.blob),hd:makeUrl(hd.blob),sdBytes:sd.blob.size,hdBytes:hd.blob.size,width:original.originalWidth,height:original.originalHeight});
+    setResult({sourceFile:file,renderName:name,renderColor:color,renderRatio:ratio,renderGap:gap,renderOffset:offset,renderShowName:showName,renderCapColor:capColor,renderLiquidColor:liquidColor,renderLabelKey:labelKey,hdBlob:hd.blob,sd:makeUrl(sd.blob),hd:makeUrl(hd.blob),sdBytes:sd.blob.size,hdBytes:hd.blob.size,width:original.originalWidth,height:original.originalHeight});
    }catch(e){if(!cancelled)setError(e.message);}
    finally{if(!cancelled)setBusy(false);}
   }
   run();
   return()=>{cancelled=true;urls.forEach(u=>URL.revokeObjectURL(u));};
- },[file,template,name,color,ratio,gap,offset,showName,labelKey]);
- const current=Boolean(result&&result.sourceFile===file&&result.renderName===name&&result.renderColor===color&&result.renderRatio===ratio&&result.renderGap===gap&&result.renderOffset===offset&&result.renderShowName===showName&&result.renderLabelKey===labelKey);
+ },[file,template,name,color,ratio,gap,offset,showName,capColor,liquidColor,labelKey]);
+ const current=Boolean(result&&result.sourceFile===file&&result.renderName===name&&result.renderColor===color&&result.renderRatio===ratio&&result.renderGap===gap&&result.renderOffset===offset&&result.renderShowName===showName&&result.renderCapColor===capColor&&result.renderLiquidColor===liquidColor&&result.renderLabelKey===labelKey);
  useEffect(()=>{
   onHdReady?.(stagingMode&&current&&approved&&!busy&&result.hdBytes<=200000?{sourceFile:rawSourceFile,blob:result.hdBlob}:null);
   return()=>onHdReady?.(null);
  },[onHdReady,stagingMode,current,approved,busy,result,rawSourceFile]);
+ useEffect(()=>{
+  onEditHdReady?.(!stagingMode&&current&&approved&&!busy?{blob:result.hdBlob,settingsKey:JSON.stringify([name,color,ratio,gap,offset,showName,capColor,liquidColor,labelKey])}:null);
+  return()=>onEditHdReady?.(null);
+ },[onEditHdReady,stagingMode,current,approved,busy,result,name,color,ratio,gap,offset,showName,capColor,liquidColor,labelKey]);
  const canPublish=Boolean(!stagingMode&&current&&approved&&result&&!publishing&&!busy&&!publication&&result.hdBytes<=200000);
  async function publish(){
   if(!canPublish)return;
