@@ -16,5 +16,8 @@ assert.ok(server.includes('signaturePaths(slug).every(p=>main.paths.has(p))'));
 assert.ok(server.includes('prefix+"signature/hd/"+slug+".webp"'));
 
 assert.ok(server.includes('action==="publish-signature-preview"'));
-assert.ok(server.includes('main.paths.has(hdPath)&&!body.hd'));
+assert.ok(server.includes('main.paths.has(hdPath)&&!body.hd&&changed.some'));
+assert.ok(server.includes('inspect-signature-update'));
+assert.ok(server.includes('main.paths.get(x.path)!==x.sha'));
+assert.ok(server.includes('verified(plan,body.proof)'));
 assert.ok(server.includes('image(body.main,600,500000),image(body.thumb,320,30000)'));

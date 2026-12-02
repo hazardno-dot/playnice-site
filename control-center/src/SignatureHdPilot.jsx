@@ -3,7 +3,7 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {supabase} from "./supabase";
 import {createHdPreview} from "./signatureBulkApply.mjs";
 import {renderSignatureImage} from "./signatureImageEngine.mjs";
-export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady,onEditHdReady}){
+export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady,onEditHdReady,unifiedUpdate=false}){
  const [manualFile,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100);
  const [publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState(""),[approved,setApproved]=useState(false);
  const file=rawSourceFile||manualFile;
@@ -47,7 +47,7 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template,
   try{const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw Error("Admin session expired.");setPublication(await createHdPreview(session.access_token,slug,result.hdBlob));}catch(e){setPublishError(e.message);}finally{setPublishing(false);}
  }
  return <details className="signature-studio"><summary>Signature HD · comparison / controlled upload</summary>
- <small>Choose a high-resolution transparent original, not an existing Signature image. Preview is local until you explicitly create an HD-only Draft PR. Standard images stay unchanged.</small>
+ <small>Choose a high-resolution transparent original, not an existing Signature image. Preview is local. Review the HD composition before including it in the Signature update below.</small>
  {stagingMode?<small>HD source: original Shop upload (before optimization). Optional: approve to include in Product media staging.</small>:<label>HD source<input type="file" disabled={publishing} accept="image/png,image/webp,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>}
  {busy&&<p>Rendering standard and HD…</p>}{error&&<p role="alert">{error}</p>}
  {current&&result&&<>
@@ -58,11 +58,12 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template,
  <small style={{display:"block"}}>Output: /products/signature/hd/{slug}.webp · Existing images are not replaced.</small>
  <label><input type="checkbox" checked={approved} disabled={publishing||!!publication} onChange={e=>setApproved(e.target.checked)}/> I reviewed this HD composition and approve it for preview.</label>
  <div className="signature-hd-actions">
- {!stagingMode&&<button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>}
+ {!stagingMode&&!unifiedUpdate&&<button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>}
  <a href={result.hd} download={slug+"-signature-hd.webp"}>Export HD WebP</a>
  </div>
  {stagingMode&&<small className="signature-hd-help">{approved?"HD included when you click Stage product media.":"HD optional — standard staging remains available."}</small>}
- {!stagingMode&&!approved&&<small className="signature-hd-help">Approve the composition above to unlock the HD preview upload.</small>}
+ {!stagingMode&&!unifiedUpdate&&!approved&&<small className="signature-hd-help">Approve the composition above to unlock the HD preview upload.</small>}
+ {unifiedUpdate&&<small className="signature-hd-help">{approved?"HD approved for the unified update below.":"Approve HD to include it in the update."}</small>}
  {publishError&&<p role="alert">{publishError}</p>}
  {publication&&<div className="signature-hd-help">{publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>}</div>}
  </>}

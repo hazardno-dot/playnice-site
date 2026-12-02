@@ -4,7 +4,7 @@ import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mj
 import "./signature-image-studio.css";
 import SignatureHdPilot from "./SignatureHdPilot";
 import {supabase} from "./supabase";
-import {createSignaturePreview} from "./signatureBulkApply.mjs";
+import {signatureUpdatePayload,inspectSignatureUpdate,publishSignatureUpdate} from "./signatureBulkApply.mjs";
 
 const template="/playnice-signature-decant-master.webp";
 // Initial crop calibration; verify against the actual photograph in preview.
@@ -28,6 +28,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const [light,setLight]=useState(false);
   const [busy,setBusy]=useState(false);
   const [approvedResult,setApprovedResult]=useState(null),[editHd,setEditHd]=useState(null),[publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState("");
+  const [updatePlan,setUpdatePlan]=useState(null);
   const file=localFile||sourceFile;
   useEffect(()=>{
     try { localStorage.setItem("pn-signature-v2-master:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
@@ -82,14 +83,16 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const hdKey=JSON.stringify([name,result?.color||settings.color,settings.ratio,settings.gap,settings.bottomOffset,settings.showName,settings.capColor,settings.liquidColor,JSON.stringify(labelRect)]);
   const matchingHd=editHd?.settingsKey===hdKey?editHd.blob:null;
   const canPublish=existingMode&&currentResult&&approvedResult===result&&!publishing&&!publication;
-  useEffect(()=>{setApprovedResult(null);setPublication(null);setPublishError("");},[result,matchingHd]);
+  useEffect(()=>{setApprovedResult(null);setPublication(null);setPublishError("");setUpdatePlan(null);},[result,matchingHd]);
   async function publishSignature(){
     if(!canPublish)return;
     setPublishing(true);setPublishError("");
     try{
       const {data:{session}}=await supabase.auth.getSession();
       if(!session?.access_token)throw Error("Admin session expired.");
-      setPublication(await createSignaturePreview(session.access_token,slug,result.blob,result.thumbnail,matchingHd));
+      const payload=await signatureUpdatePayload(slug,result.blob,result.thumbnail,matchingHd);
+      if(!updatePlan){const plan=await inspectSignatureUpdate(session.access_token,payload);setUpdatePlan(plan);if(plan.needsHd)throw Error("Published HD exists. Approve matching HD before updating the standard composition.");if(!plan.plan.paths.length)setPublication({unchanged:true});return;}
+      setPublication(await publishSignatureUpdate(session.access_token,payload,updatePlan.proof));
     }catch(e){setPublishError(e.message);}finally{setPublishing(false);}
   }
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
@@ -137,13 +140,14 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
-    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} />
+    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} unifiedUpdate={existingMode} />
     {existingMode&&<fieldset className="signature-control-group">
-      <legend>Update published Signature</legend>
-      <small>Uses the existing original. Only Signature images are updated. If HD is already published, approve a matching HD source in the panel above first.</small>
-      <small>Output: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
-      <label><input type="checkbox" checked={currentResult&&approvedResult===result} disabled={!currentResult||publishing||!!publication} onChange={e=>setApprovedResult(e.target.checked?result:null)}/> I reviewed the Signature composition and approve the update.</label>
-      <div className="signature-hd-actions"><button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publishSignature}>{publishing?"Creating Signature preview…":"Create Signature preview PR"}</button></div>
+      <legend>Signature update</legend>
+      <small>One update for standard and HD images. Compares generated files against published GitHub content; only different files are included. Originals stay unchanged.</small>
+      <small>Candidates: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
+      <label><input type="checkbox" checked={currentResult&&approvedResult===result} disabled={!currentResult||publishing||!!publication} onChange={e=>setApprovedResult(e.target.checked?result:null)}/> I reviewed the composition and approve checking the update.</label>
+      <div className="signature-hd-actions"><button type="button" className="signature-hd-publish" disabled={!canPublish||!!updatePlan?.needsHd} onClick={publishSignature}>{publishing?"Processing…":updatePlan?"Create Signature Update PR":"Check Signature changes"}</button></div>
+      {updatePlan&&!publication&&<small>{updatePlan.plan.paths.length? "Changed files: "+updatePlan.plan.paths.map(p=>p.includes("/hd/")?"HD 1200":p.includes("/thumbs/")?"Thumbnail 320":"Standard 600").join(" · "):"No changed files."}</small>}
       {publishError&&<p role="alert">{publishError}</p>}
       {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
     </fieldset>}
