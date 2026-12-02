@@ -132,3 +132,9 @@
 
 /* Idle state deliberately has no duplicate CTA; creation lives in the top toolbar. */
 .social-idle-workspace { min-height:300px; }
+
+/* Keep the event queue independent from the editor height, even with hundreds of posts. */
+.social-layout{align-items:start}
+.social-list{max-height:min(70vh,680px);min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.social-list-head{position:sticky;top:0;z-index:1;background:#0f1318}
+@media(max-width:1000px){.social-list{max-height:320px}}
