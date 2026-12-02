@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { journalArticles } from "../../playnice-site/src/data/journal/index.js";
-import { findJournalArticleBlock, normalizeJournalArticle, renderJournalArticle, replaceJournalArticle, stableJson } from "../server/journal-apply-engine.mjs";
+import { findJournalArticleBlock, findOpenJournalApplyPr, normalizeJournalArticle, renderJournalArticle, replaceJournalArticle, stableJson } from "../server/journal-apply-engine.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const journalPath = path.resolve(here, "../../playnice-site/src/data/journal/index.js");
@@ -45,3 +45,17 @@ console.log("PASS  Journal renderer preserves multiline content whitespace exact
 assert.equal(stableJson(normalizeJournalArticle(article)), stableJson(normalizeJournalArticle(article)), "stable comparison must be deterministic");
 assert.deepEqual(fs.readFileSync(journalPath), beforeDisk, "regression must not modify live Journal data on disk");
 console.log("Production untouched: yes (in-memory Journal apply regression only)");
+
+const articleId = 25;
+const validPr = {
+  number: 611, state: "open", title: "Control Center Journal: #25 · Example",
+  head: { ref: "cc-journal-25-202612022234", repo: { full_name: "hazardno-dot/playnice-site" } },
+  base: { ref: "main" },
+};
+assert.equal(findOpenJournalApplyPr([validPr], 25, "hazardno-dot/playnice-site")?.number, 611);
+assert.equal(findOpenJournalApplyPr([{ ...validPr, state: "closed" }], 25, "hazardno-dot/playnice-site"), null);
+assert.equal(findOpenJournalApplyPr([{ ...validPr, head: { ...validPr.head, ref: "cc-journal-250-202612022234" } }], 25, "hazardno-dot/playnice-site"), null);
+assert.equal(findOpenJournalApplyPr([{ ...validPr, head: { ...validPr.head, repo: { full_name: "elsewhere/repo" } } }], 25, "hazardno-dot/playnice-site"), null);
+assert.equal(findOpenJournalApplyPr([{ ...validPr, base: { ref: "develop" } }], 25, "hazardno-dot/playnice-site"), null);
+assert.throws(() => findOpenJournalApplyPr([validPr, { ...validPr, number: 612, head: { ...validPr.head, ref: "cc-journal-25-202612022240" } }], 25, "hazardno-dot/playnice-site"), /Multiple open Journal PRs/);
+console.log("PASS  edited Journal draft recovers only one exact open PR, never an ambiguous or unrelated one");
