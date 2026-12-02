@@ -89,6 +89,8 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
       <label>Fragrance name<input value={name} onChange={e=>setName(e.target.value)}/></label>
       <label>Label color<input type="color" value={settings.color||result?.analysis.color||"#232328"} onChange={e=>change("color",e.target.value)}/></label>
       <button type="button" onClick={()=>change("color",null)}>Auto color</button>
+      <label>Liquid color<input type="color" value={settings.liquidColor||"#e8ba52"} onChange={e=>change("liquidColor",e.target.value)}/><button type="button" onClick={()=>change("liquidColor",null)} disabled={!settings.liquidColor}>Original liquid</button></label>
+      <label>Cap color<input type="color" value={settings.capColor||"#151515"} onChange={e=>change("capColor",e.target.value)}/><button type="button" onClick={()=>change("capColor",null)} disabled={!settings.capColor}>Original cap</button></label>
       {range("Decant height ratio","ratio",0.35,0.70,0.01)}
       {range("Gap (px)","gap",2,24,1)}
       {range("Baseline offset (px)","bottomOffset",-24,24,1)}

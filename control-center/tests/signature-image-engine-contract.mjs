@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { analyzeSignaturePixels, signatureLayout, SIGNATURE_DEFAULTS } from "../src/signatureImageEngine.mjs";
+import { analyzeSignaturePixels, signatureLayout, recolorDecantPixels, SIGNATURE_DEFAULTS } from "../src/signatureImageEngine.mjs";
 
 const w=600,h=600;
 const pixels=new Uint8ClampedArray(w*h*4);
@@ -30,3 +30,16 @@ assert.throws(()=>signatureLayout({x:0,y:100,width:590,height:400},w,h,0.25),/In
 assert.throws(()=>analyzeSignaturePixels(new Uint8ClampedArray(16),2,2),/empty/);
 assert.throws(()=>analyzeSignaturePixels(new Uint8ClampedArray(16).fill(255),2,2),/Transparent/);
 console.log("PASS signature geometry, palette, original preservation and guardrails");
+
+const sw=20,sh=100,master=new Uint8ClampedArray(sw*sh*4);
+for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){master.set(y<33?[22,22,22,255]:y>=39&&y<89?[230,190,100,255]:[180,180,180,255],(y*sw+x)*4);}
+const sample=(arr,x,y)=>Array.from(arr.slice((y*sw+x)*4,(y*sw+x)*4+4));
+const untouched=master.slice();recolorDecantPixels(untouched,sw,sh,{});assert.deepEqual(untouched,master);
+const tinted=master.slice();recolorDecantPixels(tinted,sw,sh,{capColor:"#b0b0b0",liquidColor:"#a0c8e0"});
+assert.notDeepEqual(sample(tinted,10,15),sample(master,10,15));
+assert.notDeepEqual(sample(tinted,10,60),sample(master,10,60));
+assert.deepEqual(sample(tinted,10,35),sample(master,10,35));
+assert.deepEqual(sample(tinted,10,96),sample(master,10,96));
+const capOnly=master.slice();recolorDecantPixels(capOnly,sw,sh,{capColor:"#b0b0b0"});assert.deepEqual(sample(capOnly,10,60),sample(master,10,60));
+const liquidOnly=master.slice();recolorDecantPixels(liquidOnly,sw,sh,{liquidColor:"#a0c8e0"});assert.deepEqual(sample(liquidOnly,10,15),sample(master,10,15));
+console.log("PASS optional decant color masks and unchanged default");
