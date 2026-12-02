@@ -29,8 +29,9 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template}
   run();
   return()=>{cancelled=true;urls.forEach(u=>URL.revokeObjectURL(u));};
  },[file,template,name,color,ratio,gap,offset,showName,labelKey]);
+ const canPublish=Boolean(approved&&result&&!publishing&&!busy&&!publication&&result.hdBytes<=200000);
  async function publish(){
-  if(!approved||!result||publishing||busy)return;
+  if(!canPublish)return;
   setPublishing(true);setPublishError("");
   try{const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw Error("Admin session expired.");setPublication(await createHdPreview(session.access_token,slug,result.hdBlob));}catch(e){setPublishError(e.message);}finally{setPublishing(false);}
  }
@@ -43,11 +44,12 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template}
  <label>Comparison zoom: {zoom}% <input type="range" min="100" max="400" step="25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
  <div className="signature-studio-previews">{[["600 × 600",result.sd,result.sdBytes],["1200 × 1200",result.hd,result.hdBytes]].map(([label,url,bytes])=><div key={label} style={{overflow:"auto",aspectRatio:"1",display:"block"}}><img src={url} alt={label} style={{width:zoom+"%",height:"auto",maxWidth:"none",maxHeight:"none",position:"static"}}/><span>{label} · {(bytes/1000).toFixed(1)} kB</span></div>)}</div>
  <small>Standard: {(result.sdBytes/1000).toFixed(1)} kB · HD: {(result.hdBytes/1000).toFixed(1)} kB / 200 kB · {result.hdBytes<=200000?"Within HD budget":"Over HD budget"}</small>
- <small>Output: /products/signature/hd/{slug}.webp · Existing images are not replaced.</small>
+ <small style={{display:"block"}}>Output: /products/signature/hd/{slug}.webp · Existing images are not replaced.</small>
  <label><input type="checkbox" checked={approved} disabled={publishing||!!publication} onChange={e=>setApproved(e.target.checked)}/> I reviewed this HD composition and approve it for preview.</label>
- <button type="button" disabled={!approved||publishing||busy||!!publication||result.hdBytes>200000} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>
+ <button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>
  {publishError&&<p role="alert">{publishError}</p>}
  {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
+ {!approved&&<small style={{display:"block"}}>Approve the composition above to unlock the HD preview upload.</small>}
  <a href={result.hd} download={slug+"-signature-hd.webp"}>Export HD WebP</a>
  </>}
  </details>;
