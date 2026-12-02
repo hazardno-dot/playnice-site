@@ -190,3 +190,26 @@ export function insertJournalArticle(source, approvedArticle) {
     articleId: value.id,
   };
 }
+
+/**
+ * Recover a Journal draft PR whose Supabase apply identity was cleared during
+ * content edits. Only a single open PR from this repository targeting main and
+ * carrying the exact article-specific generated branch name may be reused.
+ */
+export function findOpenJournalApplyPr(pulls, articleId, repositoryFullName) {
+  const id = Number(articleId);
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid Journal article id for PR recovery.");
+  const pattern = new RegExp(`^cc-journal-${id}-[0-9]{12}$`);
+  const matches = (Array.isArray(pulls) ? pulls : []).filter((pr) =>
+    pr?.state === "open" &&
+    pr?.base?.ref === "main" &&
+    pr?.head?.repo?.full_name === repositoryFullName &&
+    pattern.test(String(pr?.head?.ref || "")) &&
+    Number.isInteger(pr?.number) &&
+    pr.title?.startsWith(`Control Center Journal: #${id} · `)
+  );
+  if (matches.length > 1) {
+    throw new Error(`Multiple open Journal PRs exist for article #${id}; close the obsolete PR before continuing.`);
+  }
+  return matches[0] || null;
+}
