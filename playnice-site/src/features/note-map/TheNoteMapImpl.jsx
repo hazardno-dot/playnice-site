@@ -152,6 +152,18 @@ const NOTE_LIBRARY = {
     image: "/note-map/honeydew-melon.webp",
     fallback: "•",
   },
+  "oolong-tea": {
+    sr: "Ulong čaj",
+    en: "Oolong Tea",
+    image: "/note-map/oolong-tea.webp",
+    fallback: "•",
+  },
+  "litsea-cubeba": {
+    sr: "Litsea kubeba",
+    en: "Litsea Cubeba",
+    image: "/note-map/litsea-cubeba.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {

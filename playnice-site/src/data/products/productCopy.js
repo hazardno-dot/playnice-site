@@ -4185,6 +4185,104 @@ export const productCopy = {
       "en": "For vanilla lovers who want brightness, freshness and a cool mineral edge.",
       "sr": "Za one koji vole bogatu vanilu, ali žele i svetlu, osvežavajuću stranu tog karaktera."
     }
+  },
+
+  "Parfums de Marly Castley Eau de Parfum": {
+    "miniTag": {
+      "en": "⚡ Citrus / Spicy",
+      "sr": "⚡ Citrusni / Začinski"
+    },
+    "card": {
+      "en": "Bergamot and ginger cut through pepper, resins and noble woods.",
+      "sr": "Bergamot i đumbir seku kroz biber, smole i plemenito drvo."
+    },
+    "modal": {
+      "en": "Bergamot and ginger sparkle with black pepper. Timut and neroli add a zesty edge before akigalawood, labdanum and benzoin form a refined, warm base.",
+      "sr": "Bergamot i đumbir blistaju uz crni biber. Timut i neroli unose živu citrusnu oštrinu, dok akigalavud, labdanum i benzoin grade otmenu, toplu bazu."
+    },
+    "scentType": {
+      "en": "Citrus spicy woody amber",
+      "sr": "Citrusni, začinski i drvenasto-ambrasti"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Bergamot",
+        "Đumbir",
+        "Timut biber",
+        "Akigalavud"
+      ],
+      "en": [
+        "Bergamot",
+        "Ginger",
+        "Timut Pepper",
+        "Akigalawood"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Energičan",
+        "Začinski",
+        "Elegantan"
+      ],
+      "en": [
+        "Energetic",
+        "Spicy",
+        "Elegant"
+      ]
+    },
+    "whyChoose": {
+      "en": "For bright citrus and electric spices grounded in refined, resinous woods.",
+      "sr": "Za one koji žele energične citruse i začine, ali sa ozbiljnom, elegantnom drvenom bazom."
+    }
+  },
+
+  "Nishane Wūlóng Chá Extrait de Parfum": {
+    "miniTag": {
+      "en": "🍵 Tea / Citrus",
+      "sr": "🍵 Čajni / Citrusni"
+    },
+    "card": {
+      "en": "Sparkling citrus and oolong tea over green fig and clean musk.",
+      "sr": "Blistavi citrusi i ulong čaj nad zelenom smokvom i mošusom."
+    },
+    "modal": {
+      "en": "Bergamot, orange and mandarin open brightly. Oolong tea and nutmeg add calm depth, while green fig and soft musk leave a clean, silky finish.",
+      "sr": "Bergamot, narandža i mandarina donose svež početak. Ulong čaj i muškatni oraščić daju mirnu dubinu, a zelena smokva i mošus čistu, meku završnicu."
+    },
+    "scentType": {
+      "en": "Citrus aromatic green musk",
+      "sr": "Citrusni, čajni, zeleno-mošušni"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Bergamot",
+        "Ulong čaj",
+        "Smokva",
+        "Beli mošus"
+      ],
+      "en": [
+        "Bergamot",
+        "Oolong Tea",
+        "Fig",
+        "White Musk"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Osvežavajući",
+        "Čajni",
+        "Elegantan"
+      ],
+      "en": [
+        "Refreshing",
+        "Tea",
+        "Elegant"
+      ]
+    },
+    "whyChoose": {
+      "en": "For lovers of natural freshness, fine tea and understated elegance without heavy sweetness.",
+      "sr": "Za ljubitelje prirodne svežine, finog čaja i čiste elegancije bez napadne slatkoće."
+    }
   }
 };
 

@@ -3502,6 +3502,58 @@ export const products = [
       heart: ["lavender","sage","green-apple","black-currant","rose","patchouli"],
       base: ["cedarwood","cashmere","vanilla","ambergris","white-musk","sandalwood"]
     }
+  },
+  {
+    id: 126,
+    addedAt: "2026-12-01T22:54:09.028Z",
+    slug: "parfums-de-marly-castley",
+    name: "Parfums de Marly Castley Eau de Parfum",
+    modalName: "Parfums de Marly Castley EDP",
+    shortName: "Castley",
+    category: "Niche",
+    image: "/products/parfums-de-marly-castley.png",
+    sizes: {"2ml":8,"5ml":18,"10ml":32},
+    badge: "LUXURY PICK",
+    rating: 9,
+    ratingLabel: "PlayNice Pick",
+    season: "all",
+    moods: ["clean","signature","rich"],
+    recommendations: ["goldfield-banks-ingenious-ginger","mancera-cosmic-pepper","nishane-hacivat-x"],
+    inspiredBy: {
+      name: "Original Parfums de Marly creation",
+      short: "Citrus Spicy Woody Amber DNA"
+    },
+    noteMap: {
+      top: ["bergamot","ginger","black-pepper"],
+      heart: ["petitgrain","timut-pepper","neroli"],
+      base: ["akigalawood","labdanum","benzoin"]
+    }
+  },
+  {
+    id: 127,
+    addedAt: "2026-12-01T23:40:52.930Z",
+    slug: "nishane-wulong-cha",
+    name: "Nishane Wūlóng Chá Extrait de Parfum",
+    modalName: "Nishane Wūlóng Chá Extrait",
+    shortName: "Wūlóng Chá",
+    category: "Niche",
+    image: "/products/nishane-wulong-cha.png",
+    sizes: {"2ml":7,"5ml":16,"10ml":29},
+    badge: "LUXURY PICK",
+    rating: 8.9,
+    ratingLabel: "PlayNice Pick",
+    season: "summer",
+    moods: ["clean","summer","signature"],
+    recommendations: ["essential-parfums-nice-bergamote","acqua-di-parma-fico-di-amalfi","arabiyat-prestige-marwa"],
+    inspiredBy: {
+      name: "Original Nishane creation",
+      short: "Citrus Oolong Tea DNA"
+    },
+    noteMap: {
+      top: ["bergamot","litsea-cubeba","mandarin","orange"],
+      heart: ["oolong-tea","nutmeg"],
+      base: ["fig","white-musk"]
+    }
   }
 
 ];
