@@ -305,7 +305,7 @@ export default async function handler(req, res) {
     return json(res, 200, { ok: true, article_id: articleId, branch, pr_number: pr.number, pr_url: pr.html_url, files, version: "journal-v4-media" });
   } catch (error) {
     const message = error?.message || "Journal Controlled Apply failed.";
-    const expectedConflict = /^(LIVE DRIFT:|Journal draft must be prepared|No Journal source change|Unsupported Journal preparation mode|Journal staged media|Approved Journal image)/.test(message);
+    const expectedConflict = /^(LIVE DRIFT:|Journal draft must be prepared|No Journal source change|Unsupported Journal preparation mode|Journal staged media|Approved Journal image|Multiple open Journal PRs|Open PR list is too large)/.test(message);
     return json(res, expectedConflict ? 409 : 500, { error: message });
   }
 }
