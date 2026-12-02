@@ -35,19 +35,20 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template}
   try{const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw Error("Admin session expired.");setPublication(await createHdPreview(session.access_token,slug,result.hdBlob));}catch(e){setPublishError(e.message);}finally{setPublishing(false);}
  }
  return <details className="signature-studio"><summary>Signature HD · comparison / controlled upload</summary>
- <small>Local only. Choose the original high-resolution transparent photograph, not an existing Signature image. Standard images stay unchanged. Explicit approval creates an HD-only Draft PR for an already published Signature pair.</small>
+ <small>Choose a high-resolution transparent original, not an existing Signature image. Preview is local until you explicitly create an HD-only Draft PR. Standard images stay unchanged.</small>
  <label>HD source<input type="file" disabled={publishing} accept="image/png,image/webp,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
  {busy&&<p>Rendering standard and HD…</p>}{error&&<p role="alert">{error}</p>}
  {result&&<>
  <small>Source: {result.width} × {result.height} px · {Math.max(result.width,result.height)<1200?"Limited source resolution: bottle detail cannot be recovered by upscale.":"Compare actual sharpness; pixel count does not guarantee detail."}</small>
  <label>Comparison zoom: {zoom}% <input type="range" min="100" max="400" step="25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
  <div className="signature-studio-previews">{[["600 × 600",result.sd,result.sdBytes],["1200 × 1200",result.hd,result.hdBytes]].map(([label,url,bytes])=><div key={label} style={{overflow:"auto",aspectRatio:"1",display:"block"}}><img src={url} alt={label} style={{width:zoom+"%",height:"auto",maxWidth:"none",maxHeight:"none",position:"static"}}/><span>{label} · {(bytes/1000).toFixed(1)} kB</span></div>)}</div>
- <small>Standard: {(result.sdBytes/1000).toFixed(1)} kB · HD: {(result.hdBytes/1000).toFixed(1)} kB / 200 kB</small>
+ <small>Standard: {(result.sdBytes/1000).toFixed(1)} kB · HD: {(result.hdBytes/1000).toFixed(1)} kB / 200 kB · {result.hdBytes<=200000?"Within HD budget":"Over HD budget"}</small>
+ <small>Output: /products/signature/hd/{slug}.webp · Existing images are not replaced.</small>
  <label><input type="checkbox" checked={approved} disabled={publishing||!!publication} onChange={e=>setApproved(e.target.checked)}/> I reviewed this HD composition and approve it for preview.</label>
  <button type="button" disabled={!approved||publishing||busy||!!publication||result.hdBytes>200000} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>
  {publishError&&<p role="alert">{publishError}</p>}
  {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
- <a href={result.hd} download={slug+"-signature-hd.webp"}>Export experimental HD WebP</a>
+ <a href={result.hd} download={slug+"-signature-hd.webp"}>Export HD WebP</a>
  </>}
  </details>;
 }
