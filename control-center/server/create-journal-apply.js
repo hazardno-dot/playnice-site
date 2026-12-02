@@ -1,4 +1,4 @@
-import { findJournalArticleBlock, getNextJournalArticleId, insertJournalArticle, journalArticleExists, normalizeJournalArticle, replaceJournalArticle, stableJson } from "./journal-apply-engine.mjs";
+import { findJournalArticleBlock, findOpenJournalApplyPr, getNextJournalArticleId, insertJournalArticle, journalArticleExists, normalizeJournalArticle, replaceJournalArticle, stableJson } from "./journal-apply-engine.mjs";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -98,6 +98,19 @@ function buildPreparedChange(source, file, draft, approved, articleId) {
   throw new Error("Unsupported Journal preparation mode. Prepare again.");
 }
 
+async function findOrphanedOpenJournalPr(articleId) {
+  const openPulls = [];
+  // Paginate rather than guessing that the matching PR is on the first page.
+  // If the list is unexpectedly enormous, fail closed instead of creating a duplicate.
+  for (let page = 1; page <= 20; page += 1) {
+    const rows = await github(`/repos/${OWNER}/${REPO_NAME}/pulls?state=open&per_page=100&page=${page}`);
+    if (!Array.isArray(rows)) throw new Error("Could not inspect open Journal PRs.");
+    openPulls.push(...rows);
+    if (rows.length < 100) return findOpenJournalApplyPr(openPulls, articleId, REPO);
+  }
+  throw new Error("Open PR list is too large for safe Journal PR recovery.");
+}
+
 async function createBlob(source) {
   const blob = await github(`/repos/${OWNER}/${REPO_NAME}/git/blobs`, {
     method: "POST",
@@ -160,8 +173,27 @@ export default async function handler(req, res) {
     const approved = validateExistingArticle(draft.approved_payload, articleId);
     const mediaStage = draft.approved_payload?.mediaStage || null;
     const hasAnyPrIdentity = Boolean(draft.apply_branch || draft.apply_pr_number);
-    const hasPr = Boolean(draft.apply_branch && draft.apply_pr_number);
+    let hasPr = Boolean(draft.apply_branch && draft.apply_pr_number);
     if (hasAnyPrIdentity && !hasPr) return json(res, 409, { error: "Journal draft has incomplete PR metadata. Repair or clear the apply identity before continuing." });
+
+    // Supabase resets review state and apply identity when a Journal payload changes.
+    // Recover the existing open article PR before preparing or creating another one.
+    if (!hasPr) {
+      const orphanedPr = await findOrphanedOpenJournalPr(articleId);
+      if (orphanedPr) {
+        const recovered = await supabaseFetch(`/rest/v1/journal_drafts?article_id=eq.${articleId}`, token, {
+          method: "PATCH",
+          body: JSON.stringify({
+            apply_branch: orphanedPr.head.ref,
+            apply_pr_number: orphanedPr.number,
+          }),
+        });
+        if (!recovered.ok) throw new Error("Found an existing Journal PR, but could not restore its draft identity.");
+        draft.apply_branch = orphanedPr.head.ref;
+        draft.apply_pr_number = orphanedPr.number;
+        hasPr = true;
+      }
+    }
 
     if (action === "prepare") {
       const { file, source } = await readMainJournal();
