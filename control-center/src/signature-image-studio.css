@@ -50,3 +50,19 @@
 .signature-studio .signature-hd-actions>button,.signature-studio .signature-hd-actions>a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;margin:0;white-space:normal;text-align:center}
 .signature-studio .signature-hd-help{display:block;margin:8px 0 0;line-height:1.5;overflow-wrap:anywhere}
 .signature-studio .signature-hd-help>a{display:inline-flex;margin-top:2px}
+
+/* Organized individual Signature Studio controls; independent of bulk and HD panels. */
+.signature-studio .signature-studio-organized{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+.signature-studio .signature-control-group{min-width:0;margin:0;padding:12px;border:1px solid #35463d;border-radius:9px;display:grid;gap:12px}
+.signature-studio .signature-control-group legend{padding:0 6px;color:#e9d5a1;font-weight:600;font-size:13px}
+.signature-studio .signature-name-field{display:grid;gap:6px}
+.signature-studio .signature-color-grid,.signature-studio .signature-geometry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:start}
+.signature-studio .signature-color-field{min-width:0;display:grid;gap:8px;align-content:start}
+.signature-studio .signature-color-field label{display:flex;justify-content:space-between;gap:8px;min-height:30px}
+.signature-studio .signature-color-field button{justify-self:stretch;min-height:36px}
+.signature-studio .signature-color-field button:disabled,.signature-studio .signature-color-field button:disabled:hover{opacity:.45;cursor:not-allowed;background:#151b18;color:#87928a;border-color:#354139}
+.signature-studio .signature-geometry-grid label{display:grid;gap:8px}
+.signature-studio .signature-preview-options{display:flex;flex-wrap:wrap;gap:12px 24px}
+.signature-studio .signature-studio-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.signature-studio .signature-studio-actions>a,.signature-studio .signature-studio-actions>button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;text-align:center}
+.signature-studio .signature-reset-all{margin-inline-start:auto}

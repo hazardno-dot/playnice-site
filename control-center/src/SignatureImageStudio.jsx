@@ -85,21 +85,37 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
       <div>{source&&<img src={source} alt="Original"/>}<span>Original</span></div>
       <div>{preview&&<button className="signature-preview-zoom" type="button" onClick={()=>setZoom(true)} aria-label="Enlarge signature preview"><img src={preview} alt="Signature composition"/></button>}<span>{busy?"Rendering…":preview?"Signature · click to enlarge":"Signature"}</span></div>
     </div>
-    <div className="signature-studio-controls">
-      <label>Fragrance name<input value={name} onChange={e=>setName(e.target.value)}/></label>
-      <label>Label color<input type="color" value={settings.color||result?.analysis.color||"#232328"} onChange={e=>change("color",e.target.value)}/></label>
-      <button type="button" onClick={()=>change("color",null)}>Auto color</button>
-      <label>Liquid color<input type="color" value={settings.liquidColor||"#e8ba52"} onChange={e=>change("liquidColor",e.target.value)}/><button type="button" onClick={()=>change("liquidColor",null)} disabled={!settings.liquidColor}>Original liquid</button></label>
-      <label>Cap color<input type="color" value={settings.capColor||"#151515"} onChange={e=>change("capColor",e.target.value)}/><button type="button" onClick={()=>change("capColor",null)} disabled={!settings.capColor}>Original cap</button></label>
-      {range("Decant height ratio","ratio",0.35,0.70,0.01)}
-      {range("Gap (px)","gap",2,24,1)}
-      {range("Baseline offset (px)","bottomOffset",-24,24,1)}
-      <label><input type="checkbox" checked={settings.showName} onChange={e=>change("showName",e.target.checked)}/> Show fragrance name</label>
-      <label><input type="checkbox" checked={light} onChange={e=>setLight(e.target.checked)}/> Light preview background</label>
-      <details><summary>Template label calibration</summary>{Object.keys(initialLabel).map(k=><label key={k}>{k}: {labelRect[k].toFixed(2)}<input type="range" min={0.01} max={0.99} step={0.01} value={labelRect[k]} onChange={e=>setLabelRect(r=>({...r,[k]:Number(e.target.value)}))}/></label>)}</details>
-      <button type="button" onClick={reset}>Reset</button>
-      {preview&&<a download={slug+"-signature.webp"} href={preview}>Export 600 × 600 WebP</a>}
-      {thumbnail&&<a download={slug+"-signature-thumb.webp"} href={thumbnail}>Export 320 × 320 WebP</a>}
+    <div className="signature-studio-controls signature-studio-organized">
+      <fieldset className="signature-control-group">
+        <legend>Decant appearance</legend>
+        <label className="signature-name-field">Fragrance name<input value={name} onChange={e=>setName(e.target.value)}/></label>
+        <div className="signature-color-grid">
+          <div className="signature-color-field"><label>Label color<input type="color" value={settings.color||result?.analysis.color||"#232328"} onChange={e=>change("color",e.target.value)}/></label><button type="button" onClick={()=>change("color",null)}>Auto color</button></div>
+          <div className="signature-color-field"><label>Liquid color<input type="color" value={settings.liquidColor||"#e8ba52"} onChange={e=>change("liquidColor",e.target.value)}/></label><button type="button" onClick={()=>change("liquidColor",null)} disabled={!settings.liquidColor}>Original liquid</button></div>
+          <div className="signature-color-field"><label>Cap color<input type="color" value={settings.capColor||"#151515"} onChange={e=>change("capColor",e.target.value)}/></label><button type="button" onClick={()=>change("capColor",null)} disabled={!settings.capColor}>Original cap</button></div>
+        </div>
+      </fieldset>
+      <fieldset className="signature-control-group">
+        <legend>Composition</legend>
+        <div className="signature-geometry-grid">
+          {range("Decant height ratio","ratio",0.35,0.70,0.01)}
+          {range("Gap (px)","gap",2,24,1)}
+          {range("Baseline offset (px)","bottomOffset",-24,24,1)}
+        </div>
+      </fieldset>
+      <fieldset className="signature-control-group">
+        <legend>Preview &amp; calibration</legend>
+        <div className="signature-preview-options">
+          <label><input type="checkbox" checked={settings.showName} onChange={e=>change("showName",e.target.checked)}/> Show fragrance name</label>
+          <label><input type="checkbox" checked={light} onChange={e=>setLight(e.target.checked)}/> Light preview background</label>
+        </div>
+        <details><summary>Template label calibration</summary>{Object.keys(initialLabel).map(k=><label key={k}>{k}: {labelRect[k].toFixed(2)}<input type="range" min={0.01} max={0.99} step={0.01} value={labelRect[k]} onChange={e=>setLabelRect(r=>({...r,[k]:Number(e.target.value)}))}/></label>)}</details>
+      </fieldset>
+      <div className="signature-studio-actions">
+        {preview&&<a download={slug+"-signature.webp"} href={preview}>Export 600 × 600 WebP</a>}
+        {thumbnail&&<a download={slug+"-signature-thumb.webp"} href={thumbnail}>Export 320 × 320 WebP</a>}
+        <button type="button" className="signature-reset-all" onClick={reset}>Reset</button>
+      </div>
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
