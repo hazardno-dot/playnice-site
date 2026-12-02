@@ -152,18 +152,19 @@ function validateNewProduct(product) {
   return errors;
 }
 
-function expectedMediaPaths(slug, signature = false) {
+function expectedMediaPaths(slug, signature = false, hd = false) {
   return [
     `playnice-site/public/products/${slug}.png`,
     `playnice-site/public/products/thumbs/${slug}.webp`,
     ...(signature ? [`playnice-site/public/products/signature/${slug}.webp`, `playnice-site/public/products/signature/thumbs/${slug}.webp`] : []),
+    ...(signature && hd ? [`playnice-site/public/products/signature/hd/${slug}.webp`] : []),
   ];
 }
 
 function validateMediaStage(product) {
   const errors = [];
   const mediaStage = product?.mediaStage;
-  const expected = expectedMediaPaths(product?.slug || "", mediaStage?.files?.length === 4);
+  const expected = expectedMediaPaths(product?.slug || "", mediaStage?.files?.length >= 4, mediaStage?.files?.length === 5);
   if (!mediaStage?.branch || !mediaStage?.baseSha) {
     errors.push("Product media must be uploaded before creating a new-product preview.");
     return errors;
@@ -326,7 +327,7 @@ async function resolveMediaSourceRef(product) {
   );
   if (!merged) throw new Error("Product media staging branch was deleted without a verified merge into main.");
 
-  const expected = expectedMediaPaths(product.slug, product.mediaStage.files.length === 4);
+  const expected = expectedMediaPaths(product.slug, product.mediaStage.files.length >= 4, product.mediaStage.files.length === 5);
   const changed = await github(`/repos/${OWNER}/${REPO_NAME}/pulls/${merged.number}/files?per_page=100`);
   if (!expected.every((path) => changed.some((file) => file.filename === path && file.status !== "removed"))) {
     throw new Error("Merged Product media PR does not contain both required media files.");
@@ -346,7 +347,7 @@ async function resolveMediaSourceRef(product) {
 }
 
 async function buildMediaTreeEntries(product) {
-  const files = expectedMediaPaths(product.slug, product.mediaStage.files.length === 4);
+  const files = expectedMediaPaths(product.slug, product.mediaStage.files.length >= 4, product.mediaStage.files.length === 5);
   const sourceRef = await resolveMediaSourceRef(product);
   const treeEntries = [];
   for (const filePath of files) {

@@ -10,3 +10,7 @@ assert.ok(server.includes('prefix+"signature/"+slug+".webp"'));
 assert.ok(server.includes('prefix+"signature/thumbs/"+slug+".webp"'));
 assert.ok(!server.includes('method:"PUT"'));
 console.log("PASS bulk Signature apply structural safeguards");
+
+assert.ok(server.includes('image(body.hd,1200,200000)'));
+assert.ok(server.includes('signaturePaths(slug).every(p=>main.paths.has(p))'));
+assert.ok(server.includes('prefix+"signature/hd/"+slug+".webp"'));

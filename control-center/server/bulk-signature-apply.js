@@ -156,6 +156,31 @@ export default async function handler(req,res){
   const admins=await readJson(ar,"Admin lookup");
   if(!ar.ok||!Array.isArray(admins)||!admins.length)return json(res,403,{error:"PlayNice admin access required."});
   const body=req.body||{},action=body.action;
+  if(action==="publish-hd-preview"){
+   const slug=body.slug;
+   if(!slugOk(slug))throw Error("Invalid product slug.");
+   const main=await mainSnapshot();
+   if(!signaturePaths(slug).every(p=>main.paths.has(p)))throw Error("Publish the standard Signature pair first.");
+   const content=image(body.hd,1200,200000);
+   const path=prefix+"signature/hd/"+slug+".webp";
+   const blob=await github(root+"/git/blobs",{method:"POST",body:JSON.stringify({content,encoding:"base64"})});
+   if(!sha(blob.sha))throw Error("Invalid Git blob response.");
+   if(main.paths.get(path)===blob.sha)return json(res,200,{ok:true,unchanged:true});
+   const branch="cc-signature-hd-"+slug+"-"+blob.sha.slice(0,12);
+   if(await readRef(branch)){
+    const prs=await github(root+"/pulls?state=open&head="+encodeURIComponent(OWNER+":"+branch));
+    if(prs.length)return json(res,200,{ok:true,pr:prs[0].number,url:prs[0].html_url,branch});
+    return json(res,409,{error:"Existing HD branch requires inspection: "+branch});
+   }
+   const entries=[{path,mode:"100644",type:"blob",sha:blob.sha}];
+   const tree=await github(root+"/git/trees",{method:"POST",body:JSON.stringify({base_tree:main.tree,tree:entries})});
+   const commit=await github(root+"/git/commits",{method:"POST",body:JSON.stringify({message:"Signature HD: "+slug,tree:tree.sha,parents:[main.head]})});
+   const latest=await github(root+"/git/ref/heads/main");
+   if(latest.object.sha!==main.head)return json(res,409,{error:"Main changed. Retry HD preparation."});
+   await github(root+"/git/refs",{method:"POST",body:JSON.stringify({ref:"refs/heads/"+branch,sha:commit.sha})});
+   const pr=await github(root+"/pulls",{method:"POST",body:JSON.stringify({title:"Signature HD — "+slug,head:branch,base:"main",draft:true,body:"Single approved HD asset only. Standard media and catalog unchanged. Requires preview QA and explicit merge."})});
+   return json(res,200,{ok:true,pr:pr.number,url:pr.html_url,branch,commit:commit.sha});
+  }
   if(action==="begin"){
    const main=await mainSnapshot();
    const session={id:randomUUID(),user:user.id,base:main.head,expires:Date.now()+2*60*60*1000};

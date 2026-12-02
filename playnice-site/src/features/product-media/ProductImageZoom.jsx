@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
-import {productDisplayImage,fallbackProductImage} from "./signatureMedia";
+import {productZoomImage,fallbackZoomImage} from "./signatureMedia";
 import TheNoteMap from "../note-map/TheNoteMap";
 import "./product-image-zoom.css";
 const clamp=n=>Math.max(1,Math.min(4,n));
@@ -72,7 +72,7 @@ export default function ProductImageZoom({product,lang,discount=false,notesMode=
        </div>
      </div>
      <div ref={stage} className={"pn-image-zoom-stage"+(notesMode?" pn-note-zoom-stage":"")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onDoubleClick={()=>changeScale(scale>1?1:2)}>
-       {notesMode ? <div className="pn-note-zoom-content" style={transform}><TheNoteMap notes={product.noteMap} lang={lang} open /></div> : <img draggable={false} src={productDisplayImage(product)} alt={product.name} onError={e=>fallbackProductImage(e,product)} style={transform}/> }
+       {notesMode ? <div className="pn-note-zoom-content" style={transform}><TheNoteMap notes={product.noteMap} lang={lang} open /></div> : <img draggable={false} src={productZoomImage(product)} alt={product.name} onError={e=>fallbackZoomImage(e,product)} style={transform}/> }
      </div>
    </div>,document.body)}
  </>;

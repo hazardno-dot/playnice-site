@@ -2,6 +2,7 @@ import React, {useEffect,useState} from "react";
 import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mjs";
 import "./signature-image-studio.css";
+import SignatureHdPilot from "./SignatureHdPilot";
 
 const template="/playnice-signature-decant-master.webp";
 // Initial crop calibration; verify against the actual photograph in preview.
@@ -9,7 +10,7 @@ const initialLabel={x:0.075,y:0.47,width:0.85,height:0.32};
 function loadPreferences(slug) {
   try { return JSON.parse(localStorage.getItem("pn-signature-v2-master:"+slug)) || {}; } catch { return {}; }
 }
-export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName="",onSignatureReady}) {
+export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName="",onSignatureReady,rawSourceFile,onHdReady}) {
   const [saved]=useState(()=>loadPreferences(slug));
   const [zoom,setZoom]=useState(false);
   const [sourceLoading,setSourceLoading]=useState(false);
@@ -100,6 +101,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
+    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} />
     <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
     {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}

@@ -42,3 +42,11 @@
 .signature-bulk-image img{width:100%;height:100%;object-fit:contain}
 .signature-bulk-card small{color:#a1b4a8;overflow-wrap:anywhere}
 .signature-bulk button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Keep the approval gate visually distinct, including hover. */
+.signature-studio button.signature-hd-publish:disabled,.signature-studio button.signature-hd-publish:disabled:hover{opacity:.45;cursor:not-allowed;background:#151b18;color:#87928a;border-color:#354139;box-shadow:none}
+
+.signature-studio .signature-hd-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0}
+.signature-studio .signature-hd-actions>button,.signature-studio .signature-hd-actions>a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;margin:0;white-space:normal;text-align:center}
+.signature-studio .signature-hd-help{display:block;margin:8px 0 0;line-height:1.5;overflow-wrap:anywhere}
+.signature-studio .signature-hd-help>a{display:inline-flex;margin-top:2px}

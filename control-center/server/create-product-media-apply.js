@@ -177,6 +177,13 @@ async function handler(req, res) {
       if (signature.buffer.length > 500000 || signatureThumb.buffer.length > 30000) return json(res, 400, {error:"Signature media exceeds byte budget."});
     }
 
+    let signatureHd;
+    if(req.body?.signature_hd_base64){
+      if(!signatureRequested)return json(res,400,{error:"HD requires a complete Signature pair."});
+      signatureHd=decodeImage("Signature HD",req.body.signature_hd_base64);
+      assertDimensions("Signature HD",webpDimensions(signatureHd.buffer),1200);
+      if(signatureHd.buffer.length>200000||signatureHd.buffer.readUInt32LE(4)+8!==signatureHd.buffer.length)return json(res,400,{error:"Invalid Signature HD byte budget or WebP size."});
+    }
     const draftResponse = await supabaseFetch(`/rest/v1/product_drafts?product_slug=eq.${encodeURIComponent(slug)}&select=product_slug,payload,review_status,apply_branch,apply_pr_number`, token);
     const drafts = await readJson(draftResponse, "Supabase Product draft");
     if (!draftResponse.ok) throw new Error(drafts?.message || "Could not read Product draft.");
@@ -209,6 +216,8 @@ async function handler(req, res) {
       {slug,label:"signature",path:`${SHOP_PUBLIC_PREFIX}/products/signature/${slug}.webp`,content:signature.base64},
       {slug,label:"signature-thumb",path:`${SHOP_PUBLIC_PREFIX}/products/signature/thumbs/${slug}.webp`,content:signatureThumb.base64}
     );
+
+    if(signatureHd)files.push({slug,label:"signature-hd",path:`${SHOP_PUBLIC_PREFIX}/products/signature/hd/${slug}.webp`,content:signatureHd.base64});
 
     // GitHub Contents API advances the branch head on every PUT. Keep these writes
     // serialized so the second file always starts from the branch state created by the first.
