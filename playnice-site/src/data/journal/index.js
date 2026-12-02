@@ -2413,5 +2413,99 @@ A pogledajte ga sada.
         action: "scent-request"
       }
     ]
+  },
+  {
+    id: 25,
+    date: {
+      en: "02 Dec",
+      sr: "02 Dec"
+    },
+    image: "/journal/article25.webp",
+    title: {
+      en: "You've got excellent taste. Our budget has questions.",
+      sr: "Imate odličan ukus. Naš plan nabavke ima primedbu."
+    },
+    excerpt: {
+      en: "Two Nishane fragrances, one Goldfield & Banks, and 45 community votes. Apparently, our customers have some very serious fragrance ambitions.",
+      sr: "Dva Nishanea, jedan Goldfield & Banks i 45 glasova zajednice. Izgleda da naši kupci imaju vrlo ozbiljne parfemske ambicije."
+    },
+    content: {
+      en: `There's something interesting we've noticed since you started suggesting fragrances for PlayNice. Your taste is getting increasingly sophisticated, and our purchasing plans are getting increasingly interesting. Sometimes a familiar name appears on the Community list, sometimes it's something unexpected, and sometimes we look at the leaderboard and wonder whether we've accidentally opened the wishlist of a particularly demanding fragrance collector. This time, it seems to be the third option.
+
+Goldfield & Banks Ingenious Ginger — 16 votes.
+
+Sixteen votes for an Australian fragrance that has caught the attention of people who appreciate distinctive, elegant freshness. We found it rather difficult to disagree, so Ingenious Ginger is now part of the PlayNice collection. Fresh, bright, elegant — one of those fragrances that doesn't need to explain why it's interesting. Although, just to be absolutely sure, you made the point sixteen times.
+
+And then came Nishane.
+
+Ani X Extrait de Parfum — 12 votes.
+
+There are fragrances people simply enjoy, and then there are those that develop small, remarkably determined groups of admirers. Judging by our Community list, Ani X belongs firmly in the second category. Twelve votes made the message quite clear, and Ani X joined the collection. But apparently, one Nishane wasn't enough.
+
+Wūlóng Chá Extrait de Parfum — 17 votes.
+
+Another serious Community favourite, with a completely different fragrance character but an equally interesting appeal: tea freshness, citrus and that effortless elegance that occasionally makes you check the time just to see whether it's too early to apply your fragrance again. It isn't. And Wūlóng Chá is now part of the PlayNice collection.
+
+So, let's see what we've got: two Nishane fragrances and one Goldfield & Banks. Three fragrances, forty-five votes. Some might say our community has expensive taste. We prefer to call it excellent taste.
+
+As for the money... Money is no object. Mostly because there isn't any left.
+
+We're joking, of course, although our purchasing budget occasionally fails to appreciate our sense of humour. But that's exactly why we love doing this: researching, discovering, finding unusual fragrances and seeing that the people following PlayNice share the same passion for scents that we do. That's far more interesting than simply adding more products to a catalogue.
+
+What makes us particularly happy is how interesting Community itself has become. Someone suggests a fragrance we've never heard of, someone else recognises the name and adds a vote, and a third person drops by just to see what's happening and ends up discovering an entirely new fragrance house. Suddenly, a simple request list becomes a place where we're all discovering something new.
+
+There are already new favourites, familiar names and a few suggestions that have genuinely caught our attention. So visit Community, see what others are suggesting, support a fragrance or add your own. You might find something you've wanted to try for years, discover something completely unexpected, or suggest a fragrance that forces us to have another very serious meeting with our purchasing budget.
+
+We only have one small request: if you're planning to surprise us again, please try to pick a fragrance with a name we can pronounce on the first attempt. Not mandatory, but Charlie would appreciate it.
+
+— Charlie`,
+      sr: `Postoji jedna zanimljiva stvar koju smo primetili otkako ste počeli da predlažete parfeme za PlayNice. Vaš ukus postaje sve ozbiljniji, a naši planovi nabavke sve zanimljiviji. Nekada se na Community listi pojavi poznato ime, nekada nešto što nas iznenadi, a ponekad pogledamo listu i zapitamo se da li smo slučajno otvorili spisak želja nekog veoma zahtevnog kolekcionara. Ovoga puta, izgleda da je pobedila treća opcija.
+
+Goldfield & Banks Ingenious Ginger — 16 glasova.
+
+Šesnaest glasova za australijski parfem koji je privukao pažnju ljubitelja neobičnih, elegantnih svežih mirisa. Teško nam je bilo da se ne složimo, pa je Ingenious Ginger sada deo PlayNice kolekcije. Svež, vedar, elegantan — jedan od onih parfema koji ne moraju mnogo da objašnjavaju zašto su zanimljivi. Mada ste vi to, za svaki slučaj, naglasili šesnaest puta.
+
+A onda je na red došao Nishane.
+
+Ani X Extrait de Parfum — 12 glasova.
+
+Postoje parfemi koje ljudi jednostavno vole, a postoje i oni oko kojih se formiraju male, veoma odlučne grupe obožavalaca. Sudeći po Community listi, Ani X pripada ovoj drugoj kategoriji. Dvanaest glasova bilo je sasvim dovoljno da razumemo poruku i Ani X se pridružio kolekciji. Ali izgleda da jedan Nishane nije bio dovoljan.
+
+Wūlóng Chá Extrait de Parfum — 17 glasova.
+
+Još jedan ozbiljan favorit naše zajednice. Potpuno drugačiji mirisni karakter, ali jednako zanimljiv izbor: čajna svežina, citrusi i ona nenametljiva elegancija zbog koje ponekad poželite da proverite koliko je sati, samo da biste znali da li je prerano da ponovo stavite parfem. Nije prerano. A Wūlóng Chá je sada u PlayNice kolekciji.
+
+Hajde da pogledamo šta imamo: dva Nishanea i jedan Goldfield & Banks. Tri parfema, četrdeset pet glasova. Neko bi rekao da naša zajednica ima prilično skup ukus. Mi bismo rekli da ima odličan ukus.
+
+A što se novca tiče... Pare nisu problem. Para nema.
+
+Šalimo se, naravno, mada naš plan nabavke povremeno ne deli naš smisao za humor. Ali upravo zato i volimo ovaj posao: istraživati, otkrivati, pronalaziti neobične parfeme i videti da ljudi koji prate PlayNice imaju jednaku strast prema mirisima kao i mi. To je mnogo zanimljivije od prostog dodavanja novih proizvoda u katalog.
+
+Posebno nas raduje koliko je Community postao zanimljivo mesto. Neko predloži parfem za koji nikada nismo čuli, neko drugi prepozna ime i doda svoj glas, a treći dođe samo da pogleda šta se dešava, pa završi istražujući potpuno novi parfemski brend. I odjednom, obična lista predloga postane mesto na kojem svi otkrivamo nešto novo.
+
+Na listi su već novi favoriti, poznata imena i nekoliko predloga koji nas ozbiljno intrigiraju. Zato posetite Community, pogledajte šta drugi predlažu, podržite neki parfem ili dodajte svoj. Možda pronađete miris koji ste odavno želeli da isprobate, možda otkrijete nešto sasvim neočekivano, a možda nam predložite parfem zbog kojeg ćemo ponovo morati da održimo ozbiljan sastanak sa našim planom nabavke.
+
+Samo vas molimo za jednu sitnicu: ako već nameravate da nas iznenadite, pokušajte da parfem ima ime koje možemo da izgovorimo iz prvog pokušaja. Nije obavezno, ali Charlie bi bio zahvalan.
+
+— Charlie`
+    },
+    series: {
+      en: "Community Series",
+      sr: "Community Series"
+    },
+    relatedProducts: [
+      "goldfield-banks-ingenious-ginger",
+      "nishane-ani-x",
+      "nishane-wulong-cha"
+    ],
+    links: [
+      {
+        label: {
+          en: "Request the next fragrance",
+          sr: "Predloži sledeći parfem"
+        },
+        action: "scent-request"
+      }
+    ]
   }
 ];
