@@ -53,11 +53,14 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template,
  <small>Standard: {(result.sdBytes/1000).toFixed(1)} kB · HD: {(result.hdBytes/1000).toFixed(1)} kB / 200 kB · {result.hdBytes<=200000?"Within HD budget":"Over HD budget"}</small>
  <small style={{display:"block"}}>Output: /products/signature/hd/{slug}.webp · Existing images are not replaced.</small>
  <label><input type="checkbox" checked={approved} disabled={publishing||!!publication} onChange={e=>setApproved(e.target.checked)}/> I reviewed this HD composition and approve it for preview.</label>
- {stagingMode?<small style={{display:"block"}}>{approved?"HD included when you click Stage product media.":"HD optional — standard staging remains available."}</small>:<button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>}
- {publishError&&<p role="alert">{publishError}</p>}
- {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
- {!stagingMode&&!approved&&<small style={{display:"block"}}>Approve the composition above to unlock the HD preview upload.</small>}
+ <div className="signature-hd-actions">
+ {!stagingMode&&<button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>}
  <a href={result.hd} download={slug+"-signature-hd.webp"}>Export HD WebP</a>
+ </div>
+ {stagingMode&&<small className="signature-hd-help">{approved?"HD included when you click Stage product media.":"HD optional — standard staging remains available."}</small>}
+ {!stagingMode&&!approved&&<small className="signature-hd-help">Approve the composition above to unlock the HD preview upload.</small>}
+ {publishError&&<p role="alert">{publishError}</p>}
+ {publication&&<div className="signature-hd-help">{publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>}</div>}
  </>}
  </details>;
 }
