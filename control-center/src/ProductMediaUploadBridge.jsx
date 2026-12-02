@@ -128,6 +128,8 @@ export default function ProductMediaUploadBridge() {
   const [slot, setSlot] = useState(null);
   const [slug, setSlug] = useState("");
   const [shopFile, setShopFile] = useState(null);
+  const [rawShopFile,setRawShopFile]=useState(null);
+  const [hdMedia,setHdMedia]=useState(null);
   const [signatureMedia, setSignatureMedia] = useState(null);
   const [justInFile, setJustInFile] = useState(null);
   const [shopInfo, setShopInfo] = useState(null);
@@ -167,7 +169,7 @@ export default function ProductMediaUploadBridge() {
   }, []);
 
   useEffect(() => {
-    setShopFile(null); setJustInFile(null); setShopInfo(null); setJustInInfo(null);
+    setRawShopFile(null);setHdMedia(null);setSignatureMedia(null);setShopFile(null); setJustInFile(null); setShopInfo(null); setJustInInfo(null);
     if (shopPreviewRef.current) URL.revokeObjectURL(shopPreviewRef.current);
     if (justInPreviewRef.current) URL.revokeObjectURL(justInPreviewRef.current);
     shopPreviewRef.current = ""; justInPreviewRef.current = "";
@@ -281,6 +283,7 @@ export default function ProductMediaUploadBridge() {
     setError(""); setResult(null);
     const isShop = variant === "shop";
     if (isShop) {
+      setRawShopFile(null);setHdMedia(null);
       setSignatureMedia(null); setJustInFile(null); setJustInInfo(null); setJustInPreview("");
       if (justInPreviewRef.current) URL.revokeObjectURL(justInPreviewRef.current);
       justInPreviewRef.current = "";
@@ -307,6 +310,7 @@ export default function ProductMediaUploadBridge() {
       const nextPreview = URL.createObjectURL(optimized.blob);
       previewRef.current = nextPreview;
       setFile(optimizedFile);
+      if(isShop)setRawShopFile(sourceFile);
       setInfo({
         width: optimized.width,
         height: optimized.height,
@@ -346,6 +350,8 @@ export default function ProductMediaUploadBridge() {
         fileToBase64(signature.blob),
         fileToBase64(signature.thumbnail),
       ]);
+      const hd=hdMedia?.sourceFile===rawShopFile && rawShopFile ? hdMedia.blob : null;
+      const hdBase64=hd?await fileToBase64(hd):null;
       const stored = readStoredMediaStage(slug);
       const response = await fetch("/api/create-product-media-apply", {
         method: "POST",
@@ -356,6 +362,7 @@ export default function ProductMediaUploadBridge() {
           just_in_base64: justInBase64,
           signature_base64: signatureBase64,
           signature_thumb_base64: signatureThumbBase64,
+          ...(hdBase64?{signature_hd_base64:hdBase64}:{}),
           stage_branch: stored?.branch || "",
           base_sha: stored?.baseSha || "",
         }),
@@ -379,7 +386,7 @@ export default function ProductMediaUploadBridge() {
   return createPortal(<section className="product-media-panel">
     <div className="product-media-head">
       <div><span>PRODUCT MEDIA</span><strong>AUTO-OPTIMIZE / STAGE</strong></div>
-      <small>Upload JPG, PNG or WebP · One Shop upload generates the original thumbnail and Signature pair · Just In override optional</small>
+      <small>Upload JPG, PNG or WebP · One Shop upload generates the original thumbnail and Signature pair · optional approved HD from the raw original · Just In override optional</small>
     </div>
     <div className="product-media-grid">
       <MediaCard
@@ -407,7 +414,7 @@ export default function ProductMediaUploadBridge() {
     </div>
     {error ? <div className="product-media-error">{error}</div> : null}
     {result ? <div className="product-media-result"><div><span>MEDIA STAGED</span><code>{result.stage_branch || "product draft"}</code></div><small>{result.media_stage?.files?.length || 2} optimized image files staged for {slug}. Continue with Bulk product input, review and Save Draft.</small></div> : null}
-    <SignatureImageStudio key={slug} slug={slug} sourceFile={shopFile} onSignatureReady={setSignatureMedia} catalogImage={catalogProduct?.image} initialName={catalogProduct?.shortName || catalogProduct?.name || slug.replace(/-/g, " ")} />
+    <SignatureImageStudio key={slug} slug={slug} sourceFile={shopFile} rawSourceFile={rawShopFile} onHdReady={setHdMedia} onSignatureReady={setSignatureMedia} catalogImage={catalogProduct?.image} initialName={catalogProduct?.shortName || catalogProduct?.name || slug.replace(/-/g, " ")} />
     <div className="product-media-actions"><button className="primary" disabled={busy || Boolean(optimizing) || !shopFile || !justInFile || signatureMedia?.sourceFile !== shopFile} onClick={stageMedia}>{busy ? "Staging media…" : "Stage product media"}</button></div>
   </section>, slot);
 }

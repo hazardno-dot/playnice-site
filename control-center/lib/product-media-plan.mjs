@@ -8,7 +8,7 @@ export function productMediaPlan(slug,stage){
   const signature=[base+"signature/"+slug+".webp",base+"signature/thumbs/"+slug+".webp"];
   const files=stage.files;
   if(!Array.isArray(files))throw new Error("Invalid media file list.");
-  const expected=files.length===4?[...required,...signature]:required;
+  const expected=files.length===5?[...required,...signature,base+"signature/hd/"+slug+".webp"]:files.length===4?[...required,...signature]:required;
   if(files.length!==expected.length || new Set(files).size!==expected.length || expected.some(p=>!files.includes(p)))throw new Error("Incomplete or unexpected media files.");
   return expected;
 }

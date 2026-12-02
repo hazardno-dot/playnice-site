@@ -19,3 +19,6 @@ assert.ok(check(full.slice(0,3)).length);
 assert.ok(check([...base,full[2],full[2]]).length);
 assert.ok(check([...base,full[2],"/unrelated.webp"]).length);
 console.log("PASS legacy and complete signature media sets; reject incomplete or unrelated paths");
+
+const hd=expectedMediaPaths(slug,true,true);
+assert.equal(hd.length,5);assert.deepEqual(hd.slice(0,4),full);assert.deepEqual(check(hd),[]);assert.ok(check([...full,"/unrelated.webp"]).length);assert.ok(check([...base,hd[4]]).length);

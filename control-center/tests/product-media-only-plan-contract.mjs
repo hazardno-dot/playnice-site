@@ -10,3 +10,7 @@ assert.throws(()=>productMediaPlan(slug,{...stage,files:files.slice(0,3)}));
 assert.throws(()=>productMediaPlan(slug,{...stage,branch:"main"}));
 assert.throws(()=>productMediaPlan(slug,{...stage,files:[...files.slice(0,3),files[2]]}));
 console.log("PASS media-only staging path contract");
+
+const hd=[...files,base+"signature/hd/"+slug+".webp"];
+assert.deepEqual(productMediaPlan(slug,{...stage,files:hd}),hd);
+assert.throws(()=>productMediaPlan(slug,{...stage,files:[...files,"/unrelated.webp"]}));

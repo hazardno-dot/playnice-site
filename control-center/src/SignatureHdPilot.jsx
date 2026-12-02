@@ -3,9 +3,11 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {supabase} from "./supabase";
 import {createHdPreview} from "./signatureBulkApply.mjs";
 import {renderSignatureImage} from "./signatureImageEngine.mjs";
-export default function SignatureHdPilot({slug,name,settings,labelRect,template}){
- const [file,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100);
+export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady}){
+ const [manualFile,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100);
  const [publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState(""),[approved,setApproved]=useState(false);
+ const file=rawSourceFile||manualFile;
+ const stagingMode=Boolean(rawSourceFile);
  const color=settings.color,ratio=settings.ratio,gap=settings.gap,offset=settings.bottomOffset,showName=settings.showName;
  const labelKey=JSON.stringify(labelRect);
  useEffect(()=>{
@@ -22,14 +24,19 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template}
     const opts={template,name,settings:{color,ratio,gap,bottomOffset:offset,showName},labelRect:JSON.parse(labelKey)};
     const [sd,hd]=await Promise.all([renderSignatureImage({...opts,source:makeUrl(normal.blob)}),renderSignatureImage({...opts,source:makeUrl(original.blob),hd:true})]);
     if(cancelled)return;
-    setResult({hdBlob:hd.blob,sd:makeUrl(sd.blob),hd:makeUrl(hd.blob),sdBytes:sd.blob.size,hdBytes:hd.blob.size,width:original.originalWidth,height:original.originalHeight});
+    setResult({sourceFile:file,renderName:name,renderColor:color,renderRatio:ratio,renderGap:gap,renderOffset:offset,renderShowName:showName,renderLabelKey:labelKey,hdBlob:hd.blob,sd:makeUrl(sd.blob),hd:makeUrl(hd.blob),sdBytes:sd.blob.size,hdBytes:hd.blob.size,width:original.originalWidth,height:original.originalHeight});
    }catch(e){if(!cancelled)setError(e.message);}
    finally{if(!cancelled)setBusy(false);}
   }
   run();
   return()=>{cancelled=true;urls.forEach(u=>URL.revokeObjectURL(u));};
  },[file,template,name,color,ratio,gap,offset,showName,labelKey]);
- const canPublish=Boolean(approved&&result&&!publishing&&!busy&&!publication&&result.hdBytes<=200000);
+ const current=Boolean(result&&result.sourceFile===file&&result.renderName===name&&result.renderColor===color&&result.renderRatio===ratio&&result.renderGap===gap&&result.renderOffset===offset&&result.renderShowName===showName&&result.renderLabelKey===labelKey);
+ useEffect(()=>{
+  onHdReady?.(stagingMode&&current&&approved&&!busy&&result.hdBytes<=200000?{sourceFile:rawSourceFile,blob:result.hdBlob}:null);
+  return()=>onHdReady?.(null);
+ },[onHdReady,stagingMode,current,approved,busy,result,rawSourceFile]);
+ const canPublish=Boolean(!stagingMode&&current&&approved&&result&&!publishing&&!busy&&!publication&&result.hdBytes<=200000);
  async function publish(){
   if(!canPublish)return;
   setPublishing(true);setPublishError("");
@@ -37,19 +44,19 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template}
  }
  return <details className="signature-studio"><summary>Signature HD · comparison / controlled upload</summary>
  <small>Choose a high-resolution transparent original, not an existing Signature image. Preview is local until you explicitly create an HD-only Draft PR. Standard images stay unchanged.</small>
- <label>HD source<input type="file" disabled={publishing} accept="image/png,image/webp,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+ {stagingMode?<small>HD source: original Shop upload (before optimization). Optional: approve to include in Product media staging.</small>:<label>HD source<input type="file" disabled={publishing} accept="image/png,image/webp,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>}
  {busy&&<p>Rendering standard and HD…</p>}{error&&<p role="alert">{error}</p>}
- {result&&<>
+ {current&&result&&<>
  <small>Source: {result.width} × {result.height} px · {Math.max(result.width,result.height)<1200?"Limited source resolution: bottle detail cannot be recovered by upscale.":"Compare actual sharpness; pixel count does not guarantee detail."}</small>
  <label>Comparison zoom: {zoom}% <input type="range" min="100" max="400" step="25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
  <div className="signature-studio-previews">{[["600 × 600",result.sd,result.sdBytes],["1200 × 1200",result.hd,result.hdBytes]].map(([label,url,bytes])=><div key={label} style={{overflow:"auto",aspectRatio:"1",display:"block"}}><img src={url} alt={label} style={{width:zoom+"%",height:"auto",maxWidth:"none",maxHeight:"none",position:"static"}}/><span>{label} · {(bytes/1000).toFixed(1)} kB</span></div>)}</div>
  <small>Standard: {(result.sdBytes/1000).toFixed(1)} kB · HD: {(result.hdBytes/1000).toFixed(1)} kB / 200 kB · {result.hdBytes<=200000?"Within HD budget":"Over HD budget"}</small>
  <small style={{display:"block"}}>Output: /products/signature/hd/{slug}.webp · Existing images are not replaced.</small>
  <label><input type="checkbox" checked={approved} disabled={publishing||!!publication} onChange={e=>setApproved(e.target.checked)}/> I reviewed this HD composition and approve it for preview.</label>
- <button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>
+ {stagingMode?<small style={{display:"block"}}>{approved?"HD included when you click Stage product media.":"HD optional — standard staging remains available."}</small>:<button type="button" className="signature-hd-publish" disabled={!canPublish} onClick={publish}>{publishing?"Creating HD preview…":"Create HD preview PR"}</button>}
  {publishError&&<p role="alert">{publishError}</p>}
  {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
- {!approved&&<small style={{display:"block"}}>Approve the composition above to unlock the HD preview upload.</small>}
+ {!stagingMode&&!approved&&<small style={{display:"block"}}>Approve the composition above to unlock the HD preview upload.</small>}
  <a href={result.hd} download={slug+"-signature-hd.webp"}>Export HD WebP</a>
  </>}
  </details>;
