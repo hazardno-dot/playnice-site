@@ -10,7 +10,7 @@ const q=new URL("https://fixture.invalid"+journalRevisionDeleteQuery(d)).searchP
 for(const k of JOURNAL_FIELDS)assert.ok(q.has(k),k);
 assert.equal(q.get("id"),'eq.'+d.id);assert.equal(q.get("updated_at"),'eq.'+d.updated_at);
 assert.equal(q.get("reviewed_by"),"is.null");
-assert.deepEqual(JSON.parse(q.get("payload").slice(3)/g,"$1")),p);
+assert.deepEqual(JSON.parse(q.get("payload").slice(3)),p);
 assert.equal(journalMediaPath(d),null);
 const stage={assetPath:p.image,file:"playnice-site/public"+p.image,branch:"cc-journal-media-stage-12-202612031200"};
 const staged={...p,mediaStage:stage};
