@@ -68,8 +68,9 @@ async function createJournalSocialShadowEvent({ articleId, payload, token, userI
     const existing = await existingRes.json();
     if (existing.length) return { status: "deduped", id: existing[0].id };
 
-    const createRes = await supabaseFetch("/rest/v1/social_events", token, {
+    const createRes = await supabaseFetch("/rest/v1/social_events?on_conflict=event_type,source_type,source_id", token, {
       method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
       body: JSON.stringify({
         ...event,
         created_by: userId,
@@ -83,7 +84,11 @@ async function createJournalSocialShadowEvent({ articleId, payload, token, userI
       }),
     });
     if (!createRes.ok) return { status: "create_failed" };
-    const [created] = await createRes.json();
+    const createdRows = await createRes.json();
+    if (!Array.isArray(createdRows)) return { status: "create_failed" };
+    if (!createdRows.length) return { status: "deduped" };
+    const [created] = createdRows;
+    if (!created?.id) return { status: "create_failed" };
 
     await supabaseFetch("/rest/v1/social_audit_log", token, {
       method: "POST",
@@ -153,14 +158,15 @@ export default async function handler(req, res) {
       const liveAsset = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${mediaPath}?ref=${ref}`);
       if (!journalMediaMatches(prAsset,liveAsset)) return json(res,409,{error:"Published Journal image does not match merged PR; draft preserved."});
     }
+    // Preserve the established producer-before-delete contract. The existing
+    // unique event identity also protects concurrent producer calls.
+    const social = await createJournalSocialShadowEvent({ articleId, payload: approved, token, userId: user.id, pr });
     const latest = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
     if (latest?.object?.sha !== ref) return json(res,409,{error:"Main revision changed; draft preserved."});
     const deleteRes = await supabaseFetch(journalRevisionDeleteQuery(draft), token, { method: "DELETE", headers: { Prefer: "return=representation" } });
     if (!deleteRes.ok) throw new Error("Published Journal article was verified, but active draft could not be cleared.");
     const deleted = await deleteRes.json();
     if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.id !== draft.id || deleted[0]?.article_id !== articleId) return json(res,409,{error:"Journal draft revision changed or was already closed; no deletion confirmed."});
-    // Only the request that actually closed the verified revision creates a shadow event.
-    const social = await createJournalSocialShadowEvent({ articleId, payload: approved, token, userId: user.id, pr });
 
     return json(res, 200, {
       ok: true,
