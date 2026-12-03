@@ -68,7 +68,12 @@ console.log("PASS  customer traffic analytics remain explicitly separate from op
 console.log("Production untouched: yes (static Analytics contract only)");
 
 if (!app.includes('modules: ["Commerce", "Inventory", "Conversion"]')) throw new Error("Intelligence must be split into Commerce and Inventory.");
-if (!app.includes('modules: ["Site Health", "Workflow"]')) throw new Error("System must include Workflow.");
+const systemNav = app.match(/\{\s*name:\s*"System",\s*modules:\s*(\[[^\]]*\])\s*\}/);
+if (!systemNav) throw new Error("System navigation must exist.");
+const systemModules = JSON.parse(systemNav[1]);
+for (const module of ["Site Health", "Workflow"]) {
+  if (!systemModules.includes(module)) throw new Error("System must include " + module + ".");
+}
 if (!workflow.includes("Latest workflow events")) throw new Error("Workflow activity must live under System / Workflow.");
 if (manager.includes("CONTROL CENTER WORKFLOW")) throw new Error("Commerce/Inventory must not contain workflow telemetry.");
 if (!manager.includes('row.stock_status === "OK" ? null')) throw new Error("Normal inventory stock must not render an OK action-like badge.");
