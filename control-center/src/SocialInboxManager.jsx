@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
 import "./social-inbox.css";
+import { createRequestGate, scopedRows } from "./editorRaceGuard.mjs";
 
 const fmt = (value) => value ? new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -33,7 +34,19 @@ function initialInboxThread() {
 
 function InboxWorkspace() {
   const [threads, setThreads] = useState([]);
-  const [messages, setMessages] = useState([]);
+  const [messageRows, setMessages] = useState([]);
+  const [messageOwner, setMessageOwner] = useState("");
+  const [messageLoading, setMessageLoading] = useState(false);
+  const [messageError, setMessageError] = useState("");
+  const threadGate = useRef(createRequestGate());
+  const draftGate = useRef(createRequestGate());
+  const messageGate = useRef(createRequestGate());
+  const assistantGate = useRef(createRequestGate());
+  const selectedRef = useRef("");
+  const sendLock = useRef(false);
+  const syncLock = useRef(false);
+  const [replyOwner, setReplyOwner] = useState("");
+  const [replyDirty, setReplyDirty] = useState(false);
   const [drafts, setDrafts] = useState([]);
   const [selectedId, setSelectedId] = useState(() => initialInboxThread());
   const [filter, setFilter] = useState("all");
@@ -55,15 +68,16 @@ function InboxWorkspace() {
   const [telegramChats, setTelegramChats] = useState([]);
 
   const loadThreads = async () => {
+    const current = threadGate.current.begin();
     const { data, error: loadError } = await supabase
       .from("social_inbox_threads")
       .select("*")
       .order("last_message_at", { ascending: false, nullsFirst: false })
       .order("meta_updated_at", { ascending: false, nullsFirst: false })
       .limit(100);
+    if (!current()) return [];
     if (loadError) {
       setError(loadError.message);
-      setThreads([]);
       return [];
     }
     setError("");
@@ -72,15 +86,16 @@ function InboxWorkspace() {
   };
 
   const loadDrafts = async () => {
+    const current = draftGate.current.begin();
     const { data, error: loadError } = await supabase
       .from("social_inbox_drafts")
       .select("*")
       .in("status", ["ready", "needs_review"])
       .order("created_at", { ascending: false })
       .limit(200);
+    if (!current()) return [];
     if (loadError) {
       setError(loadError.message);
-      setDrafts([]);
       return [];
     }
     setDrafts(data || []);
@@ -88,6 +103,7 @@ function InboxWorkspace() {
   };
 
   const loadAssistantState = async () => {
+    const current = assistantGate.current.begin();
     try {
       const token = await getAdminToken();
       const response = await fetch("/api/social-inbox-webhook-manage", {
@@ -95,34 +111,35 @@ function InboxWorkspace() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `Assistant status failed (${response.status}).`);
-      setAssistantState(payload);
+      if (current()) setAssistantState(payload);
       return payload;
     } catch (stateError) {
-      setAssistantState({ ok: false, error: stateError?.message || String(stateError) });
+      if (current()) setAssistantState({ ok: false, error: stateError?.message || String(stateError) });
       return null;
     }
   };
 
   const loadMessages = async (threadId) => {
-    if (!threadId) {
-      setMessages([]);
-      return;
-    }
+    if (!threadId || selectedRef.current !== threadId) return;
+    const current = messageGate.current.begin();
+    setMessageLoading(true);
+    setMessageError("");
     const { data, error: loadError } = await supabase
       .from("social_inbox_messages")
       .select("*")
       .eq("thread_id", threadId)
       .order("sent_at", { ascending: true })
       .limit(100);
-    if (loadError) {
-      setError(loadError.message);
-      setMessages([]);
-      return;
-    }
-    setMessages(data || []);
+    if (!current() || selectedRef.current !== threadId) return;
+    setMessageLoading(false);
+    if (loadError) { setMessageError(loadError.message); return; }
+    setMessageOwner(threadId);
+    setMessages(scopedRows(data || [], threadId));
   };
 
   const syncInbox = async (silent = false) => {
+    if (syncLock.current) return;
+    syncLock.current = true;
     setSyncing(true);
     if (!silent) setError("");
     try {
@@ -142,11 +159,12 @@ function InboxWorkspace() {
       }
       setSyncState(payload);
       const [rows] = await Promise.all([loadThreads(), loadDrafts(), loadAssistantState()]);
-      if (!selectedId && rows[0]?.id) setSelectedId(rows[0].id);
+      if (rows[0]?.id) setSelectedId(current => current || rows[0].id);
     } catch (syncError) {
       setSyncState(null);
       setError(syncError?.message || String(syncError));
     } finally {
+      syncLock.current = false;
       setSyncing(false);
       setLoading(false);
     }
@@ -173,14 +191,16 @@ function InboxWorkspace() {
 
     return () => {
       cancelled = true;
+      threadGate.current.invalidate(); draftGate.current.invalidate(); assistantGate.current.invalidate(); messageGate.current.invalidate();
       supabase.removeChannel(threadChannel);
       supabase.removeChannel(draftChannel);
     };
   }, []);
 
   useEffect(() => {
+    messageGate.current.invalidate();
+    setMessageOwner(""); setMessages([]); setMessageError(""); setMessageLoading(false);
     if (!selectedId) {
-      setMessages([]);
       return undefined;
     }
     loadMessages(selectedId);
@@ -194,7 +214,7 @@ function InboxWorkspace() {
       }, () => loadMessages(selectedId))
       .subscribe();
 
-    return () => supabase.removeChannel(channel);
+    return () => { messageGate.current.invalidate(); supabase.removeChannel(channel); };
   }, [selectedId]);
 
   const visible = useMemo(
@@ -202,6 +222,8 @@ function InboxWorkspace() {
     [threads, filter]
   );
   const selected = visible.find((thread) => thread.id === selectedId) || visible[0] || null;
+  selectedRef.current = selected?.id || "";
+  const messages = messageOwner === selected?.id ? scopedRows(messageRows, selected.id) : [];
   const draftByThread = useMemo(() => {
     const map = new Map();
     for (const draft of drafts) {
@@ -221,10 +243,16 @@ function InboxWorkspace() {
     setReplyError("");
     setReplyStatus("");
     setLoadedDraftId("");
-  }, [selectedId]);
+    setReplyDirty(false);
+    setReplyOwner(selected?.id || "");
+  }, [selected?.id]);
 
   useEffect(() => {
-    if (!selectedDraft || selectedDraft.id === loadedDraftId) return;
+    if (!selectedDraft || replyOwner !== selected?.id || selectedDraft.id === loadedDraftId) return;
+    if (replyDirty) {
+      setReplyStatus("A new Assistant draft is available. Your edited reply is preserved; review the latest message before sending.");
+      return;
+    }
 
     if (loadedDraftId && selectedDraft.id !== loadedDraftId) {
       setReplyText(selectedDraft.status === "ready" ? String(selectedDraft.body || "") : "");
@@ -242,17 +270,19 @@ function InboxWorkspace() {
       setReplyText(selectedDraft.body);
       setReplyStatus("Assistant v2 prepared this draft automatically. Review or edit it before sending.");
     }
-  }, [selectedDraft?.id, selectedDraft?.status, selectedDraft?.body, loadedDraftId, replyText]);
+  }, [selectedDraft?.id, selectedDraft?.status, selectedDraft?.body, loadedDraftId, replyText, replyDirty, replyOwner, selected?.id]);
 
   const sendFacebookReply = async () => {
     const text = replyText.trim();
-    if (!selected || selected.platform !== "facebook" || !text || sendingReply) return;
+    if (!selected || selected.platform !== "facebook" || !text || sendLock.current || replyOwner !== selected.id || messageOwner !== selected.id || messageLoading || messageError || (loadedDraftId && loadedDraftId !== (selectedDraft?.id || ""))) return;
 
     const confirmed = window.confirm(
       `Approve and send this Facebook reply to ${contactLabel(selected)}?\n\n${text}`
     );
     if (!confirmed) return;
 
+    sendLock.current = true;
+    const threadId = selected.id;
     setSendingReply(true);
     setReplyError("");
     setReplyStatus("");
@@ -266,7 +296,7 @@ function InboxWorkspace() {
         },
         body: JSON.stringify({
           thread_id: selected.id,
-          assistant_draft_id: selectedDraft?.id || null,
+          assistant_draft_id: loadedDraftId || null,
           text,
           approved: true,
         }),
@@ -278,15 +308,18 @@ function InboxWorkspace() {
       if (sentDraftId) {
         setDrafts((current) => current.filter((draft) => draft.id !== sentDraftId));
       }
+      if (selectedRef.current !== threadId) { await Promise.all([loadThreads(), loadDrafts()]); return; }
       setReplyText("");
+      setReplyDirty(false);
       setLoadedDraftId(sentDraftId);
       setReplyStatus(payload.storage_warnings?.length
         ? "Sent to Facebook. Local sync reported a storage warning; use Sync now before sending again."
         : "Sent to Facebook.");
       await Promise.all([loadMessages(selected.id), loadThreads(), loadDrafts()]);
     } catch (sendError) {
-      setReplyError(sendError?.message || String(sendError));
+      if (selectedRef.current === threadId) setReplyError(sendError?.message || String(sendError));
     } finally {
+      sendLock.current = false;
       setSendingReply(false);
     }
   };
@@ -518,7 +551,7 @@ function InboxWorkspace() {
           </div>
 
           <div className="social-inbox-messages">
-            {messages.length ? messages.map((message) => <div
+            {messageError ? <div className="social-inbox-error">{messageError}</div> : messageLoading || messageOwner !== selected.id ? <div className="social-inbox-empty">Loading conversation…</div> : messages.length ? messages.map((message) => <div
               key={message.id}
               className={`social-inbox-message ${message.direction}`}
             >
@@ -545,18 +578,20 @@ function InboxWorkspace() {
               <span>{selectedDraft.reason || "This message does not match a safe deterministic rule."}</span>
             </div> : null}
             <textarea
-              value={replyText}
+              value={replyOwner === selected.id ? replyText : ""}
               maxLength={2000}
               rows={3}
               disabled={sendingReply}
               placeholder={selectedDraft?.status === "needs_review" ? "Write the reply manually…" : "Write a Facebook reply…"}
               onChange={(event) => {
+                setReplyDirty(true);
                 setReplyText(event.target.value);
                 setReplyError("");
                 setReplyStatus("");
               }}
             />
             {replyError ? <div className="social-inbox-reply-error">{replyError}</div> : null}
+            {loadedDraftId && loadedDraftId !== (selectedDraft?.id || "") ? <button type="button" disabled={sendingReply} onClick={() => { setLoadedDraftId(selectedDraft?.id || ""); setReplyStatus("Latest draft acknowledged. Review your preserved text before sending."); }}>Review latest draft and keep my text</button> : null}
             {replyStatus ? <div className="social-inbox-reply-success">{replyStatus}</div> : null}
             <div className="social-inbox-reply-actions">
               <small>
@@ -566,7 +601,7 @@ function InboxWorkspace() {
               </small>
               <button
                 type="button"
-                disabled={sendingReply || !replyText.trim()}
+                disabled={sendingReply || !replyText.trim() || replyOwner !== selected.id || messageOwner !== selected.id || messageLoading || Boolean(messageError) || Boolean(loadedDraftId && loadedDraftId !== (selectedDraft?.id || ""))}
                 onClick={sendFacebookReply}
               >
                 {sendingReply ? "Sending…" : "Approve & Send"}
