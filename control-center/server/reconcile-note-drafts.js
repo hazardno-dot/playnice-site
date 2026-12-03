@@ -1,4 +1,4 @@
-import { NOTE_SOURCE_PATH, NOTE_ASSET_ROOT, SNAPSHOT_FIELDS, validateReconciliationDraft, verifyTrackedNotePr, verifyPublishedNote, revisionDeleteQuery } from "./note-reconciliation-guard.mjs";
+import { NOTE_SOURCE_PATH, NOTE_ASSET_ROOT, SNAPSHOT_FIELDS, validateReconciliationDraft, verifyTrackedNotePr, verifyPublishedNote } from "./note-reconciliation-guard.mjs";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
         // Guard against main changing during verification; the DB delete itself is conditional.
         const latest = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
         if (latest?.object?.sha !== ref) { defer("main_revision_changed"); continue; }
-        const deleteRes = await supabaseFetch(revisionDeleteQuery(draft), auth.token, { method: "DELETE", headers: { Prefer: "return=representation" } });
+        const deleteRes = await supabaseFetch("/rest/v1/rpc/cc_close_note_revision", auth.token, { method: "POST", body: JSON.stringify({ expected: draft }) });
         const deleted = await safeJson(deleteRes);
         if (!deleteRes.ok || !Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.note_key !== draft.note_key) { defer("revision_not_confirmed"); continue; }
         reconciled.push({ note_key: draft.note_key, pr_number: draft.apply_pr_number, merged_at: pr.merged_at, merge_commit_sha: pr.merge_commit_sha, verified_main_sha: ref });

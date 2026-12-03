@@ -1,4 +1,4 @@
-import { RECONCILE_FIELDS, publicationEvidence, reconcilePatchQuery } from "./social-reconciliation-guard.mjs";
+import { RECONCILE_FIELDS, publicationEvidence } from "./social-reconciliation-guard.mjs";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const json = (res, status, body) => res.status(status).json(body);
@@ -72,9 +72,9 @@ export default async function handler(req, res) {
         const proof=publicationEvidence(event,byId.get(event.id)||[]);
         if(!proof)continue;
         const publishedAt=proof.publishedAt;
-        const patchRes=await supabaseFetch(reconcilePatchQuery(event),auth.token,{
-          method:"PATCH",headers:{Prefer:"return=representation"},
-          body:JSON.stringify({ status: "published", published_at:publishedAt, scheduled_for:null })
+        const patchRes=await supabaseFetch("/rest/v1/rpc/cc_publish_social_revision",auth.token,{
+          method:"POST",headers:{Prefer:"return=representation"},
+          body:JSON.stringify({ expected:event, verified_published_at:publishedAt })
         });
         const changed=await safeJson(patchRes);
         if(!patchRes.ok||!Array.isArray(changed)||changed.length!==1||changed[0]?.id!==event.id||changed[0]?.status!=="published"){deferred++;continue;}

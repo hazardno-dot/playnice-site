@@ -1,4 +1,4 @@
-import { PRODUCT_FIELDS, ARCHIVE_FIELDS, validateProductRevision, productRevisionDeleteQuery, archiveId, archiveMatches } from "./product-reconciliation-guard.mjs";
+import { PRODUCT_FIELDS, ARCHIVE_FIELDS, validateProductRevision, archiveId, archiveMatches } from "./product-reconciliation-guard.mjs";
 import { productPublishedEvent } from "../src/socialEventProducer.mjs";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
@@ -188,7 +188,7 @@ export default async function handler(req, res) {
       social = await createProductSocialShadowEvent({ draft, token, userId: user.id, pr });
     }
 
-    const deleteRes = await supabaseFetch(productRevisionDeleteQuery(draft), token, { method: "DELETE", headers: { Prefer: "return=representation" } });
+    const deleteRes = await supabaseFetch("/rest/v1/rpc/cc_close_product_revision", token, { method: "POST", body: JSON.stringify({ expected: draft }) });
     if (!deleteRes.ok) throw new Error("Published change was archived but active draft could not be cleared.");
     const deleted = await deleteRes.json();
     if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.id !== draft.id) return json(res,409,{error:"Draft revision changed or was already closed; no deletion confirmed."});

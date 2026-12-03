@@ -1,4 +1,4 @@
-import { JOURNAL_FIELDS, validateJournalRevision, journalRevisionDeleteQuery, journalMediaPath, journalMediaMatches } from "./journal-reconciliation-guard.mjs";
+import { JOURNAL_FIELDS, validateJournalRevision, journalMediaPath, journalMediaMatches } from "./journal-reconciliation-guard.mjs";
 import { findJournalArticleBlock, normalizeJournalArticle, renderJournalArticle } from "./journal-apply-engine.mjs";
 import { journalPublishedEvent } from "../src/socialEventProducer.mjs";
 
@@ -163,7 +163,7 @@ export default async function handler(req, res) {
     const social = await createJournalSocialShadowEvent({ articleId, payload: approved, token, userId: user.id, pr });
     const latest = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
     if (latest?.object?.sha !== ref) return json(res,409,{error:"Main revision changed; draft preserved."});
-    const deleteRes = await supabaseFetch(journalRevisionDeleteQuery(draft), token, { method: "DELETE", headers: { Prefer: "return=representation" } });
+    const deleteRes = await supabaseFetch("/rest/v1/rpc/cc_close_journal_revision", token, { method: "POST", body: JSON.stringify({ expected: draft }) });
     if (!deleteRes.ok) throw new Error("Published Journal article was verified, but active draft could not be cleared.");
     const deleted = await deleteRes.json();
     if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.id !== draft.id || deleted[0]?.article_id !== articleId) return json(res,409,{error:"Journal draft revision changed or was already closed; no deletion confirmed."});

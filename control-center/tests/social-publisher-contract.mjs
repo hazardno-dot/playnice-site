@@ -112,7 +112,7 @@ for (const token of [
 assert.ok(journalPublishSync.includes("console.warn(\"Journal Social shadow event creation skipped\""), "Journal Social producer must fail open and never block Journal reconciliation.");
 const journalSafetyIndex = journalPublishSync.indexOf("const expectedBlock = renderJournalArticle(approved)");
 const journalSocialInvocationIndex = journalPublishSync.lastIndexOf("await createJournalSocialShadowEvent({");
-const journalDeleteIndex = journalPublishSync.indexOf("supabaseFetch(journalRevisionDeleteQuery(draft)");
+const journalDeleteIndex = journalPublishSync.indexOf("/rest/v1/rpc/cc_close_journal_revision");
 assert.ok(journalSafetyIndex > -1, "Journal post-merge live-source safety check is missing.");
 assert.ok(journalSocialInvocationIndex > journalSafetyIndex, "Journal Social event must be downstream of post-merge live-source verification.");
 assert.ok(journalDeleteIndex > journalSocialInvocationIndex, "Journal draft must only be cleared after the Social shadow producer has run.");
@@ -235,7 +235,7 @@ const reconcilePublishApi = fs.readFileSync(path.join(root, "control-center/serv
 assert.ok(reconcilePublishApi.includes("test_instagram_feed_published"), "Reconciliation must recognize Instagram Feed publication audit.");
 assert.ok(reconcilePublishApi.includes("test_instagram_story_published"), "Reconciliation must recognize Instagram Story publication audit.");
 assert.ok(reconcilePublishApi.includes("test_facebook_published"), "Reconciliation must recognize Facebook publication audit.");
-assert.ok(reconcilePublishApi.includes('status: "published"'), "Reconciliation must restore already-published events to PUBLISHED history.");
+assert.ok(reconcilePublishApi.includes("cc_publish_social_revision"), "Reconciliation must restore already-published events to PUBLISHED history.");
 assert.ok(reconcilePublishApi.includes("status=in.(draft,ready,scheduled,cancelled)"), "Reconciliation may still recognize legacy scheduled rows while recovering publication audit evidence.");
 assert.ok(socialManager.includes("/api/social-reconcile-published"), "Social Manager must reconcile existing publication history on open.");
 assert.ok(instagramPublishBridge.includes("Publish Instagram Feed"), "Instagram Feed bridge must expose controlled manual publishing for READY Product posts.");
