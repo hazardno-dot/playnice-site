@@ -1,0 +1,47 @@
+name: CC Publish History Deduplication Integration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'control-center/tests/fixtures/publish-history-deduplication.sql'
+      - '.github/workflows/cc-publish-history-deduplication.yml'
+      - 'control-center/supabase/publish_history_deduplication_v1_DRAFT.sql'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Isolated PostgreSQL
+        run: |
+          docker run -d --name cc-history-db -e POSTGRES_PASSWORD=fixture_only postgres:16.6
+          for i in {1..30}; do docker exec cc-history-db pg_isready -U postgres && break; sleep 1; done
+          docker exec -i cc-history-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/tests/fixtures/publish-history-deduplication.sql
+          docker exec cc-history-db psql -U postgres -v ON_ERROR_STOP=1 -c "UPDATE public.publish_history SET payload = '{\"conflict\":true}' WHERE id = '00000000-0000-4000-8000-000000000080';"
+          if docker exec -i cc-history-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/supabase/publish_history_deduplication_v1_DRAFT.sql; then echo "FAIL conflicting content accepted"; exit 1; fi
+          docker exec cc-history-db psql -U postgres -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM public.publish_history) <> 135 OR to_regnamespace('cc_publish_history_backup_v1') IS NOT NULL THEN RAISE EXCEPTION 'rollback failed'; END IF; END \$\$;"
+          docker exec cc-history-db psql -U postgres -v ON_ERROR_STOP=1 -c "UPDATE public.publish_history h SET payload = b.payload FROM public.publish_history b WHERE h.id = '00000000-0000-4000-8000-000000000080' AND b.apply_pr_number=h.apply_pr_number AND b.id<>h.id;"
+          docker exec -i cc-history-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/supabase/publish_history_deduplication_v1_DRAFT.sql
+          docker exec -i cc-history-db psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM public.publish_history) <> 79 OR (SELECT count(*) FROM cc_publish_history_backup_v1.original_rows) <> 135 THEN RAISE EXCEPTION 'count mismatch'; END IF;
+            IF EXISTS(SELECT 1 FROM public.publish_history h WHERE NOT EXISTS(SELECT 1 FROM cc_publish_history_backup_v1.original_rows b WHERE to_jsonb(b)=to_jsonb(h))) THEN RAISE EXCEPTION 'survivor mismatch'; END IF;
+            IF EXISTS(SELECT 1 FROM public.publish_history h JOIN cc_publish_history_backup_v1.original_rows b USING(apply_pr_number) WHERE b.created_at < h.created_at) THEN RAISE EXCEPTION 'wrong survivor'; END IF;
+            IF has_schema_privilege('anon','cc_publish_history_backup_v1','USAGE') OR has_schema_privilege('authenticated','cc_publish_history_backup_v1','USAGE') OR has_schema_privilege('service_role','cc_publish_history_backup_v1','USAGE') THEN RAISE EXCEPTION 'backup schema exposed'; END IF;
+            IF has_table_privilege('anon','cc_publish_history_backup_v1.original_rows','SELECT') OR has_table_privilege('authenticated','cc_publish_history_backup_v1.original_rows','SELECT') OR has_table_privilege('service_role','cc_publish_history_backup_v1.original_rows','SELECT') THEN RAISE EXCEPTION 'backup table exposed'; END IF;
+            BEGIN
+              INSERT INTO public.publish_history SELECT 'ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid,product_slug,payload,approved_payload,baseline_snapshot,apply_branch,apply_pr_number,preview_verified_at,published_at,published_commit_sha,published_by,created_at FROM public.publish_history LIMIT 1;
+              RAISE EXCEPTION 'duplicate accepted';
+            EXCEPTION WHEN unique_violation THEN NULL;
+            END;
+            RAISE NOTICE 'PASS 79 survivors, 135 backup rows, preserved content, backup permissions, unique index';
+          END $$;
+          SQL
+      - name: Database diagnostics
+        if: failure()
+        run: docker logs cc-history-db
