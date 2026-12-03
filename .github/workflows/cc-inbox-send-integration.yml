@@ -1,0 +1,38 @@
+name: CC Inbox Send Protection Integration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'control-center/lib/social-inbox-send-guard.mjs'
+      - 'control-center/server/social-inbox-reply.js'
+      - 'control-center/supabase/social_inbox_send_protection_v1_DRAFT.sql'
+      - 'control-center/tests/**'
+      - '.github/workflows/cc-inbox-send-integration.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Start isolated database and REST API
+        run: |
+          docker network create cc-inbox-fixture
+          docker run -d --name cc-inbox-db --network cc-inbox-fixture -e POSTGRES_PASSWORD=fixture_only postgres:16.6
+          for i in {1..30}; do docker exec cc-inbox-db pg_isready -U postgres && break; sleep 1; done
+          docker exec -i cc-inbox-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/tests/fixtures/inbox-send-protection.sql
+          docker exec -i cc-inbox-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/supabase/social_inbox_send_protection_v1_DRAFT.sql
+          docker run -d --name cc-inbox-rest --network cc-inbox-fixture -p 127.0.0.1:3000:3000 -e PGRST_DB_URI=postgres://postgres:fixture_only@cc-inbox-db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=fixture-only-secret-at-least-32-characters postgrest/postgrest:v12.2.3
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3000/ >/dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Run real REST claims
+        run: node control-center/tests/integration/inbox-send-protection.mjs
+      - name: Diagnostics
+        if: failure()
+        run: docker logs cc-inbox-rest; docker logs cc-inbox-db
