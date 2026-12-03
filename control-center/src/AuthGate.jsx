@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { createAdminSessionController } from "./adminSessionController.mjs";
 import "./auth.css";
 
 export default function AuthGate({ children }) {
@@ -10,79 +11,63 @@ export default function AuthGate({ children }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const activeUserIdRef = useRef(null);
-  const authorizedRef = useRef(false);
+  const controllerRef = useRef(null);
+  const [verificationError, setVerificationError] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-
-    const resolveSession = async (nextSession, { forceCheck = false } = {}) => {
-      if (!mounted) return;
-
-      const nextUserId = nextSession?.user?.id || null;
-      const sameAuthorizedUser = Boolean(
-        nextUserId &&
-        !forceCheck &&
-        activeUserIdRef.current === nextUserId &&
-        authorizedRef.current
-      );
-
-      setSession(nextSession || null);
-
-      // Supabase may emit SIGNED_IN / TOKEN_REFRESHED again when the browser or
-      // installed app regains focus. For the same already-authorized user, keep
-      // the Control Center mounted so unsaved editor state is preserved.
-      if (sameAuthorizedUser) {
-        setLoading(false);
-        return;
+    let authEvents = 0;
+    const timers = new Set();
+    const controller = createAdminSessionController({
+      verify: async (userId) => {
+        const { data, error } = await supabase.from("admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+        if (error) throw new Error("Admin verification unavailable");
+        return data?.user_id === userId;
+      },
+      publish: ({ session, status }) => {
+        if (!mounted) return;
+        setSession(session);
+        setLoading(status === "checking");
+        setAuthorized(status === "authorized" ? true : status === "checking" ? null : false);
+        setVerificationError(status === "unavailable");
       }
-
-      if (!nextUserId) {
-        activeUserIdRef.current = null;
-        authorizedRef.current = false;
-        setAuthorized(false);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setAuthorized(null);
-
-      const { data, error: adminError } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", nextUserId)
-        .maybeSingle();
-
-      if (!mounted) return;
-
-      let isAuthorized;
-      if (adminError) {
-        console.warn("Control Center admin verification failed; server-side write guards remain authoritative.", adminError);
-        isAuthorized = true;
-      } else {
-        isAuthorized = Boolean(data?.user_id);
-      }
-
-      activeUserIdRef.current = nextUserId;
-      authorizedRef.current = isAuthorized;
-      setAuthorized(isAuthorized);
-      setLoading(false);
-    };
-
-    supabase.auth.getSession().then(({ data }) => resolveSession(data.session || null, { forceCheck: true }));
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      // Defer any Supabase query out of the auth callback. resolveSession itself
-      // decides whether this is a silent same-user refresh or a real auth change.
-      window.setTimeout(() => resolveSession(nextSession || null), 0);
     });
-
+    controllerRef.current = controller;
+    // Subscribe first. Invalidate pending verification immediately on identity changes;
+    // defer database work until the Supabase auth callback has returned.
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      authEvents += 1;
+      const task = controller.accept(nextSession || null);
+      if (!task) return;
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        void task();
+      }, 0);
+      timers.add(timer);
+    });
+    const bootEvents = authEvents;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted || authEvents !== bootEvents) return;
+      if (error) { controller.unavailable(); return; }
+      const task = controller.accept(data?.session || null);
+      if (task) void task();
+    }).catch(() => {
+      if (mounted && authEvents === bootEvents) controller.unavailable();
+    });
     return () => {
       mounted = false;
+      controller.dispose();
+      controllerRef.current = null;
+      for (const timer of timers) window.clearTimeout(timer);
       subscription.subscription.unsubscribe();
     };
   }, []);
+
+  const retryVerification = () => {
+    const task = controllerRef.current?.retry();
+    if (task) void task();
+  };
 
   const signIn = async (event) => {
     event.preventDefault();
@@ -101,6 +86,10 @@ export default function AuthGate({ children }) {
 
   if (loading || (session && authorized == null)) {
     return <div className="auth-boot" aria-label="Checking secure admin session"><span className="auth-boot-dot" /></div>;
+  }
+
+  if (verificationError) {
+    return <div className="auth-shell"><div className="auth-card"><span>PLAYNICE / INTERNAL</span><h1>Verification unavailable</h1><p role="alert">Administrator access could not be verified. Access remains locked. Retry the verification or sign out.</p><button type="button" onClick={session ? retryVerification : () => window.location.reload()} disabled={busy}>Retry verification</button>{session && <button type="button" onClick={signOut} disabled={busy}>Sign out</button>}</div></div>;
   }
 
   if (!session) {
