@@ -32,19 +32,18 @@ export function verifyPublishedNote(draft, source, asset) {
   return null;
 }
 
-// PostgREST filters are ANDed on the DELETE itself. Quote JSON/scalar values
-// with PostgREST grammar escaping, then URL-encode via URLSearchParams.
+// Top-level PostgREST eq filters consume the raw value, not quoted logic grammar.
+// URLSearchParams escapes the transport exactly once.
 // Include every snapshot field, including nulls and JSONB equality, to guard
 // against changes that do not advance updated_at.
 export function revisionDeleteQuery(draft) {
   if (validateReconciliationDraft(draft)) throw new Error("Invalid Notes revision for deletion");
   const filters = new URLSearchParams();
-  const quote = v => '"' + String(v).replaceAll("\\","\\\\").replaceAll('"','\\"') + '"';
   for (const key of SNAPSHOT_FIELDS) {
     const v = draft[key];
     if (v === null) filters.set(key,"is.null");
-    else if (["payload","approved_payload","baseline_snapshot"].includes(key)) filters.set(key,"eq."+quote(JSON.stringify(v)));
-    else filters.set(key,"eq."+quote(v));
+    else if (["payload","approved_payload","baseline_snapshot"].includes(key)) filters.set(key,"eq."+JSON.stringify(v));
+    else filters.set(key,"eq."+String(v));
   }
   filters.set("select","note_key");
   return "/rest/v1/note_drafts?"+filters.toString();

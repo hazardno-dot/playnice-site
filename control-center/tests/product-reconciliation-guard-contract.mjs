@@ -8,10 +8,10 @@ assert.equal(validateProductRevision({...d,payload:{core:{name:"changed"}}}),fal
 assert.equal(validateProductRevision({...d,review_status:"draft"}),false);
 const q=new URL("https://fixture.invalid"+productRevisionDeleteQuery(d)).searchParams;
 for(const k of PRODUCT_FIELDS)assert.ok(q.has(k),k);
-assert.equal(q.get("id"),'eq."'+d.id+'"');
-assert.equal(q.get("updated_at"),'eq."'+d.updated_at+'"');
+assert.equal(q.get("id"),'eq.'+d.id);
+assert.equal(q.get("updated_at"),'eq.'+d.updated_at);
 assert.equal(q.get("published_at"),"is.null");
-assert.deepEqual(JSON.parse(q.get("payload").slice(4,-1).replace(/\\(.)/g,"$1")),payload);
+assert.deepEqual(JSON.parse(q.get("payload").slice(3)/g,"$1")),payload);
 assert.equal(archiveId(repo,12),archiveId(repo,12));assert.notEqual(archiveId(repo,12),archiveId(repo,13));
 assert.match(archiveId(repo,12),/^[a-f0-9]{8}-[a-f0-9]{4}-8[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
 const expected={...Object.fromEntries(ARCHIVE_FIELDS.map(k=>[k,d[k]])),published_at:"2026-12-03T12:03:00Z",published_commit_sha:"a".repeat(40)};

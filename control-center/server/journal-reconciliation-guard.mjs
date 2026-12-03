@@ -9,8 +9,7 @@ export function validateJournalRevision(d){
 export function journalRevisionDeleteQuery(d){
   if(!validateJournalRevision(d))throw Error("Invalid Journal revision");
   const q=new URLSearchParams();
-  const quote=v=>'"'+String(v).replaceAll("\\","\\\\").replaceAll('"','\\"')+'"';
-  for(const k of JOURNAL_FIELDS){const v=d[k];q.set(k,v===null?"is.null":"eq."+quote(jsonFields.has(k)?JSON.stringify(v):v));}
+  for(const k of JOURNAL_FIELDS){const v=d[k];q.set(k,v===null?"is.null":"eq."+(jsonFields.has(k)?JSON.stringify(v):String(v)));}
   q.set("select","id,article_id");
   return "/rest/v1/journal_drafts?"+q.toString();
 }

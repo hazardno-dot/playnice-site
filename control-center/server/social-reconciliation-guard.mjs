@@ -18,13 +18,12 @@ export function publicationEvidence(event,rows){
 }
 export function reconcilePatchQuery(event){
   if(RECONCILE_FIELDS.some(k=>!Object.hasOwn(event,k)))throw Error("Incomplete Social revision");
-  const quote=v=>'"'+String(v).replaceAll("\\","\\\\").replaceAll('"','\\"')+'"';
   const q=new URLSearchParams();
   for(const k of RECONCILE_FIELDS){
     const v=event[k];
     if(v===null)q.set(k,"is.null");
-    else if(k==="channels")q.set(k,"eq."+quote("{"+v.map(quote).join(",")+"}"));
-    else q.set(k,"eq."+quote(JSON_FIELDS.has(k)?JSON.stringify(v):v));
+    else if(k==="channels")q.set(k,"eq."+"{"+v.join(",")+"}");
+    else q.set(k,"eq."+(JSON_FIELDS.has(k)?JSON.stringify(v):String(v)));
   }
   q.set("select","id,status,published_at");
   return "/rest/v1/social_events?"+q.toString();

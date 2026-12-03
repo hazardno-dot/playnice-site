@@ -10,8 +10,7 @@ export function validateProductRevision(d) {
 export function productRevisionDeleteQuery(d) {
   if (!validateProductRevision(d)) throw Error("Invalid Product revision");
   const q=new URLSearchParams();
-  const quote=v=>'"'+String(v).replaceAll("\\","\\\\").replaceAll('"','\\"')+'"';
-  for(const k of PRODUCT_FIELDS){const v=d[k];q.set(k,v===null?"is.null":"eq."+quote(jsonFields.has(k)?JSON.stringify(v):v));}
+  for(const k of PRODUCT_FIELDS){const v=d[k];q.set(k,v===null?"is.null":"eq."+(jsonFields.has(k)?JSON.stringify(v):String(v)));}
   q.set("select","id,product_slug");
   return "/rest/v1/product_drafts?"+q.toString();
 }

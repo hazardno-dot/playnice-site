@@ -28,8 +28,7 @@ const legacy={...simple,mediaStage:{...stage,blobSha:null,branch:"legacy"}};asse
 const query=new URL("https://example.invalid"+revisionDeleteQuery(draft)).searchParams;
 for(const k of SNAPSHOT_FIELDS)assert.ok(query.has(k),k);
 assert.equal(query.get("reviewed_by"),"is.null");
-assert.equal(query.get("updated_at"),'eq."'+draft.updated_at+'"');
-const decodeQuoted = v => v.slice(4,-1).replace(/\\(.)/g,"$1");
-assert.deepEqual(JSON.parse(decodeQuoted(query.get("payload"))),payload);
+assert.equal(query.get("updated_at"),'eq.'+draft.updated_at);
+assert.deepEqual(JSON.parse(query.get("payload").slice(3)),payload);
 assert.equal(query.get("select"),"note_key");
 console.log("PASS Notes reconciliation identity, publication, asset and full revision guards");

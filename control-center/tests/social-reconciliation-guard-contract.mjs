@@ -14,6 +14,8 @@ assert.equal(publicationEvidence({...e,approved_at:"2026-12-03T12:03:00Z"},[a,b]
 const q=new URL("https://fixture.invalid"+reconcilePatchQuery(e)).searchParams;
 for(const k of RECONCILE_FIELDS)assert.ok(q.has(k),k);
 assert.equal(q.get("execution_token"),"is.null");
-assert.equal(q.get("updated_at"),'eq."'+e.updated_at+'"');
+assert.equal(q.get("updated_at"),'eq.'+e.updated_at);
+assert.equal(q.get("channels"),"eq.{instagram_feed,facebook}");
+assert.deepEqual(JSON.parse(q.get("approved_content").slice(3)),e.approved_content);
 assert.throws(()=>reconcilePatchQuery({id:e.id}));
 console.log("PASS Social publication evidence and conditional revision patch");
