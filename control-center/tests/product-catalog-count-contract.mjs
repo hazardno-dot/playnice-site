@@ -6,17 +6,17 @@ const bridge = fs.readFileSync(path.join(root, "control-center/src/ProductCatalo
 const managers = fs.readFileSync(path.join(root, "control-center/src/ControlCenterManagers.jsx"), "utf8");
 
 for (const token of [
-  'heading !== "Products"',
+  'textContent?.trim()==="Products"',
   '.catalog-count',
   '.from("product_drafts")',
   'product_slug',
   'draft-only',
   'postgres_changes',
-  'event: "*"',
+  'event:"*"',
   'aria-label',
 ]) if (!bridge.includes(token)) throw new Error(`Products count bridge contract missing: ${token}`);
 
-if (!bridge.includes('const liveSlugs = new Set(products.map((product) => product.slug));')) {
+if (!bridge.includes('const liveSlugs = new Set(products.map(product=>product.slug));')) {
   throw new Error("Products count bridge must distinguish live slugs from draft-only slugs.");
 }
 if (!bridge.includes('`${products.length} live · ${draftOnly} draft-only`')) {

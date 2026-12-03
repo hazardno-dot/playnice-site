@@ -23,7 +23,9 @@ if (!drafts.includes("load({ quiet: true })") && !drafts.includes("load({quiet:t
 
 if (!catalogCount.includes('channel("product-catalog-count")')) throw new Error("Product catalog count bridge is not subscribed to realtime changes.");
 if (!catalogCount.includes('table: "product_drafts"') && !catalogCount.includes('table:"product_drafts"')) throw new Error("Product catalog count bridge does not target product_drafts.");
-if (!catalogCount.includes("syncCount")) throw new Error("Product catalog count realtime callback does not refresh the authoritative count.");
+if (!catalogCount.includes('table:"product_drafts"},invalidate).subscribe()') || !catalogCount.includes('const invalidate=()=>refresh.invalidate()') || !catalogCount.includes('.from("product_drafts").select("product_slug")')) throw new Error("Product catalog count realtime callback must invalidate the authoritative count.");
+if (!catalogCount.includes("refresh.domChanged()") || !catalogCount.includes("refresh.dispose()")) throw new Error("Catalog count must separate DOM rendering from reads and clean up.");
+
 if (!apply.includes('table: "product_drafts"')) throw new Error("Controlled Apply is not subscribed to product_drafts realtime changes.");
 if (apply.includes("window.location.reload")) throw new Error("Controlled Apply still uses a full-page reload for draft synchronization.");
 if (!apply.includes("load({ sync: false })")) throw new Error("Controlled Apply realtime refresh must not recursively run publish sync.");
