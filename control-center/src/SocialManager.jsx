@@ -94,7 +94,8 @@ function SocialWorkspace() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [selectedId, setSelectedId] = useState("");
-  const [editor, setEditor] = useState({ id: "", content: {}, baseline: {} });
+  const [editors, setEditors] = useState({});
+  const pickerGate = useRef(createRequestGate());
   const eventsGate = useRef(createRequestGate());
   const auditGate = useRef(createRequestGate());
   const dryRunGate = useRef(createRequestGate());
@@ -145,6 +146,7 @@ function SocialWorkspace() {
   };
 
   const loadAudit = async (eventId) => {
+    if (eventId && selectionRef.current !== eventId) return;
     const current = auditGate.current.begin();
     if (!eventId) { setAuditRows([]); setAuditOwner(""); setAuditError(""); setAuditLoading(false); return; }
     setAuditLoading(true);
@@ -165,6 +167,8 @@ function SocialWorkspace() {
     load();
     reconcilePublished();
     const handleSocialMediaUpdated = () => {
+      dryRunGate.current.invalidate();
+      setFeedDryRunLoading(false);
       setFeedDryRun(null);
       setFeedDryRunError("");
       load();
@@ -183,6 +187,7 @@ function SocialWorkspace() {
       eventsGate.current.invalidate();
       auditGate.current.invalidate();
       dryRunGate.current.invalidate();
+      pickerGate.current.invalidate();
       window.removeEventListener("playnice:social-media-updated", handleSocialMediaUpdated);
       window.removeEventListener("playnice:social-campaign-published", onCampaignComplete);
       supabase.removeChannel(channel);
@@ -228,7 +233,8 @@ function SocialWorkspace() {
     }, { ...generated });
   }, [selected, generated]);
   const incomingContent = useMemo(() => editableContent(selected, generated), [selected, generated]);
-  const editing = editor.id === selected?.id ? mergeEditorRevision(editor.content, editor.baseline, incomingContent) : incomingContent;
+  const editor = editors[selected?.id];
+  const editing = editor && selected?.status === "draft" ? mergeEditorRevision(editor.content, editor.baseline, incomingContent) : incomingContent;
   const mediaReadiness = useMemo(() => validateSocialDraftMedia(draft || {}), [draft]);
   const carouselActive = Boolean(selected?.metadata?.social_carousel);
   const carouselApproved = carouselActive && ["instagram_feed", "facebook"].every((channel) => {
@@ -253,10 +259,11 @@ function SocialWorkspace() {
 
   useEffect(() => {
     if (!selected || !generated) return;
-    setEditor(previous => {
+    setEditors(all => {
       const incoming = editableContent(selected, generated);
-      if (previous.id !== selected.id || selected.status !== "draft") return { id: selected.id, content: incoming, baseline: incoming };
-      return { id: selected.id, content: mergeEditorRevision(previous.content, previous.baseline, incoming), baseline: incoming };
+      const previous = all[selected.id];
+      const content = previous && selected.status === "draft" ? mergeEditorRevision(previous.content, previous.baseline, incoming) : incoming;
+      return { ...all, [selected.id]: { content, baseline: incoming } };
     });
   }, [selected, generated]);
 
@@ -276,13 +283,12 @@ function SocialWorkspace() {
     setPublishedAction("");
     setPublishedMessage("");
     setPublishedError("");
-    loadAudit(selected.id);
   }, [selected?.id]);
 
   useEffect(() => { if (selected?.id) loadAudit(selected.id); }, [selected?.id, selected?.updated_at]);
 
   const updateCaption = (key, value) => {
-    setEditor({ id: selected.id, baseline: incomingContent, content: { ...editing, [key]: { caption: value } } });
+    setEditors(all => ({ ...all, [selected.id]: { baseline: incomingContent, content: { ...editing, [key]: { caption: value } } } }));
     dryRunGate.current.invalidate();
     setFeedDryRunLoading(false);
     if (key === "instagram_feed") {
@@ -463,7 +469,7 @@ function SocialWorkspace() {
         setEvents((current) => current.map((event) => event.id === payload.event.id ? payload.event : event));
         if (selectionRef.current === eventId) {
           const incoming = editableContent(payload.event, generated);
-          setEditor({ id: eventId, content: incoming, baseline: incoming });
+          setEditors(all => ({ ...all, [eventId]: { content: incoming, baseline: incoming } }));
           await loadAudit(payload.event.id);
         }
         window.dispatchEvent(new CustomEvent("playnice:social-state-updated", { detail: { event_id: payload.event.id, status: payload.event.status, action } }));
@@ -492,7 +498,12 @@ function SocialWorkspace() {
     await persist("delete");
   };
 
+  const closeSourcePicker = () => {
+    pickerGate.current.invalidate();
+    setSourcePicker({ open: false, type: "", items: [], query: "", loading: false });
+  };
   const openSourcePicker = async (sourceType) => {
+    const current = pickerGate.current.begin();
     setSourcePicker({ open: true, type: sourceType, items: [], query: "", loading: true });
     setActionError("");
     try {
@@ -502,8 +513,9 @@ function SocialWorkspace() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `Could not load ${sourceType} catalog (${response.status}).`);
-      setSourcePicker({ open: true, type: sourceType, items: payload.items || [], query: "", loading: false });
+      if (current()) setSourcePicker(previous => ({ ...previous, items: payload.items || [], loading: false }));
     } catch (pickerError) {
+      if (!current()) return;
       setSourcePicker({ open: false, type: "", items: [], query: "", loading: false });
       setActionError(pickerError.message || String(pickerError));
     }
@@ -657,7 +669,7 @@ function SocialWorkspace() {
 
     <div className="social-toolbar social-toolbar-v2">
       <div className="social-filter-bar" role="group" aria-label="Filter social campaigns">
-        {FILTERS.map((value) => <button key={value} type="button" className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>
+        {FILTERS.map((value) => <button key={value} type="button" className={filter === value ? "active" : ""} disabled={saving || Boolean(publishedAction)} onClick={() => setFilter(value)}>
           <span>{label(value)}</span>{value !== "all" ? <em>{value === "archived" ? events.filter((event) => ["cancelled", "published"].includes(event.status)).length : counts[value] || 0}</em> : null}
         </button>)}
       </div>
@@ -690,11 +702,11 @@ function SocialWorkspace() {
       </section>
     </div> : null}
 
-    {sourcePicker.open ? <div className="social-product-picker-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setSourcePicker({ open: false, type: "", items: [], query: "", loading: false }); }}>
+    {sourcePicker.open ? <div className="social-product-picker-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) closeSourcePicker(); }}>
       <section className="social-product-picker" role="dialog" aria-modal="true" aria-label={`Create ${sourcePicker.type} post`}>
         <div className="social-product-picker-head">
           <div><span>{`CREATE ${sourcePicker.type.toUpperCase()} POST`}</span><h3>{sourcePicker.type === "hero" ? "Choose any Hero visual" : "Choose any Journal article"}</h3><p>Creates a fresh Social draft without changing the storefront source.</p></div>
-          <button type="button" disabled={saving} onClick={() => setSourcePicker({ open: false, type: "", items: [], query: "", loading: false })}>Close</button>
+          <button type="button" disabled={saving} onClick={closeSourcePicker}>Close</button>
         </div>
         <input autoFocus type="search" value={sourcePicker.query} onChange={(event) => setSourcePicker((current) => ({ ...current, query: event.target.value }))} placeholder={sourcePicker.type === "hero" ? "Search Hero title or key…" : "Search Journal title or article id…"} />
         <div className="social-product-picker-results">

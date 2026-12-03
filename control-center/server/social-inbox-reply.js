@@ -76,6 +76,7 @@ export default async function handler(req, res) {
 
   const threadId = String(req.body?.thread_id || "").trim();
   const assistantDraftId = String(req.body?.assistant_draft_id || "").trim();
+  const expectedSourceId = String(req.body?.expected_source_message_id || "").trim();
   const text = String(req.body?.text || "").trim();
   if (!threadId) return json(res, 400, { error: "Inbox thread id is required." });
   if (req.body?.approved !== true) return json(res, 400, { error: "Explicit admin approval is required before sending." });
@@ -109,6 +110,8 @@ export default async function handler(req, res) {
   if (Date.now() - lastInboundTime > RESPONSE_WINDOW_MS) {
     return json(res, 409, { error: "Facebook reply blocked: the latest customer message is outside Meta's 24-hour response window." });
   }
+
+  if (expectedSourceId && expectedSourceId !== inboundRows[0]?.id) return json(res,409,{error:"A newer customer message arrived. Review it before sending.",send_blocked:true});
 
   let verifiedDraftId = null;
   if (assistantDraftId) {

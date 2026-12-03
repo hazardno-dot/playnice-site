@@ -47,6 +47,7 @@ function InboxWorkspace() {
   const syncLock = useRef(false);
   const [replyOwner, setReplyOwner] = useState("");
   const [replyDirty, setReplyDirty] = useState(false);
+  const [reviewedSourceId, setReviewedSourceId] = useState("");
   const [drafts, setDrafts] = useState([]);
   const [selectedId, setSelectedId] = useState(() => initialInboxThread());
   const [filter, setFilter] = useState("all");
@@ -128,13 +129,14 @@ function InboxWorkspace() {
       .from("social_inbox_messages")
       .select("*")
       .eq("thread_id", threadId)
-      .order("sent_at", { ascending: true })
+      .order("sent_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(100);
     if (!current() || selectedRef.current !== threadId) return;
     setMessageLoading(false);
     if (loadError) { setMessageError(loadError.message); return; }
     setMessageOwner(threadId);
-    setMessages(scopedRows(data || [], threadId));
+    setMessages(scopedRows(data || [], threadId).reverse());
   };
 
   const syncInbox = async (silent = false) => {
@@ -232,6 +234,10 @@ function InboxWorkspace() {
     return map;
   }, [drafts]);
   const selectedDraft = selected?.id ? draftByThread.get(selected.id) || null : null;
+  const latestInbound = [...messages].filter(row => row.direction === "inbound").sort((a,b) => Date.parse(b.sent_at)-Date.parse(a.sent_at) || String(b.id).localeCompare(String(a.id)))[0];
+  const draftChanged = Boolean(selectedDraft?.id && selectedDraft.id !== loadedDraftId) || Boolean(loadedDraftId && !selectedDraft);
+  const sourceChanged = Boolean(replyDirty && reviewedSourceId !== (latestInbound?.id || ""));
+  const replyNeedsReview = draftChanged || sourceChanged;
 
   useEffect(() => {
     if (selected?.id && selected.id !== selectedId) setSelectedId(selected.id);
@@ -244,6 +250,7 @@ function InboxWorkspace() {
     setReplyStatus("");
     setLoadedDraftId("");
     setReplyDirty(false);
+    setReviewedSourceId("");
     setReplyOwner(selected?.id || "");
   }, [selected?.id]);
 
@@ -274,7 +281,7 @@ function InboxWorkspace() {
 
   const sendFacebookReply = async () => {
     const text = replyText.trim();
-    if (!selected || selected.platform !== "facebook" || !text || sendLock.current || replyOwner !== selected.id || messageOwner !== selected.id || messageLoading || messageError || (loadedDraftId && loadedDraftId !== (selectedDraft?.id || ""))) return;
+    if (!selected || selected.platform !== "facebook" || !text || sendLock.current || replyOwner !== selected.id || messageOwner !== selected.id || messageLoading || messageError || replyNeedsReview || !latestInbound?.id) return;
 
     const confirmed = window.confirm(
       `Approve and send this Facebook reply to ${contactLabel(selected)}?\n\n${text}`
@@ -297,6 +304,7 @@ function InboxWorkspace() {
         body: JSON.stringify({
           thread_id: selected.id,
           assistant_draft_id: loadedDraftId || null,
+          expected_source_message_id: latestInbound.id,
           text,
           approved: true,
         }),
@@ -304,14 +312,15 @@ function InboxWorkspace() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `Facebook reply failed (${response.status}).`);
 
-      const sentDraftId = selectedDraft?.id || "";
+      const sentDraftId = loadedDraftId || "";
       if (sentDraftId) {
         setDrafts((current) => current.filter((draft) => draft.id !== sentDraftId));
       }
       if (selectedRef.current !== threadId) { await Promise.all([loadThreads(), loadDrafts()]); return; }
       setReplyText("");
       setReplyDirty(false);
-      setLoadedDraftId(sentDraftId);
+      setLoadedDraftId("");
+      setReviewedSourceId("");
       setReplyStatus(payload.storage_warnings?.length
         ? "Sent to Facebook. Local sync reported a storage warning; use Sync now before sending again."
         : "Sent to Facebook.");
@@ -584,6 +593,7 @@ function InboxWorkspace() {
               disabled={sendingReply}
               placeholder={selectedDraft?.status === "needs_review" ? "Write the reply manually…" : "Write a Facebook reply…"}
               onChange={(event) => {
+                if (!replyDirty) setReviewedSourceId(latestInbound?.id || "");
                 setReplyDirty(true);
                 setReplyText(event.target.value);
                 setReplyError("");
@@ -591,7 +601,7 @@ function InboxWorkspace() {
               }}
             />
             {replyError ? <div className="social-inbox-reply-error">{replyError}</div> : null}
-            {loadedDraftId && loadedDraftId !== (selectedDraft?.id || "") ? <button type="button" disabled={sendingReply} onClick={() => { setLoadedDraftId(selectedDraft?.id || ""); setReplyStatus("Latest draft acknowledged. Review your preserved text before sending."); }}>Review latest draft and keep my text</button> : null}
+            {replyNeedsReview ? <button type="button" disabled={sendingReply || messageLoading || !latestInbound?.id} onClick={() => { setLoadedDraftId(selectedDraft?.id || ""); setReviewedSourceId(latestInbound?.id || ""); setReplyStatus("Latest message acknowledged. Review your preserved text before sending."); }}>Review latest message and keep my text</button> : null}
             {replyStatus ? <div className="social-inbox-reply-success">{replyStatus}</div> : null}
             <div className="social-inbox-reply-actions">
               <small>
@@ -601,7 +611,7 @@ function InboxWorkspace() {
               </small>
               <button
                 type="button"
-                disabled={sendingReply || !replyText.trim() || replyOwner !== selected.id || messageOwner !== selected.id || messageLoading || Boolean(messageError) || Boolean(loadedDraftId && loadedDraftId !== (selectedDraft?.id || ""))}
+                disabled={sendingReply || !replyText.trim() || replyOwner !== selected.id || messageOwner !== selected.id || messageLoading || Boolean(messageError) || replyNeedsReview || !latestInbound?.id}
                 onClick={sendFacebookReply}
               >
                 {sendingReply ? "Sending…" : "Approve & Send"}
