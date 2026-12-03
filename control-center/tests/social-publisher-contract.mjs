@@ -112,10 +112,12 @@ for (const token of [
 assert.ok(journalPublishSync.includes("console.warn(\"Journal Social shadow event creation skipped\""), "Journal Social producer must fail open and never block Journal reconciliation.");
 const journalSafetyIndex = journalPublishSync.indexOf("const expectedBlock = renderJournalArticle(approved)");
 const journalSocialInvocationIndex = journalPublishSync.lastIndexOf("await createJournalSocialShadowEvent({");
-const journalDeleteIndex = journalPublishSync.indexOf("journal_drafts?article_id=eq.${articleId}&apply_pr_number=eq.${draft.apply_pr_number}");
+const journalDeleteIndex = journalPublishSync.indexOf("/rest/v1/rpc/cc_close_journal_revision");
 assert.ok(journalSafetyIndex > -1, "Journal post-merge live-source safety check is missing.");
 assert.ok(journalSocialInvocationIndex > journalSafetyIndex, "Journal Social event must be downstream of post-merge live-source verification.");
 assert.ok(journalDeleteIndex > journalSocialInvocationIndex, "Journal draft must only be cleared after the Social shadow producer has run.");
+assert.ok(journalPublishSync.includes("resolution=ignore-duplicates,return=representation"), "Concurrent Journal shadow inserts must preserve the existing event.");
+assert.ok(journalPublishSync.indexOf("const deleted = await deleteRes.json()") > journalDeleteIndex, "Journal cleanup must confirm the returned deletion row.");
 
 const journalApplyManager = fs.readFileSync(path.join(root, "control-center/src/JournalApplyManager.jsx"), "utf8");
 assert.ok(journalApplyManager.includes('/api/sync-journal-publish-status'), "Journal UI must reconcile publication through the authenticated backend endpoint.");
@@ -233,7 +235,7 @@ const reconcilePublishApi = fs.readFileSync(path.join(root, "control-center/serv
 assert.ok(reconcilePublishApi.includes("test_instagram_feed_published"), "Reconciliation must recognize Instagram Feed publication audit.");
 assert.ok(reconcilePublishApi.includes("test_instagram_story_published"), "Reconciliation must recognize Instagram Story publication audit.");
 assert.ok(reconcilePublishApi.includes("test_facebook_published"), "Reconciliation must recognize Facebook publication audit.");
-assert.ok(reconcilePublishApi.includes('status: "published"'), "Reconciliation must restore already-published events to PUBLISHED history.");
+assert.ok(reconcilePublishApi.includes("cc_publish_social_revision"), "Reconciliation must restore already-published events to PUBLISHED history.");
 assert.ok(reconcilePublishApi.includes("status=in.(draft,ready,scheduled,cancelled)"), "Reconciliation may still recognize legacy scheduled rows while recovering publication audit evidence.");
 assert.ok(socialManager.includes("/api/social-reconcile-published"), "Social Manager must reconcile existing publication history on open.");
 assert.ok(instagramPublishBridge.includes("Publish Instagram Feed"), "Instagram Feed bridge must expose controlled manual publishing for READY Product posts.");

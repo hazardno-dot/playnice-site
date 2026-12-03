@@ -7,40 +7,9 @@ import SignatureImageStudio from "./SignatureImageStudio";
 import { products } from "@shop/data/products/index.js";
 
 const PRODUCT_WORKFLOW_UPDATED_EVENT = "playnice:product-workflow-updated";
-const MEDIA_STAGE_SESSION_PREFIX = "playnice:product-media-stage:";
 const PRODUCT_SOURCE_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 const SHOP_PRESET = IMAGE_OPTIMIZER_PRESETS.productShop;
 const JUST_IN_PRESET = IMAGE_OPTIMIZER_PRESETS.productJustIn;
-
-const mediaStageSessionKey = (slug) => `${MEDIA_STAGE_SESSION_PREFIX}${slug}`;
-
-function readStoredMediaStage(slug) {
-  if (!slug) return null;
-  try {
-    const raw = sessionStorage.getItem(mediaStageSessionKey(slug));
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function storeMediaStage(slug, mediaStage) {
-  if (!slug || !mediaStage?.branch || !mediaStage?.baseSha) return;
-  try {
-    sessionStorage.setItem(mediaStageSessionKey(slug), JSON.stringify(mediaStage));
-  } catch {
-    // Supabase remains the persistent source of truth once a draft exists.
-  }
-}
-
-function clearStoredMediaStage(slug) {
-  if (!slug) return;
-  try {
-    sessionStorage.removeItem(mediaStageSessionKey(slug));
-  } catch {
-    // Ignore defensive session cleanup failures.
-  }
-}
 
 function readResponse(response) {
   return response.text().then((text) => {
@@ -138,7 +107,6 @@ export default function ProductMediaUploadBridge() {
   const [justInPreview, setJustInPreview] = useState("");
   const shopPreviewRef = useRef("");
   const justInPreviewRef = useRef("");
-  const attachInFlightRef = useRef(new Set());
   const [busy, setBusy] = useState(false);
   const [optimizing, setOptimizing] = useState("");
   const [error, setError] = useState("");
@@ -176,103 +144,6 @@ export default function ProductMediaUploadBridge() {
     setShopPreview(""); setJustInPreview("");
     setOptimizing(""); setError(""); setResult(null);
   }, [slug]);
-
-  useEffect(() => {
-    if (!slug) return;
-    let repairing = false;
-
-    const preserveMediaStage = async (row) => {
-      if (!row) return;
-      if (row.review_status !== "draft") {
-        clearStoredMediaStage(slug);
-        return;
-      }
-      const stored = readStoredMediaStage(slug);
-      if (!stored?.branch || !stored?.baseSha || repairing) return;
-      const current = row.payload?.mediaStage;
-      if (current?.branch === stored.branch && current?.baseSha === stored.baseSha) return;
-      repairing = true;
-      try {
-        const payload = {
-          ...(row.payload || {}),
-          core: { ...(row.payload?.core || {}), image: stored.shopPath || `/products/${slug}.png` },
-          mediaStage: stored,
-        };
-        const { error: repairError } = await supabase
-          .from("product_drafts")
-          .update({ payload })
-          .eq("product_slug", slug)
-          .eq("review_status", "draft");
-        if (repairError) throw repairError;
-        window.dispatchEvent(new CustomEvent(PRODUCT_WORKFLOW_UPDATED_EVENT, { detail: { productSlug: slug, mediaStagePreserved: true } }));
-      } catch (repairError) {
-        setError(`Staged media preservation failed: ${repairError.message || String(repairError)}`);
-      } finally {
-        repairing = false;
-      }
-    };
-
-    supabase.from("product_drafts")
-      .select("product_slug,payload,review_status")
-      .eq("product_slug", slug)
-      .maybeSingle()
-      .then(({ data }) => preserveMediaStage(data || null));
-
-    const channel = supabase.channel(`product-media-stage-guard-${slug}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "product_drafts", filter: `product_slug=eq.${slug}` }, (event) => {
-        preserveMediaStage(event.eventType === "DELETE" ? null : event.new || null);
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [slug]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const attachIfReady = async (row) => {
-      const productSlug = String(row?.product_slug || "").trim();
-      const mediaStage = row?.approved_payload?.mediaStage || row?.payload?.mediaStage;
-      if (!productSlug || !row?.apply_branch || !row?.apply_pr_number || !mediaStage?.branch) return;
-      const key = `${productSlug}:${row.apply_branch}`;
-      if (attachInFlightRef.current.has(key)) return;
-      attachInFlightRef.current.add(key);
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token || cancelled) return;
-        const response = await fetch("/api/attach-product-media-to-apply", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ product_slug: productSlug }),
-        });
-        const body = await readResponse(response);
-        if (!response.ok) throw new Error(body?.error || "Could not attach Product media to the preview branch.");
-        if (!body?.skipped && !cancelled) {
-          window.dispatchEvent(new CustomEvent(PRODUCT_WORKFLOW_UPDATED_EVENT, { detail: { productSlug, mediaAttached: true } }));
-        }
-      } catch (attachError) {
-        if (!cancelled) setError(`Product media apply failed: ${attachError.message || String(attachError)}`);
-      } finally {
-        attachInFlightRef.current.delete(key);
-      }
-    };
-
-    supabase.from("product_drafts")
-      .select("product_slug,payload,approved_payload,apply_branch,apply_pr_number")
-      .not("apply_branch", "is", null)
-      .then(({ data }) => (data || []).forEach(attachIfReady));
-
-    const channel = supabase.channel("product-media-final-apply-guard")
-      .on("postgres_changes", { event: "*", schema: "public", table: "product_drafts" }, (event) => {
-        if (event.eventType !== "DELETE") attachIfReady(event.new || null);
-      })
-      .subscribe();
-
-    return () => {
-      cancelled = true;
-      supabase.removeChannel(channel);
-    };
-  }, []);
 
   useEffect(() => () => {
     if (shopPreviewRef.current) URL.revokeObjectURL(shopPreviewRef.current);
@@ -352,7 +223,6 @@ export default function ProductMediaUploadBridge() {
       ]);
       const hd=hdMedia?.sourceFile===rawShopFile && rawShopFile ? hdMedia.blob : null;
       const hdBase64=hd?await fileToBase64(hd):null;
-      const stored = readStoredMediaStage(slug);
       const response = await fetch("/api/create-product-media-apply", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
@@ -363,14 +233,11 @@ export default function ProductMediaUploadBridge() {
           signature_base64: signatureBase64,
           signature_thumb_base64: signatureThumbBase64,
           ...(hdBase64?{signature_hd_base64:hdBase64}:{}),
-          stage_branch: stored?.branch || "",
-          base_sha: stored?.baseSha || "",
         }),
       });
       const body = await readResponse(response);
       if (!response.ok) throw new Error(body?.error || "Could not stage Product media.");
       if (!body?.media_stage?.branch || !body?.media_stage?.baseSha) throw new Error("Product media staged, but staging metadata is incomplete.");
-      storeMediaStage(slug, body.media_stage);
       setEditorImagePath(body.shop_path || `/products/${slug}.png`);
       setResult(body);
       window.dispatchEvent(new CustomEvent(PRODUCT_WORKFLOW_UPDATED_EVENT, { detail: { productSlug: slug, mediaStaged: true } }));
