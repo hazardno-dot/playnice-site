@@ -1,0 +1,9 @@
+CREATE ROLE fixture_client NOLOGIN;
+CREATE TABLE product_drafts (
+id uuid PRIMARY KEY, product_slug text, payload jsonb, created_by uuid, created_at timestamptz, updated_at timestamptz, review_status text, reviewed_at timestamptz, reviewed_by uuid, baseline_snapshot jsonb, approved_payload jsonb, prepared_at timestamptz, prepared_by uuid, apply_branch text, apply_pr_number integer, apply_created_at timestamptz, apply_created_by uuid, preview_verified_at timestamptz, preview_verified_by uuid, published_at timestamptz, published_by uuid, published_commit_sha text, published_pr_number integer
+);
+CREATE TABLE journal_drafts (id uuid PRIMARY KEY,article_id integer,payload jsonb,created_by uuid,created_at timestamptz,updated_at timestamptz,review_status text,reviewed_at timestamptz,reviewed_by uuid,approved_payload jsonb,baseline_snapshot jsonb,prepared_at timestamptz,prepared_by uuid,apply_branch text,apply_pr_number integer,apply_created_at timestamptz,apply_created_by uuid);
+CREATE TABLE note_drafts (note_key text PRIMARY KEY,payload jsonb,approved_payload jsonb,review_status text,reviewed_at timestamptz,reviewed_by uuid,created_at timestamptz,created_by uuid,updated_at timestamptz,baseline_snapshot jsonb,prepared_at timestamptz,prepared_by uuid,apply_branch text,apply_pr_number integer,apply_created_at timestamptz,apply_created_by uuid);
+CREATE TABLE social_events (id uuid PRIMARY KEY,source_id text,status text,channels text[],updated_at timestamptz,published_at timestamptz,scheduled_for timestamptz,approved_at timestamptz,approved_content jsonb,draft_content jsonb,payload jsonb,media jsonb,execution_token uuid,execution_lease_until timestamptz);
+GRANT USAGE ON SCHEMA public TO fixture_client;
+GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO fixture_client;
