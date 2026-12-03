@@ -6,7 +6,10 @@ export async function claimReply(fetchRest, claim){
   const res=await fetchRest("/rest/v1/social_inbox_send_attempts",{
     method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify(claim)
   });
-  if(!res.ok)return {claimed:false,reason:"guard_unavailable"};
+  if(!res.ok){
+    let error;try{error=await res.json();}catch{}
+    return {claimed:false,reason:res.status===409&&error?.code==="23505"?"duplicate_or_unresolved":"guard_unavailable"};
+  }
   let rows;try{rows=await res.json();}catch{return {claimed:false,reason:"guard_unavailable"};}
   if(!Array.isArray(rows)||rows.length!==1)return {claimed:false,reason:rows?.length===0?"duplicate_or_unresolved":"guard_unavailable"};
   if(rows[0]?.id!==claim.id||rows[0]?.state!=="claimed")return {claimed:false,reason:"guard_unavailable"};

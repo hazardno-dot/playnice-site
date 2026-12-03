@@ -96,7 +96,7 @@ export default async function handler(req, res) {
   if (!thread.participant_id) return json(res, 409, { error: "Facebook recipient id is missing. Run Sync now and try again." });
 
   const inboundRes = await supabaseFetch(
-    `/rest/v1/social_inbox_messages?thread_id=eq.${encodeURIComponent(thread.id)}&direction=eq.inbound&select=id,sent_at&order=sent_at.desc&limit=1`,
+    `/rest/v1/social_inbox_messages?thread_id=eq.${encodeURIComponent(thread.id)}&direction=eq.inbound&select=id,sent_at&order=sent_at.desc,id.desc&limit=1`,
     auth.token
   );
   const inboundRows = await safeJson(inboundRes);
@@ -144,7 +144,8 @@ export default async function handler(req, res) {
     attemptId=id;
     const freshRes=await rest(`/rest/v1/social_inbox_messages?thread_id=eq.${encodeURIComponent(thread.id)}&direction=eq.inbound&select=id,sent_at&order=sent_at.desc,id.desc&limit=1`);
     const fresh=await safeJson(freshRes);
-    if(!freshRes.ok||!Array.isArray(fresh)||fresh[0]?.id!==inboundRows[0].id||Date.now()-Date.parse(fresh[0]?.sent_at)>RESPONSE_WINDOW_MS){
+    const freshTime=Date.parse(fresh?.[0]?.sent_at);
+    if(!freshRes.ok||!Array.isArray(fresh)||fresh[0]?.id!==inboundRows[0].id||!Number.isFinite(freshTime)||Date.now()-freshTime>RESPONSE_WINDOW_MS||freshTime>Date.now()){
       await recordReplyOutcome(rest,id,"blocked").catch(()=>false);
       return json(res,409,{error:"Conversation changed or could not be verified. No message sent; refresh before replying.",send_blocked:true});
     }

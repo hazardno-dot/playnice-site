@@ -13,3 +13,6 @@ assert.equal((await claimReply(async()=>res([{id:"wrong",state:"claimed"}]),clai
 assert.equal(await recordReplyOutcome(async()=>res([{id:claim.id,state:"sent"}]),claim.id,"sent","meta-1"),true);
 assert.equal(await recordReplyOutcome(async()=>res([]),claim.id,"uncertain"),false);
 console.log("PASS Inbox durable claim fixture, duplicate suppression and outcome confirmation");
+
+assert.equal((await claimReply(async()=>res({code:"23505"},409),claim)).reason,"duplicate_or_unresolved");
+assert.equal((await claimReply(async()=>res({code:"23503"},409),claim)).reason,"guard_unavailable");

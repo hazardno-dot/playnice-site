@@ -24,8 +24,8 @@ USING (EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=(SELECT auth.ui
 CREATE POLICY inbox_send_attempt_admin_claim ON public.social_inbox_send_attempts FOR INSERT TO authenticated
 WITH CHECK (actor_id=(SELECT auth.uid()) AND state='claimed' AND meta_message_id IS NULL AND completed_at IS NULL
 AND EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=(SELECT auth.uid()))
-AND EXISTS(SELECT 1 FROM public.social_inbox_messages m WHERE m.id=source_message_id AND m.thread_id=social_inbox_send_attempts.thread_id AND m.direction='inbound' AND m.platform='facebook')
-AND (assistant_draft_id IS NULL OR EXISTS(SELECT 1 FROM public.social_inbox_drafts d WHERE d.id=assistant_draft_id AND d.thread_id=social_inbox_send_attempts.thread_id AND d.source_message_id=social_inbox_send_attempts.source_message_id AND d.status IN ('ready','needs_review'))));
+AND EXISTS(SELECT 1 FROM public.social_inbox_messages m WHERE m.id=social_inbox_send_attempts.source_message_id AND m.thread_id=social_inbox_send_attempts.thread_id AND m.direction='inbound' AND m.platform='facebook')
+AND (assistant_draft_id IS NULL OR EXISTS(SELECT 1 FROM public.social_inbox_drafts d WHERE d.id=social_inbox_send_attempts.assistant_draft_id AND d.thread_id=social_inbox_send_attempts.thread_id AND d.source_message_id=social_inbox_send_attempts.source_message_id AND d.status IN ('ready','needs_review'))));
 CREATE POLICY inbox_send_attempt_admin_complete ON public.social_inbox_send_attempts FOR UPDATE TO authenticated
 USING (actor_id=(SELECT auth.uid()) AND state='claimed' AND EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=(SELECT auth.uid())))
 WITH CHECK (actor_id=(SELECT auth.uid()) AND state IN ('sent','uncertain','blocked') AND completed_at IS NOT NULL AND EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=(SELECT auth.uid())));
