@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { replyFingerprint, claimReply, recordReplyOutcome } from "../lib/social-inbox-send-guard.mjs";
 import { resolveMetaPageAccessToken } from "../lib/meta-page-token.mjs";
 import { markAssistantDraftSent } from "../lib/social-inbox-assistant.mjs";
 
@@ -68,6 +70,7 @@ export default async function handler(req, res) {
     return json(res, 500, { error: "Server configuration is incomplete." });
   }
 
+  if (process.env.VERCEL_ENV !== "production") return json(res,403,{error:"Live Facebook sending is restricted to production."});
   const auth = await requireAdmin(req);
   if (auth.error) return json(res, auth.status, { error: auth.error });
 
@@ -107,6 +110,7 @@ export default async function handler(req, res) {
     return json(res, 409, { error: "Facebook reply blocked: the latest customer message is outside Meta's 24-hour response window." });
   }
 
+  let verifiedDraftId = null;
   if (assistantDraftId) {
     const draftRes = await supabaseFetch(
       `/rest/v1/social_inbox_drafts?id=eq.${encodeURIComponent(assistantDraftId)}&thread_id=eq.${encodeURIComponent(thread.id)}&select=id,source_message_id,status&limit=1`,
@@ -121,10 +125,30 @@ export default async function handler(req, res) {
     if (String(draft.source_message_id || "") !== String(inboundRows[0]?.id || "")) {
       return json(res, 409, { error: "A newer customer message arrived. Refresh the Assistant draft before sending." });
     }
+    verifiedDraftId = draft.id;
   }
 
+  let attemptId = null;
+  let dispatchStarted = false;
+  let confirmedMessageId = null;
+  const rest = (path,init)=>supabaseFetch(path,auth.token,init);
   try {
     const resolved = await resolveMetaPageAccessToken();
+    const id = randomUUID();
+    const claim = await claimReply(rest,{
+      id,thread_id:thread.id,source_message_id:inboundRows[0].id,
+      assistant_draft_id:verifiedDraftId,reply_sha256:replyFingerprint(text),
+      actor_id:auth.user.id,state:"claimed"
+    });
+    if(!claim.claimed)return json(res,claim.reason==="guard_unavailable"?503:409,{error:claim.reason==="guard_unavailable"?"Send protection unavailable. No message sent.":"An identical reply or Assistant draft was already claimed. Do not resend; verify the conversation using Sync now.",send_blocked:true});
+    attemptId=id;
+    const freshRes=await rest(`/rest/v1/social_inbox_messages?thread_id=eq.${encodeURIComponent(thread.id)}&direction=eq.inbound&select=id,sent_at&order=sent_at.desc,id.desc&limit=1`);
+    const fresh=await safeJson(freshRes);
+    if(!freshRes.ok||!Array.isArray(fresh)||fresh[0]?.id!==inboundRows[0].id||Date.now()-Date.parse(fresh[0]?.sent_at)>RESPONSE_WINDOW_MS){
+      await recordReplyOutcome(rest,id,"blocked").catch(()=>false);
+      return json(res,409,{error:"Conversation changed or could not be verified. No message sent; refresh before replying.",send_blocked:true});
+    }
+    dispatchStarted=true;
     const meta = await graphPost(`${encodeURIComponent(META_FACEBOOK_PAGE_ID)}/messages`, resolved.token, {
       recipient: { id: thread.participant_id },
       messaging_type: "RESPONSE",
@@ -133,7 +157,13 @@ export default async function handler(req, res) {
 
     const now = new Date().toISOString();
     const messageId = String(meta?.message_id || "").trim();
+    confirmedMessageId = messageId || null;
     const storageWarnings = [];
+    if (!messageId) {
+      await recordReplyOutcome(rest,attemptId,"uncertain").catch(()=>false);
+      return json(res,409,{error:"Meta returned no message ID. Delivery is uncertain; do not resend. Verify using Sync now.",delivery_uncertain:true});
+    }
+    if (!await recordReplyOutcome(rest,attemptId,"sent",messageId).catch(()=>false)) storageWarnings.push("Message accepted by Meta; send ledger confirmation failed. Do not resend.");
     let storedMessage = null;
 
     if (messageId) {
@@ -201,6 +231,8 @@ export default async function handler(req, res) {
     try {
       await markAssistantDraftSent(auth.token, {
         threadId: thread.id,
+        assistantDraftId: verifiedDraftId,
+        sourceMessageId: inboundRows[0].id,
         finalText: text,
         metaMessageId: messageId || null,
         sentAt: now,
@@ -219,10 +251,12 @@ export default async function handler(req, res) {
       storage_warnings: storageWarnings,
     });
   } catch (error) {
-    return json(res, 400, {
-      error: String(error?.message || error).slice(0, 300),
-      meta_code: error?.metaCode || null,
-      meta_subcode: error?.metaSubcode || null,
-    });
+    if(attemptId && dispatchStarted){
+      if(confirmedMessageId)return json(res,200,{ok:true,sent:true,platform:"facebook",meta_message_id:confirmedMessageId,storage_warnings:["Meta confirmed the message; local storage failed. Sync now; do not resend."]});
+      await recordReplyOutcome(rest,attemptId,"uncertain").catch(()=>false);
+      return json(res,409,{error:"Delivery is uncertain. Do not resend; verify the conversation using Sync now.",delivery_uncertain:true});
+    }
+    if(attemptId)await recordReplyOutcome(rest,attemptId,"blocked").catch(()=>false);
+    return json(res,503,{error:"Send could not be safely started. No message sent."});
   }
 }

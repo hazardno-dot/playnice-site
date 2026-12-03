@@ -700,9 +700,10 @@ export async function prepareAssistantDrafts(token, { threadIds = [], limit = 12
   };
 }
 
-export async function markAssistantDraftSent(token, { threadId, finalText, metaMessageId, sentAt }) {
+export async function markAssistantDraftSent(token, { threadId, assistantDraftId, sourceMessageId, finalText, metaMessageId, sentAt }) {
+  if (!assistantDraftId || !sourceMessageId) return null;
   const lookup = await supabaseFetch(
-    `/rest/v1/social_inbox_drafts?thread_id=eq.${encodeURIComponent(threadId)}&status=in.(ready,needs_review)&select=id,body,metadata&order=created_at.desc&limit=1`,
+    `/rest/v1/social_inbox_drafts?id=eq.${encodeURIComponent(assistantDraftId)}&thread_id=eq.${encodeURIComponent(threadId)}&source_message_id=eq.${encodeURIComponent(sourceMessageId)}&status=in.(ready,needs_review)&select=id,body,metadata&limit=1`,
     token
   );
   const rows = await safeJson(lookup);
@@ -713,7 +714,7 @@ export async function markAssistantDraftSent(token, { threadId, finalText, metaM
   const original = String(draft.body || "").trim();
   const final = String(finalText || "").trim();
   const response = await supabaseFetch(
-    `/rest/v1/social_inbox_drafts?id=eq.${encodeURIComponent(draft.id)}`,
+    `/rest/v1/social_inbox_drafts?id=eq.${encodeURIComponent(draft.id)}&source_message_id=eq.${encodeURIComponent(sourceMessageId)}&status=in.(ready,needs_review)`,
     token,
     {
       method: "PATCH",
