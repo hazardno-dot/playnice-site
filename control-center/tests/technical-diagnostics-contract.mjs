@@ -21,3 +21,22 @@ assert.equal(resourceCategory("https://example.supabase.co/rest/v1/unknown_email
 assert.ok(!JSON.stringify(report).includes("secret"));
 assert.equal(report.samples[0].heapBytes,null);
 console.log("Technical diagnostics collector contracts passed");
+
+let clock=1000;
+const m=createCollector({now:()=>clock,origin});
+m.module("Technical Diagnostics");m.sample({phase:"start",elements:75,channels:17,heapBytes:100});
+clock=1010;m.module("Hero");m.sample({phase:"entry",elements:246,channels:21});
+clock=1030;m.module("Technical Diagnostics");
+m.resource(entry(origin+"/api/orders?secret=private",1020));
+m.resource(entry(origin+"/api/orders",1005));
+m.resource(entry(origin+"/api/orders",1015));
+m.sample({phase:"stop",elements:76,channels:17,heapBytes:110});m.stop("timeout");
+const mr=m.report();
+assert.equal(mr.schemaVersion,2);assert.equal(mr.stopReason,"timeout");
+assert.equal(mr.moduleResources.find(x=>x.module==="Hero").count,2);
+assert.equal(mr.moduleResources.find(x=>x.module==="Technical Diagnostics").count,1);
+assert.equal(mr.samples[1].phase,"entry");assert.equal(mr.findings.find(x=>x.code==="channel-delta").delta,0);
+assert.equal(mr.findings.find(x=>x.code==="heap-delta").delta,10);
+assert.equal(mr.findings.find(x=>x.code==="repeated-resource-entries").resources[0].count,3);
+assert.ok(!JSON.stringify(mr).includes("private"));
+console.log("Module attribution and observation contracts passed");
