@@ -1,3 +1,4 @@
+import { RECONCILE_FIELDS, publicationEvidence } from "./social-reconciliation-guard.mjs";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const json = (res, status, body) => res.status(status).json(body);
@@ -45,53 +46,47 @@ export default async function handler(req, res) {
     const auth = await requireAdmin(req);
     if (auth.error) return json(res, auth.status, { error: auth.error });
 
-    const eventsRes = await supabaseFetch("/rest/v1/social_events?select=id,status,published_at,channels&status=in.(draft,ready,scheduled,cancelled)&limit=100", auth.token);
+    const eventsRes = await supabaseFetch("/rest/v1/social_events?select="+RECONCILE_FIELDS.join(",")+"&status=in.(draft,ready,scheduled,cancelled)&order=updated_at.desc,id.asc&limit=100", auth.token);
     const events = await safeJson(eventsRes);
     if (!eventsRes.ok || !Array.isArray(events)) throw new Error("Could not load active Social events.");
-
-    let reconciled = 0;
-    for (const event of events) {
-      const auditRes = await supabaseFetch(
-        `/rest/v1/social_audit_log?social_event_id=eq.${encodeURIComponent(event.id)}&select=action,created_at&order=created_at.asc&limit=100`,
-        auth.token,
-      );
-      const rows = await safeJson(auditRes);
-      if (!auditRes.ok || !Array.isArray(rows)) continue;
-
-      const publishedRows = rows.filter((row) => ACTIONS.has(row.action));
-      const requiredActions = (Array.isArray(event.channels) && event.channels.length
-        ? event.channels
-        : ["instagram_feed", "instagram_story", "facebook"])
-        .map((channel) => ({
-          instagram_feed: "test_instagram_feed_published",
-          instagram_story: "test_instagram_story_published",
-          facebook: "test_facebook_published",
-        }[channel]))
-        .filter(Boolean);
-      const seenActions = new Set(publishedRows.map((row) => row.action));
-      if (!requiredActions.length || requiredActions.some((action) => !seenActions.has(action))) continue;
-
-      const relevantRows = publishedRows.filter((row) => requiredActions.includes(row.action));
-      const publishedAt = relevantRows.map((row) => row.created_at).filter(Boolean).sort().at(-1) || new Date().toISOString();
-      const patchRes = await supabaseFetch(`/rest/v1/social_events?id=eq.${encodeURIComponent(event.id)}`, auth.token, {
-        method: "PATCH",
-        body: JSON.stringify({ status: "published", published_at: publishedAt, scheduled_for: null }),
-      });
-      if (!patchRes.ok) continue;
-
-      await supabaseFetch("/rest/v1/social_audit_log", auth.token, {
-        method: "POST",
-        body: JSON.stringify({
-          social_event_id: event.id,
-          actor_id: auth.user.id,
-          action: "social_event_reconciled_published",
-          details: { previous_status: event.status, next_status: "published", published_at: publishedAt },
-        }),
-      });
-      reconciled += 1;
+    let reconciled = 0, deferred = 0;
+    // Bounded batches, with pagination of relevant audit evidence. Never
+    // treat a failed or truncated audit read as proof of publication.
+    for(let i=0;i<events.length;i+=20){
+      const batch=events.slice(i,i+20);
+      const ids=batch.map(e=>e.id);
+      if(ids.some(id=>!/^[a-f0-9-]{36}$/i.test(id))){deferred+=batch.length;continue;}
+      const evidence=[];
+      let complete=false;
+      for(let page=0;page<10;page++){
+        const auditRes=await supabaseFetch(`/rest/v1/social_audit_log?social_event_id=in.(${ids.join(",")})&action=in.(${[...ACTIONS].join(",")})&select=id,social_event_id,action,details,created_at&order=id.asc&limit=200&offset=${page*200}`,auth.token);
+        const rows=await safeJson(auditRes);
+        if(!auditRes.ok||!Array.isArray(rows))break;
+        evidence.push(...rows);
+        if(rows.length<200){complete=true;break;}
+      }
+      if(!complete){deferred+=batch.length;continue;}
+      const byId=new Map();
+      for(const row of evidence){if(!byId.has(row.social_event_id))byId.set(row.social_event_id,[]);byId.get(row.social_event_id).push(row);}
+      for(const event of batch){
+        const proof=publicationEvidence(event,byId.get(event.id)||[]);
+        if(!proof)continue;
+        const publishedAt=proof.publishedAt;
+        const patchRes=await supabaseFetch("/rest/v1/rpc/cc_publish_social_revision",auth.token,{
+          method:"POST",headers:{Prefer:"return=representation"},
+          body:JSON.stringify({ expected:event, verified_published_at:publishedAt })
+        });
+        const changed=await safeJson(patchRes);
+        if(!patchRes.ok||!Array.isArray(changed)||changed.length!==1||changed[0]?.id!==event.id||changed[0]?.status!=="published"){deferred++;continue;}
+        reconciled++;
+        await supabaseFetch("/rest/v1/social_audit_log",auth.token,{
+          method:"POST",
+          body:JSON.stringify({social_event_id:event.id,actor_id:auth.user.id,action:"social_event_reconciled_published",details:{previous_status:event.status,next_status:"published",published_at:publishedAt}})
+        });
+      }
     }
 
-    return json(res, 200, { ok: true, reconciled });
+    return json(res, 200, { ok: true, reconciled, deferred, scanned: events.length });
   } catch (error) {
     return json(res, 400, { error: error?.message || "Could not reconcile Social publishing state." });
   }

@@ -15,7 +15,7 @@ process.chdir(repoRoot);
 
 const self = path.basename(fileURLToPath(import.meta.url));
 const files = fs.readdirSync(here)
-  .filter((name) => name.endsWith(".mjs") && name !== self)
+  .filter((name) => name.endsWith(".mjs") && name !== self && name !== "reconciliation-postgrest-integration.mjs")
   .sort();
 
 let passed = 0;

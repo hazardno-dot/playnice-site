@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const sql=fs.readFileSync("control-center/supabase/publish_history_deduplication_v1_DRAFT.sql","utf8");
+assert.match(sql,/BEGIN;/);assert.match(sql,/COMMIT;/);
+const lock=sql.indexOf("LOCK TABLE public.publish_history");
+const backup=sql.indexOf("CREATE TABLE cc_publish_history_backup_v1.original_rows");
+const del=sql.indexOf("DELETE FROM public.publish_history");
+const unique=sql.indexOf("CREATE UNIQUE INDEX publish_history_apply_pr_number_unique");
+assert.ok(lock>0&&backup>lock&&del>backup&&unique>del);
+assert.match(sql,/n <> 135 OR k <> 79/);
+assert.match(sql,/removed <> 56/);
+assert.match(sql,/to_jsonb\(publish_history\) - 'id' - 'created_at'/);
+assert.match(sql,/ORDER BY created_at ASC,id ASC/);
+assert.match(sql,/ENABLE ROW LEVEL SECURITY/);
+assert.match(sql,/FROM PUBLIC, anon, authenticated, service_role/);
+assert.match(sql,/Business content not preserved/);
+console.log("PASS publish history review-only migration safety contract (static)");

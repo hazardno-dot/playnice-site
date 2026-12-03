@@ -1,3 +1,4 @@
+import { PRODUCT_FIELDS, ARCHIVE_FIELDS, validateProductRevision, archiveId, archiveMatches } from "./product-reconciliation-guard.mjs";
 import { productPublishedEvent } from "../src/socialEventProducer.mjs";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
@@ -116,40 +117,58 @@ export default async function handler(req, res) {
     const slug = String(req.body?.product_slug || "").trim();
     if (!slug) return json(res, 400, { error: "product_slug is required." });
 
-    const draftRes = await supabaseFetch(`/rest/v1/product_drafts?product_slug=eq.${encodeURIComponent(slug)}&select=product_slug,payload,approved_payload,baseline_snapshot,apply_branch,apply_pr_number,preview_verified_at&limit=1`, token);
+    const draftRes = await supabaseFetch(`/rest/v1/product_drafts?product_slug=eq.${encodeURIComponent(slug)}&select=${PRODUCT_FIELDS.join(",")}&limit=2`, token);
     if (!draftRes.ok) return json(res, 400, { error: "Could not load draft." });
-    const [draft] = await draftRes.json();
+    const rows = await draftRes.json();
+    if (!Array.isArray(rows) || rows.length > 1) return json(res,409,{error:"Ambiguous Product draft identity; no changes made."});
+    const [draft] = rows;
     if (!draft) return json(res, 200, { ok: true, status: "no_active_draft" });
     if (!draft.apply_pr_number || !draft.apply_branch) return json(res, 200, { ok: true, status: "not_ready" });
 
+    if (!validateProductRevision(draft)) return json(res,409,{error:"Product draft revision or approval changed; draft preserved."});
     const pr = await github(`/repos/${OWNER}/${REPO_NAME}/pulls/${draft.apply_pr_number}`);
+    if (pr.number !== draft.apply_pr_number || pr.base?.repo?.full_name !== REPO || pr.head?.repo?.full_name !== REPO) return json(res,409,{error:"Tracked PR repository or identity mismatch."});
     if (pr.base?.ref !== "main") return json(res, 409, { error: "Tracked apply PR does not target main." });
     if (pr.head?.ref !== draft.apply_branch) return json(res, 409, { error: "Tracked apply PR head no longer matches the stored apply branch." });
     if (!pr.merged_at) return json(res, 200, { ok: true, status: draft.preview_verified_at ? "not_merged" : "awaiting_visual_qa", pr_number: draft.apply_pr_number });
+    if (pr.merged !== true || !/^[a-f0-9]{40}$/.test(pr.merge_commit_sha || "")) return json(res,409,{error:"GitHub merge evidence incomplete."});
     const reconciledWithoutPreviewVerification = !draft.preview_verified_at;
 
-    const existingRes = await supabaseFetch(`/rest/v1/publish_history?apply_pr_number=eq.${draft.apply_pr_number}&select=id&limit=1`, token);
-    const existing = existingRes.ok ? await existingRes.json() : [];
-    let social = { status: "not_attempted" };
-
+    const expected = {
+      product_slug: draft.product_slug,
+      payload: draft.payload,
+      approved_payload: draft.approved_payload,
+      baseline_snapshot: draft.baseline_snapshot,
+      apply_branch: draft.apply_branch,
+      apply_pr_number: draft.apply_pr_number,
+      preview_verified_at: draft.preview_verified_at,
+      published_at: pr.merged_at,
+      published_commit_sha: pr.merge_commit_sha,
+    };
+    const readArchive = async () => {
+      const response = await supabaseFetch(`/rest/v1/publish_history?apply_pr_number=eq.${draft.apply_pr_number}&select=id,${ARCHIVE_FIELDS.join(",")}&limit=2`, token);
+      if (!response.ok) throw Error("Could not verify publish history; draft preserved.");
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw Error("Invalid publish history response.");
+      return rows;
+    };
+    let existing = await readArchive();
+    if (existing.length > 1 || existing.some(row=>!archiveMatches(row,expected))) return json(res,409,{error:"Conflicting or duplicate publish history; draft preserved."});
+    let social = { status: "publish_history_already_exists" };
+    let inserted = false;
     if (!existing.length) {
-      const historyRes = await supabaseFetch("/rest/v1/publish_history", token, {
+      const historyRes = await supabaseFetch("/rest/v1/publish_history?on_conflict=id", token, {
         method: "POST",
-        body: JSON.stringify({
-          product_slug: draft.product_slug,
-          payload: draft.payload,
-          approved_payload: draft.approved_payload,
-          baseline_snapshot: draft.baseline_snapshot,
-          apply_branch: draft.apply_branch,
-          apply_pr_number: draft.apply_pr_number,
-          preview_verified_at: draft.preview_verified_at,
-          published_at: pr.merged_at,
-          published_commit_sha: pr.merge_commit_sha,
-          published_by: user.id,
-        }),
+        headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+        body: JSON.stringify({id:archiveId(REPO,draft.apply_pr_number),...expected,published_by:user.id}),
       });
-      if (!historyRes.ok) throw new Error("Could not archive published change.");
-
+      if (!historyRes.ok) throw Error("Could not archive published change.");
+      const created = await historyRes.json();
+      inserted = Array.isArray(created) && created.length === 1 && archiveMatches(created[0],expected);
+      existing = await readArchive();
+      if (existing.length !== 1 || !archiveMatches(existing[0],expected)) return json(res,409,{error:"Publish archive not uniquely confirmed; draft preserved."});
+    }
+    if (inserted) {
       await supabaseFetch("/rest/v1/draft_audit_log", token, {
         method: "POST",
         body: JSON.stringify({
@@ -167,12 +186,12 @@ export default async function handler(req, res) {
       });
 
       social = await createProductSocialShadowEvent({ draft, token, userId: user.id, pr });
-    } else {
-      social = { status: "publish_history_already_exists" };
     }
 
-    const deleteRes = await supabaseFetch(`/rest/v1/product_drafts?product_slug=eq.${encodeURIComponent(slug)}`, token, { method: "DELETE" });
+    const deleteRes = await supabaseFetch("/rest/v1/rpc/cc_close_product_revision", token, { method: "POST", body: JSON.stringify({ expected: draft }) });
     if (!deleteRes.ok) throw new Error("Published change was archived but active draft could not be cleared.");
+    const deleted = await deleteRes.json();
+    if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.id !== draft.id) return json(res,409,{error:"Draft revision changed or was already closed; no deletion confirmed."});
 
     return json(res, 200, {
       ok: true,
