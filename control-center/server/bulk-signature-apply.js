@@ -1,3 +1,4 @@
+import {signatureReleaseState} from "../lib/signature-release-status.mjs";
 import {createHmac,createHash,timingSafeEqual,randomUUID} from "node:crypto";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -156,6 +157,14 @@ export default async function handler(req,res){
   const admins=await readJson(ar,"Admin lookup");
   if(!ar.ok||!Array.isArray(admins)||!admins.length)return json(res,403,{error:"PlayNice admin access required."});
   const body=req.body||{},action=body.action;
+  if(action==="signature-release-status"){
+   const slug=body.slug,number=body.pr,branch=body.branch;
+   if(!slugOk(slug)||!Number.isSafeInteger(number)||number<1||typeof branch!=="string"||!branch.startsWith("cc-signature-update-"+slug+"-")||!/^[a-f0-9]{16}$/.test(branch.slice(("cc-signature-update-"+slug+"-").length)))return json(res,400,{error:"Invalid Signature release reference."});
+   const pr=await github(root+"/pulls/"+number);
+   if(pr.head?.ref!==branch||pr.head?.repo?.full_name!==REPO||pr.base?.ref!=="main")return json(res,409,{error:"Signature release reference does not match the PR."});
+   const statuses=pr.merged&&sha(pr.merge_commit_sha)?(await github(root+"/commits/"+pr.merge_commit_sha+"/status")).statuses||[]:[];
+   return json(res,200,{ok:true,state:signatureReleaseState(pr,statuses),pr:number,merged:Boolean(pr.merged)});
+  }
   if(action==="publish-signature-preview"||action==="inspect-signature-update"){
    const slug=body.slug;
    if(!slugOk(slug))throw Error("Invalid product slug.");

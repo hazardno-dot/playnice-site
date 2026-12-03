@@ -30,3 +30,5 @@ export async function createHdPreview(token,slug,blob){return request(token,{act
 export async function signatureUpdatePayload(slug,blob,thumbnail,hd){return {slug,main:await encode(blob),thumb:await encode(thumbnail),...(hd?{hd:await encode(hd)}:{})};}
 export function inspectSignatureUpdate(token,payload){return request(token,{action:"inspect-signature-update",...payload});}
 export function publishSignatureUpdate(token,payload,proof){return request(token,{action:"publish-signature-preview",...payload,proof});}
+
+export function readSignatureRelease(token,slug,publication){return request(token,{action:"signature-release-status",slug,pr:publication.pr,branch:publication.branch});}

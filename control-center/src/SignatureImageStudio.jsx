@@ -4,7 +4,7 @@ import {renderSignatureImage,SIGNATURE_DEFAULTS} from "./signatureImageEngine.mj
 import "./signature-image-studio.css";
 import SignatureHdPilot from "./SignatureHdPilot";
 import {supabase} from "./supabase";
-import {signatureUpdatePayload,inspectSignatureUpdate,publishSignatureUpdate} from "./signatureBulkApply.mjs";
+import {signatureUpdatePayload,inspectSignatureUpdate,publishSignatureUpdate,readSignatureRelease} from "./signatureBulkApply.mjs";
 
 const template="/playnice-signature-decant-master.webp";
 // Initial crop calibration; verify against the actual photograph in preview.
@@ -29,6 +29,20 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const [busy,setBusy]=useState(false);
   const [approvedResult,setApprovedResult]=useState(null),[editHd,setEditHd]=useState(null),[publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState("");
   const [updatePlan,setUpdatePlan]=useState(null);
+  const [release,setRelease]=useState(null),[checkingRelease,setCheckingRelease]=useState(false),[releaseError,setReleaseError]=useState(""),[hdReset,setHdReset]=useState(0);
+  const receiptKey="pn-signature-release:"+slug;
+  const [receipt,setReceipt]=useState(()=>{try{const r=JSON.parse(localStorage.getItem(receiptKey));return Number.isSafeInteger(r?.pr)&&typeof r.branch==="string"?r:null;}catch{return null;}});
+  const finished=release?.merged||release?.state==="closed";
+  async function refreshRelease(){
+    if(!receipt||checkingRelease)return;
+    setCheckingRelease(true);setReleaseError("");
+    try{const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw Error("Admin session expired.");
+      const next=await readSignatureRelease(session.access_token,slug,receipt);setRelease(next);
+      if(next.merged||next.state==="closed"){setApprovedResult(null);setUpdatePlan(null);setPublication(null);setHdReset(n=>n+1);}
+    }catch(e){setReleaseError(e.message);}finally{setCheckingRelease(false);}
+  }
+  function startNextUpdate(){if(!finished||checkingRelease)return;try{localStorage.removeItem(receiptKey);}catch{}setReceipt(null);setRelease(null);setReleaseError("");setApprovedResult(null);setPublication(null);setUpdatePlan(null);setPublishError("");}
+
   const file=localFile||sourceFile;
   useEffect(()=>{
     try { localStorage.setItem("pn-signature-v2-master:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
@@ -82,7 +96,7 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const currentResult=Boolean(result&&result.renderSource===source&&result.renderFile===file&&result.renderName===name&&result.renderSettings===settings&&result.renderLabel===labelRect&&!busy&&!sourceLoading);
   const hdKey=JSON.stringify([name,result?.color||settings.color,settings.ratio,settings.gap,settings.bottomOffset,settings.showName,settings.capColor,settings.liquidColor,JSON.stringify(labelRect)]);
   const matchingHd=editHd?.settingsKey===hdKey?editHd.blob:null;
-  const canPublish=existingMode&&currentResult&&approvedResult===result&&!publishing&&!publication;
+  const canPublish=existingMode&&currentResult&&approvedResult===result&&!publishing&&!publication&&!receipt;
   useEffect(()=>{setApprovedResult(null);setPublication(null);setPublishError("");setUpdatePlan(null);},[result,matchingHd]);
   async function publishSignature(){
     if(!canPublish)return;
@@ -92,7 +106,9 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
       if(!session?.access_token)throw Error("Admin session expired.");
       const payload=await signatureUpdatePayload(slug,result.blob,result.thumbnail,matchingHd);
       if(!updatePlan){const plan=await inspectSignatureUpdate(session.access_token,payload);setUpdatePlan(plan);if(plan.needsHd)throw Error("Published HD exists. Approve matching HD before updating the standard composition.");if(!plan.plan.paths.length)setPublication({unchanged:true});return;}
-      setPublication(await publishSignatureUpdate(session.access_token,payload,updatePlan.proof));
+      const next=await publishSignatureUpdate(session.access_token,payload,updatePlan.proof);setPublication(next);
+      if(next.pr&&next.branch){const r={pr:next.pr,branch:next.branch};setReceipt(r);setRelease(null);try{localStorage.setItem(receiptKey,JSON.stringify(r));}catch{}}
+
     }catch(e){setPublishError(e.message);}finally{setPublishing(false);}
   }
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
@@ -140,16 +156,23 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
-    <SignatureHdPilot key={slug} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} unifiedUpdate={existingMode} />
+    <SignatureHdPilot key={slug+":"+hdReset} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} unifiedUpdate={existingMode} />
     {existingMode&&<fieldset className="signature-control-group">
       <legend>Signature update</legend>
       <small>One update for standard and HD images. Compares generated files against published GitHub content; only different files are included. Originals stay unchanged.</small>
-      <small>Candidates: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
+      {!receipt&&<><small>Candidates: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
       <label><input type="checkbox" checked={currentResult&&approvedResult===result} disabled={!currentResult||publishing||!!publication} onChange={e=>setApprovedResult(e.target.checked?result:null)}/> I reviewed the composition and approve checking the update.</label>
       <div className="signature-hd-actions"><button type="button" className="signature-hd-publish" disabled={!canPublish||!!updatePlan?.needsHd} onClick={publishSignature}>{publishing?"Processing…":updatePlan?"Create Signature Update PR":"Check Signature changes"}</button></div>
       {updatePlan&&!publication&&<small>{updatePlan.plan.paths.length? "Changed files: "+updatePlan.plan.paths.map(p=>p.includes("/hd/")?"HD 1200":p.includes("/thumbs/")?"Thumbnail 320":"Standard 600").join(" · "):"No changed files."}</small>}
       {publishError&&<p role="alert">{publishError}</p>}
-      {publication&&(publication.unchanged?<small>Already published, no change needed.</small>:<a href={publication.url} target="_blank" rel="noreferrer">Open Draft PR #{publication.pr} — visual QA required</a>)}
+      {publication?.unchanged&&<small>Already on main, no change needed.</small>}</>}
+      {receipt&&<div className="signature-control-group" role="status">
+        <strong>{({draft:"Draft PR — visual QA required",open:"PR open — awaiting merge",merged:"Merged — deployment not confirmed",deploying:"Merged — production deploying",published:"Published — production deployment completed","deployment-failed":"Merged — production deployment failed",closed:"Closed without merge"})[release?.state]||"PR created — refresh to verify status"} · #{receipt.pr}</strong>
+        <a href={"https://github.com/hazardno-dot/playnice-site/pull/"+receipt.pr} target="_blank" rel="noreferrer">Open PR #{receipt.pr}</a>
+        <div className="signature-hd-actions"><button type="button" disabled={checkingRelease} onClick={refreshRelease}>{checkingRelease?"Checking…":"Refresh status"}</button>{finished&&<button type="button" disabled={checkingRelease} onClick={startNextUpdate}>Start new update</button>}</div>
+        {releaseError&&<p role="alert">{releaseError}</p>}
+        <small>Status is checked only when you click Refresh status. Published refers to the merge commit deployment.</small>
+      </div>}
     </fieldset>}
     <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
