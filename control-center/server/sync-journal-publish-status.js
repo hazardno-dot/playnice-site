@@ -1,3 +1,4 @@
+import { JOURNAL_FIELDS, validateJournalRevision, journalRevisionDeleteQuery, journalMediaPath, journalMediaMatches } from "./journal-reconciliation-guard.mjs";
 import { findJournalArticleBlock, normalizeJournalArticle, renderJournalArticle } from "./journal-apply-engine.mjs";
 import { journalPublishedEvent } from "../src/socialEventProducer.mjs";
 
@@ -112,19 +113,28 @@ export default async function handler(req, res) {
     const articleId = Number(req.body?.article_id);
     if (!Number.isInteger(articleId) || articleId <= 0) return json(res, 400, { error: "article_id must be a positive integer." });
 
-    const draftRes = await supabaseFetch(`/rest/v1/journal_drafts?article_id=eq.${articleId}&select=article_id,payload,approved_payload,review_status,apply_branch,apply_pr_number&limit=1`, token);
+    const draftRes = await supabaseFetch(`/rest/v1/journal_drafts?article_id=eq.${articleId}&select=${JOURNAL_FIELDS.join(",")}&limit=2`, token);
     if (!draftRes.ok) return json(res, 400, { error: "Could not load Journal draft." });
-    const [draft] = await draftRes.json();
+    const rows = await draftRes.json();
+    if (!Array.isArray(rows) || rows.length > 1) return json(res,409,{error:"Ambiguous Journal draft identity; draft preserved."});
+    const [draft] = rows;
     if (!draft) return json(res, 200, { ok: true, status: "no_active_draft" });
     if (draft.review_status !== "approved" || !draft.approved_payload) return json(res, 200, { ok: true, status: "not_ready" });
     if (!draft.apply_pr_number || !draft.apply_branch) return json(res, 200, { ok: true, status: "not_ready" });
 
+    if (!validateJournalRevision(draft)) return json(res,409,{error:"Journal draft revision or approval changed; draft preserved."});
     const pr = await github(`/repos/${OWNER}/${REPO_NAME}/pulls/${draft.apply_pr_number}`);
+    if (pr.number !== draft.apply_pr_number || pr.base?.repo?.full_name !== REPO || pr.head?.repo?.full_name !== REPO) return json(res,409,{error:"Tracked Journal PR repository or identity mismatch."});
     if (pr.base?.ref !== "main") return json(res, 409, { error: "Tracked Journal apply PR does not target main." });
     if (pr.head?.ref !== draft.apply_branch) return json(res, 409, { error: "Tracked Journal apply PR head no longer matches the stored apply branch." });
     if (!pr.merged_at) return json(res, 200, { ok: true, status: "not_merged", pr_number: draft.apply_pr_number });
 
-    const file = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${JOURNAL_PATH}?ref=main`);
+    if (pr.merged !== true || !/^[a-f0-9]{40}$/.test(pr.merge_commit_sha || "") || !/^[a-f0-9]{40}$/.test(pr.head?.sha || "")) return json(res,409,{error:"GitHub merge evidence incomplete."});
+    const main = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
+    const ref = main?.object?.sha;
+    if (!/^[a-f0-9]{40}$/.test(ref || "")) return json(res,409,{error:"Main revision unavailable; draft preserved."});
+    const file = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${JOURNAL_PATH}?ref=${ref}`);
+    if (file?.type !== "file" || file.encoding !== "base64" || !file.content) return json(res,409,{error:"Published Journal source unavailable; draft preserved."});
     const source = Buffer.from(file.content, "base64").toString("utf8");
     const located = findJournalArticleBlock(source, articleId);
     if (!located?.block) return json(res, 409, { error: `POST-MERGE SAFETY BLOCK: Journal article #${articleId} is missing from main.` });
@@ -135,10 +145,22 @@ export default async function handler(req, res) {
       return json(res, 409, { error: `POST-MERGE SAFETY BLOCK: Journal article #${articleId} does not match the approved snapshot.` });
     }
 
-    const social = await createJournalSocialShadowEvent({ articleId, payload: approved, token, userId: user.id, pr });
-
-    const deleteRes = await supabaseFetch(`/rest/v1/journal_drafts?article_id=eq.${articleId}&apply_pr_number=eq.${draft.apply_pr_number}`, token, { method: "DELETE" });
+    const mediaPath = journalMediaPath(draft);
+    if (mediaPath) {
+      // Legacy Journal stages store a branch, not an immutable approved blob SHA.
+      // Compare the merged PR head's asset against the observed main asset.
+      const prAsset = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${mediaPath}?ref=${pr.head.sha}`);
+      const liveAsset = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${mediaPath}?ref=${ref}`);
+      if (!journalMediaMatches(prAsset,liveAsset)) return json(res,409,{error:"Published Journal image does not match merged PR; draft preserved."});
+    }
+    const latest = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
+    if (latest?.object?.sha !== ref) return json(res,409,{error:"Main revision changed; draft preserved."});
+    const deleteRes = await supabaseFetch(journalRevisionDeleteQuery(draft), token, { method: "DELETE", headers: { Prefer: "return=representation" } });
     if (!deleteRes.ok) throw new Error("Published Journal article was verified, but active draft could not be cleared.");
+    const deleted = await deleteRes.json();
+    if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.id !== draft.id || deleted[0]?.article_id !== articleId) return json(res,409,{error:"Journal draft revision changed or was already closed; no deletion confirmed."});
+    // Only the request that actually closed the verified revision creates a shadow event.
+    const social = await createJournalSocialShadowEvent({ articleId, payload: approved, token, userId: user.id, pr });
 
     return json(res, 200, {
       ok: true,
@@ -147,6 +169,7 @@ export default async function handler(req, res) {
       pr_number: draft.apply_pr_number,
       merge_commit_sha: pr.merge_commit_sha,
       published_at: pr.merged_at,
+      verified_main_sha: ref,
       social_shadow_event: social,
     });
   } catch (error) {
