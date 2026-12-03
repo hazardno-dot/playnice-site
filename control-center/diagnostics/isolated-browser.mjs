@@ -5,6 +5,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build} from "vite";
 import {chromium} from "playwright";
+import {STRESS_CYCLES,NAVIGATION_SEQUENCE,lifecycleTrend} from "./lifecycle-trend.mjs";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const dist=path.join(root,"dist");
@@ -19,7 +20,7 @@ const session={access_token:token,refresh_token:"fixture-only",token_type:"beare
 const cors={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,HEAD,OPTIONS","access-control-allow-headers":"authorization,apikey,content-type,x-client-info,prefer,range,range-unit,accept,accept-profile,x-supabase-api-version","access-control-expose-headers":"content-range","content-type":"application/json","content-range":"*/0"};
 const stats={fixtureReads:0,fixtureAssets:0,blockedWrites:0,blockedOther:0,blockedSockets:0,pageErrors:0};
 const pixel=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=","base64");
-const routeModules=[];
+const routeModules=[],checkpoints=[];
 let browser,context,report=null,before=null,after=null,failure=null;
 
 // Explicit fixture environment. No dotenv files or real Supabase credentials.
@@ -104,13 +105,19 @@ try{
   await page.getByRole("button",{name:"Start passive capture",exact:true}).click();
   await page.waitForTimeout(500);
   before=await measure(cdp);
-  for(const [group,module] of [["Overview","Overview"],["Manage","Products"],["Manage","Hero"],["Manage","Journal"],["Manage","Products"],["Overview","Overview"],["System","Technical Diagnostics"]]){
-    await nav(page,group,module);
-    if(module!=="Technical Diagnostics")await page.locator(".cc-diagnostics-live").waitFor({state:"visible"});
+  checkpoints.push({cycle:0,phase:"cold",measurement:before});
+  for(let cycle=1;cycle<=STRESS_CYCLES;cycle++){
+    for(const [group,module] of NAVIGATION_SEQUENCE){
+      await nav(page,group,module);
+      if(module!=="Technical Diagnostics")await page.locator(".cc-diagnostics-live").waitFor({state:"visible"});
+    }
+    // Identical screen and active-capture state, with a fixed settling interval.
+    await page.waitForTimeout(1500);
+    const measurement=await measure(cdp);
+    checkpoints.push({cycle,phase:cycle===1?"warmup":"stress",measurement});
+    console.log("CC_DIAGNOSTICS_CHECKPOINT "+JSON.stringify(checkpoints.at(-1)));
   }
-  // Same module and active-capture state as the baseline, before report UI is mounted.
-  await page.waitForTimeout(1500);
-  after=await measure(cdp);
+  after=checkpoints.at(-1).measurement;
   await page.getByRole("button",{name:"Stop & review",exact:true}).click();
   await page.getByText("CAPTURE COMPLETE",{exact:true}).waitFor({state:"visible"});
   const downloadPromise=page.waitForEvent("download");
@@ -121,11 +128,14 @@ try{
   assert.equal(report.stopReason,"manual");
   assert.ok(report.requests>0,"Capture must contain resource entries");
   assert.equal(report.moduleResources.reduce((sum,row)=>sum+row.count,0),report.requests);
-  const expected=["Technical Diagnostics","Overview","Products","Hero","Journal","Products","Overview","Technical Diagnostics"];
+  const expected=["Technical Diagnostics",...Array.from({length:STRESS_CYCLES},()=>NAVIGATION_SEQUENCE.map(([,module])=>module)).flat()];
   let i=0;
   for(const transition of report.transitions)if(transition.module===expected[i])i++;
   assert.equal(i,expected.length,"Expected navigation transitions missing");
-  assert.equal(report.samples.filter(s=>s.phase==="entry").length>=7,true);
+  assert.ok(report.samples.filter(s=>s.phase==="entry").length>=STRESS_CYCLES*NAVIGATION_SEQUENCE.length);
+  assert.equal(report.droppedTransitions,0);
+  assert.equal(report.droppedSamples,0);
+  assert.equal(checkpoints.length,STRESS_CYCLES+1);
   assert.ok(!JSON.stringify(report).includes("fixture@example.invalid"));
   assert.equal(stats.blockedWrites,0,"Unexpected write attempts during passive fixture navigation");
   assert.equal(stats.pageErrors,0,"Unhandled page errors during fixture navigation");
@@ -136,9 +146,10 @@ try{
 }finally{
   if(context)await context.close().catch(()=>{});
   if(browser)await browser.close().catch(()=>{});
-  const output={schemaVersion:1,mode:"isolated-browser-fixture",productionConnected:false,passed:failure===null,failure,stats,routeModules,before,after,report,limitations:["Synthetic empty backend and visual placeholders; not production network timings or real business workflows.","CDP metrics compare two post-GC snapshots in the same active capture state; not proof of leak absence.","No service workers, real Realtime messages, active drafts, publishing, messaging or order writes tested."]};
+  const trend=lifecycleTrend(checkpoints);
+  const output={schemaVersion:2,mode:"isolated-browser-fixture",productionConnected:false,passed:failure===null,failure,stats,routeModules,before,after,checkpoints,trend,report,limitations:["Synthetic empty backend and visual placeholders; not production network timings or real business workflows.","CDP metrics compare post-GC checkpoints on the same module during capture. First navigation cycle is warmup; trend thresholds are heuristic, not proof of leak presence or absence. Collector accumulation contributes to memory.","No service workers, real Realtime messages, active drafts, publishing, messaging or order writes tested."]};
   const file=path.join(root,"diagnostics-fixture-report.json");
   await fs.writeFile(file,JSON.stringify(output,null,2));
-  console.log("CC_DIAGNOSTICS_FIXTURE_RESULT "+JSON.stringify({passed:output.passed,failure,stats,routeModules,before,after,requests:report?.requests??null,transitions:report?.transitions?.length??null}));
+  console.log("CC_DIAGNOSTICS_FIXTURE_RESULT "+JSON.stringify({passed:output.passed,failure,stats,routeModules,before,after,checkpoints,trend,requests:report?.requests??null,transitions:report?.transitions?.length??null}));
   console.log("Fixture report: "+file);
 }

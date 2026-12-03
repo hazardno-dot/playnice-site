@@ -8,3 +8,6 @@ assert.ok(!runner.includes("ws.connectToServer("));
 assert.ok(!workflow.includes("secrets."));
 assert.ok(workflow.includes("persist-credentials: false"));
 console.log("Isolated browser diagnostics safety contracts passed");
+
+for(const token of ['STRESS_CYCLES','NAVIGATION_SEQUENCE','lifecycleTrend(checkpoints)','checkpoints.push','report.droppedSamples,0','report.droppedTransitions,0'])assert.ok(runner.includes(token),token);
+assert.ok(workflow.includes("runs-on: ubuntu-24.04"));
