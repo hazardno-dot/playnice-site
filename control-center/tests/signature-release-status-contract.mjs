@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {signatureReleaseState as state} from "../lib/signature-release-status.mjs";
+assert.equal(state({state:"open",draft:true}),"draft");
+assert.equal(state({state:"open",draft:false}),"open");
+assert.equal(state({state:"closed",merged:false}),"closed");
+const merged={state:"closed",merged:true};
+const status=(state,description)=>[{context:"Vercel – playnice-site",state,description}];
+assert.equal(state(merged),"merged");
+assert.equal(state(merged,status("success","Canceled by Ignored Build Step")),"merged");
+assert.equal(state(merged,status("success","Deployment has completed")),"published");
+assert.equal(state(merged,status("pending","Vercel is deploying your app")),"deploying");
+assert.equal(state(merged,status("failure","Deployment failed")),"deployment-failed");
+console.log("PASS Signature release state distinguishes merge and production");

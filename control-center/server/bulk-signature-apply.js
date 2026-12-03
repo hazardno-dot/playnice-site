@@ -1,4 +1,5 @@
-import {createHmac,timingSafeEqual,randomUUID} from "node:crypto";
+import {signatureReleaseState} from "../lib/signature-release-status.mjs";
+import {createHmac,createHash,timingSafeEqual,randomUUID} from "node:crypto";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -156,23 +157,49 @@ export default async function handler(req,res){
   const admins=await readJson(ar,"Admin lookup");
   if(!ar.ok||!Array.isArray(admins)||!admins.length)return json(res,403,{error:"PlayNice admin access required."});
   const body=req.body||{},action=body.action;
-  if(action==="publish-signature-preview"){
+  if(action==="signature-release-status"){
+   const slug=body.slug,number=body.pr,branch=body.branch;
+   if(!slugOk(slug)||!Number.isSafeInteger(number)||number<1||typeof branch!=="string"||!branch.startsWith("cc-signature-update-"+slug+"-")||!/^[a-f0-9]{16}$/.test(branch.slice(("cc-signature-update-"+slug+"-").length)))return json(res,400,{error:"Invalid Signature release reference."});
+   const pr=await github(root+"/pulls/"+number);
+   if(pr.head?.ref!==branch||pr.head?.repo?.full_name!==REPO||pr.base?.ref!=="main")return json(res,409,{error:"Signature release reference does not match the PR."});
+   const statuses=pr.merged&&sha(pr.merge_commit_sha)?(await github(root+"/commits/"+pr.merge_commit_sha+"/status")).statuses||[]:[];
+   return json(res,200,{ok:true,state:signatureReleaseState(pr,statuses),pr:number,merged:Boolean(pr.merged)});
+  }
+  if(action==="publish-signature-preview"||action==="inspect-signature-update"){
    const slug=body.slug;
    if(!slugOk(slug))throw Error("Invalid product slug.");
    const main=await mainSnapshot();
    const paths=signaturePaths(slug),hdPath=prefix+"signature/hd/"+slug+".webp";
    if(!paths.every(p=>main.paths.has(p)))throw Error("Published Signature pair required.");
-   if(main.paths.has(hdPath)&&!body.hd)return json(res,409,{error:"This product has published HD media. Approve a matching HD source before updating Signature colors."});
+
    const contents=[image(body.main,600,500000),image(body.thumb,320,30000)];
    if(body.hd){paths.push(hdPath);contents.push(image(body.hd,1200,200000));}
-   const entries=[];
-   for(let i=0;i<paths.length;i++){
-    const blob=await github(root+"/git/blobs",{method:"POST",body:JSON.stringify({content:contents[i],encoding:"base64"})});
-    if(!sha(blob.sha))throw Error("Invalid Git blob response.");
-    if(main.paths.get(paths[i])!==blob.sha)entries.push({path:paths[i],mode:"100644",type:"blob",sha:blob.sha});
+   const hashes=contents.map(content=>{const bytes=Buffer.from(content,"base64");return createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");});
+   const changed=paths.map((path,i)=>({path,sha:hashes[i],i})).filter(x=>main.paths.get(x.path)!==x.sha);
+   const needsHd=main.paths.has(hdPath)&&!body.hd&&changed.some(x=>x.path!==hdPath);
+   const plan={base:main.head,slug,hashes,paths:changed.map(x=>x.path)};
+   if(action==="inspect-signature-update")return json(res,200,{ok:true,plan,needsHd,proof:sign(plan)});
+   if(needsHd)return json(res,409,{error:"This product has published HD media. Approve a matching HD source before updating Signature colors."});
+   if(body.proof&&!verified(plan,body.proof))return json(res,409,{error:"Published media or composition changed. Review the update again."});
+   if(!changed.length)return json(res,200,{ok:true,unchanged:true});
+   const branch="cc-signature-update-"+slug+"-"+createHash("sha256").update(JSON.stringify(plan)).digest("hex").slice(0,16);
+   const openPr=async()=>{const prs=await github(root+"/pulls?state=open&head="+encodeURIComponent(OWNER+":"+branch));return prs[0];};
+   const existing=await readRef(branch);
+   if(existing){
+    const pr=await openPr();
+    if(pr)return json(res,200,{ok:true,pr:pr.number,url:pr.html_url,branch,files:changed.length});
+    const ec=await github(root+"/git/commits/"+existing.object.sha);
+    const et=await github(root+"/git/trees/"+ec.tree.sha+"?recursive=1");
+    const em=new Map(et.tree.filter(x=>x.type==="blob").map(x=>[x.path,x.sha]));
+    if(et.truncated||ec.parents?.[0]?.sha!==main.head||changed.some(x=>em.get(x.path)!==x.sha)||[...em].some(([path,hash])=>hash!==(changed.find(x=>x.path===path)?.sha||main.paths.get(path)))||[...main.paths.keys()].some(path=>!em.has(path)))return json(res,409,{error:"Existing update branch differs. Inspect before retry."});
+    const pr2=await github(root+"/pulls",{method:"POST",body:JSON.stringify({title:"Signature update — "+slug,head:branch,base:"main",draft:true,body:"Approved Signature outputs only. Visual QA required."})});
+    return json(res,200,{ok:true,pr:pr2.number,url:pr2.html_url,branch,files:changed.length});
    }
-   if(!entries.length)return json(res,200,{ok:true,unchanged:true});
-   const branch="cc-signature-edit-"+slug+"-"+randomUUID().slice(0,12);
+   const entries=await Promise.all(changed.map(async x=>{
+    const blob=await github(root+"/git/blobs",{method:"POST",body:JSON.stringify({content:contents[x.i],encoding:"base64"})});
+    if(blob.sha!==x.sha)throw Error("Invalid Git blob response.");
+    return {path:x.path,mode:"100644",type:"blob",sha:blob.sha};
+   }));
    const tree=await github(root+"/git/trees",{method:"POST",body:JSON.stringify({base_tree:main.tree,tree:entries})});
    const commit=await github(root+"/git/commits",{method:"POST",body:JSON.stringify({message:"Signature appearance: "+slug,tree:tree.sha,parents:[main.head]})});
    const latest=await github(root+"/git/ref/heads/main");

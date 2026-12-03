@@ -4,8 +4,10 @@ async function encode(blob){
  return btoa(s);
 }
 async function request(token,body){
- const response=await fetch("/api/bulk-signature-apply",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
- const data=await response.json();
+ let response;
+ try{response=await fetch("/api/bulk-signature-apply",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});}catch(e){throw Error("Network request failed. Check connection and retry; the same Signature update can recover its existing draft PR.");}
+ const raw=await response.text();let data;
+ try{data=JSON.parse(raw);}catch{throw Error("Server returned HTTP "+response.status+" without a JSON response. Retry after checking deployment logs.");}
  if(!response.ok)throw Error(data.error||"Bulk apply request failed.");
  return data;
 }
@@ -25,4 +27,8 @@ export function finalizeBulkSignature(token,prepared){return request(token,{acti
 
 export async function createHdPreview(token,slug,blob){return request(token,{action:"publish-hd-preview",slug,hd:await encode(blob)});}
 
-export async function createSignaturePreview(token,slug,blob,thumbnail,hd){return request(token,{action:"publish-signature-preview",slug,main:await encode(blob),thumb:await encode(thumbnail),...(hd?{hd:await encode(hd)}:{})});}
+export async function signatureUpdatePayload(slug,blob,thumbnail,hd){return {slug,main:await encode(blob),thumb:await encode(thumbnail),...(hd?{hd:await encode(hd)}:{})};}
+export function inspectSignatureUpdate(token,payload){return request(token,{action:"inspect-signature-update",...payload});}
+export function publishSignatureUpdate(token,payload,proof){return request(token,{action:"publish-signature-preview",...payload,proof});}
+
+export function readSignatureRelease(token,slug,publication){return request(token,{action:"signature-release-status",slug,pr:publication.pr,branch:publication.branch});}
