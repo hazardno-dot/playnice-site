@@ -11,7 +11,8 @@ assert.ok(notesManager.includes('/api/reconcile-note-drafts'), "Notes Manager mu
 assert.ok(notesManager.includes('window.addEventListener("focus", onFocus)'), "Notes reconciliation must run again when the admin returns to Control Center.");
 assert.ok(noteApplyManager.includes("Close after merge"), "Notes apply UI must expose a manual close-after-merge fallback.");
 assert.ok(noteApplyManager.includes('body: JSON.stringify({ note_key: noteKey })'), "Manual Notes cleanup must target the selected note.");
-assert.ok(reconcileApi.includes("pr?.merged_at"), "Notes reconciliation must require GitHub merge evidence.");
+const guard = fs.readFileSync("control-center/server/note-reconciliation-guard.mjs", "utf8");
+assert.ok(guard.includes("pr?.merged_at"), "Notes reconciliation must require GitHub merge evidence.");
 assert.ok(reconcileApi.includes('method: "DELETE"'), "Merged Notes drafts must be removed from the active workflow table.");
 assert.ok(reconcileApi.includes("PR #") && reconcileApi.includes("is not merged yet"), "Manual cleanup must refuse to close an unmerged PR.");
 

@@ -1,3 +1,4 @@
+import { NOTE_SOURCE_PATH, NOTE_ASSET_ROOT, SNAPSHOT_FIELDS, validateReconciliationDraft, verifyTrackedNotePr, verifyPublishedNote, revisionDeleteQuery } from "./note-reconciliation-guard.mjs";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -66,7 +67,7 @@ export default async function handler(req, res) {
     if (noteKey && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(noteKey)) return json(res, 400, { error: "note_key must be a canonical lowercase slug." });
 
     const query = [
-      "/rest/v1/note_drafts?select=note_key,review_status,apply_pr_number,apply_branch",
+      "/rest/v1/note_drafts?select="+SNAPSHOT_FIELDS.join(","),
       "review_status=eq.approved",
       "apply_pr_number=not.is.null",
       noteKey ? `note_key=eq.${encodeURIComponent(noteKey)}` : "",
@@ -84,27 +85,39 @@ export default async function handler(req, res) {
     const pending = [];
 
     for (const draft of drafts) {
-      const pr = await github(`/repos/${OWNER}/${REPO_NAME}/pulls/${draft.apply_pr_number}`);
-      if (!pr?.merged_at) {
-        pending.push({ note_key: draft.note_key, pr_number: draft.apply_pr_number, state: pr?.state || null });
-        continue;
+      const defer = reason => pending.push({ note_key: draft.note_key, pr_number: draft.apply_pr_number, reason });
+      const draftError = validateReconciliationDraft(draft);
+      if (draftError) { defer(draftError); continue; }
+      try {
+        const pr = await github(`/repos/${OWNER}/${REPO_NAME}/pulls/${draft.apply_pr_number}`);
+        const prError = verifyTrackedNotePr(draft, pr, REPO);
+        if (prError) { defer(prError); continue; }
+        // Resolve main once, then verify both objects from the same immutable commit.
+        const main = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
+        const ref = main?.object?.sha;
+        if (!/^[a-f0-9]{40}$/.test(ref || "")) { defer("main_revision_unavailable"); continue; }
+        const sourceFile = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${NOTE_SOURCE_PATH}?ref=${ref}`);
+        if (sourceFile?.type !== "file" || sourceFile.encoding !== "base64" || !sourceFile.content) { defer("published_source_unavailable"); continue; }
+        const asset = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${NOTE_ASSET_ROOT}/${draft.note_key}.webp?ref=${ref}`);
+        const contentError = verifyPublishedNote(draft, Buffer.from(sourceFile.content,"base64").toString("utf8"), asset);
+        if (contentError) { defer(contentError); continue; }
+        // Guard against main changing during verification; the DB delete itself is conditional.
+        const latest = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
+        if (latest?.object?.sha !== ref) { defer("main_revision_changed"); continue; }
+        const deleteRes = await supabaseFetch(revisionDeleteQuery(draft), auth.token, { method: "DELETE", headers: { Prefer: "return=representation" } });
+        const deleted = await safeJson(deleteRes);
+        if (!deleteRes.ok || !Array.isArray(deleted) || deleted.length !== 1 || deleted[0]?.note_key !== draft.note_key) { defer("revision_not_confirmed"); continue; }
+        reconciled.push({ note_key: draft.note_key, pr_number: draft.apply_pr_number, merged_at: pr.merged_at, merge_commit_sha: pr.merge_commit_sha, verified_main_sha: ref });
+      } catch {
+        // One unverifiable draft must not stop other drafts, or be reported closed.
+        defer("verification_unavailable");
       }
-
-      const deleteRes = await supabaseFetch(`/rest/v1/note_drafts?note_key=eq.${encodeURIComponent(draft.note_key)}`, auth.token, { method: "DELETE" });
-      if (!deleteRes.ok) throw new Error(`PR #${draft.apply_pr_number} is merged, but the Notes draft could not be closed.`);
-
-      reconciled.push({
-        note_key: draft.note_key,
-        pr_number: draft.apply_pr_number,
-        merged_at: pr.merged_at,
-        merge_commit_sha: pr.merge_commit_sha || null,
-      });
     }
 
     if (noteKey && !reconciled.length) {
       const item = pending[0];
       return json(res, 409, {
-        error: item ? `PR #${item.pr_number} is not merged yet. Merge it before closing this Notes draft.` : "This Notes draft is not ready to close.",
+        error: item?.reason === "not_merged" ? `PR #${item.pr_number} is not merged yet. Merge it before closing this Notes draft.` : `Notes draft preserved: ${item?.reason || "verification_incomplete"}.`,
         pending,
       });
     }
