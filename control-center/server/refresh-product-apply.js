@@ -1,3 +1,5 @@
+import { productMediaPlan } from "../lib/product-media-plan.mjs";
+import { planRefreshMediaEntries } from "../lib/product-refresh-media.mjs";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -32,7 +34,7 @@ async function github(path, options = {}) {
     },
   });
   const data = response.status === 204 ? null : await response.json();
-  if (!response.ok) throw new Error(data?.message || `GitHub request failed (${response.status})`);
+  if (!response.ok) { const error = new Error(data?.message || `GitHub request failed (${response.status})`); error.status = response.status; throw error; }
   return data;
 }
 
@@ -242,8 +244,8 @@ function renameNamedObjectKey(source, oldKey, newKey, label) {
     + source.slice(oldMatch.index + oldMatch[0].length);
 }
 
-async function readMainFile(path) {
-  const file = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}?ref=main`);
+async function readMainFile(path, ref = "main") {
+  const file = await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}?ref=${encodeURIComponent(ref)}`);
   return {
     path,
     source: Buffer.from(file.content, "base64").toString("utf8"),
@@ -319,9 +321,22 @@ export default async function handler(req, res) {
     const oldName = String(baselineCore.name || "");
     const newName = String(approvedCore.name || oldName);
     const files = [];
+    const mainRef = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
+    const baseSha = mainRef?.object?.sha;
+    if (!/^[a-f0-9]{40}$/.test(baseSha || "")) return json(res,409,{error:"Main revision unavailable."});
+    if (pr.head?.repo?.full_name !== REPO || pr.base?.repo?.full_name !== REPO || draft.apply_branch === "main") return json(res,409,{error:"Invalid Product preview identity."});
+    const mediaPaths = productMediaPlan(slug,approved.mediaStage);
+    const mediaEntries = await planRefreshMediaEntries({
+      paths:mediaPaths, stage:approved.mediaStage, baseSha,
+      resolveStage:async branch=>(await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/${encodeURIComponent(branch)}`))?.object?.sha,
+      readFile:async(path,ref)=>{
+        try{return await github(`/repos/${OWNER}/${REPO_NAME}/contents/${path}?ref=${encodeURIComponent(ref)}`);}
+        catch(error){if(error.status===404)return null;throw error;}
+      }
+    });
 
     {
-      const file = await readMainFile("playnice-site/src/data/products/index.js");
+      const file = await readMainFile("playnice-site/src/data/products/index.js", baseSha);
       const located = findProductBlock(file.source, slug);
       let block = located.block;
 
@@ -343,7 +358,7 @@ export default async function handler(req, res) {
       const baselineWear = baseline.wear || baselineCore.wear || {};
       const approvedWear = approved.wear || approvedCore.wear || {};
       if (stable(baselineWear) !== stable(approvedWear) || oldName !== newName) {
-        const file = await readMainFile("playnice-site/src/data/products/productWearContext.js");
+        const file = await readMainFile("playnice-site/src/data/products/productWearContext.js", baseSha);
         const located = findNamedObjectBlock(file.source, oldName, "Wear Context");
         let block = located.block;
         for (const lang of ["sr", "en"]) {
@@ -359,7 +374,7 @@ export default async function handler(req, res) {
       const baselineCopy = baseline.copy || {};
       const approvedCopy = approved.copy || {};
       if (stable(baselineCopy) !== stable(approvedCopy) || oldName !== newName) {
-        const file = await readMainFile("playnice-site/src/data/products/productCopy.js");
+        const file = await readMainFile("playnice-site/src/data/products/productCopy.js", baseSha);
         const located = findNamedObjectBlock(file.source, oldName, "Product Copy");
         let block = located.block;
         const arrayFields = new Set(["dominantNotes", "tags"]);
@@ -388,7 +403,7 @@ export default async function handler(req, res) {
       const baselineDiscovery = baseline.discovery || baselineCore.discovery || {};
       const approvedDiscovery = approved.discovery || approvedCore.discovery || {};
       if (stable(baselineDiscovery) !== stable(approvedDiscovery)) {
-        const file = await readMainFile("playnice-site/src/data/products/discoveryProfiles.js");
+        const file = await readMainFile("playnice-site/src/data/products/discoveryProfiles.js", baseSha);
         const located = findNamedObjectBlock(file.source, slug, "Discovery Profiles");
         let block = located.block;
         const fields = Array.from(new Set([
@@ -403,12 +418,9 @@ export default async function handler(req, res) {
       }
     }
 
-    if (!files.length) return json(res, 409, { error: "No supported approved changes remain to refresh." });
-
-    const mainRef = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
-    const baseSha = mainRef.object.sha;
+    if (!files.length && !mediaEntries.length) return json(res, 409, { error: "No supported approved changes remain to refresh." });
     const mainCommit = await github(`/repos/${OWNER}/${REPO_NAME}/git/commits/${baseSha}`);
-    const treeEntries = [];
+    const treeEntries = [...mediaEntries];
     for (const file of files) {
       treeEntries.push({
         path: file.path,
@@ -430,6 +442,8 @@ export default async function handler(req, res) {
         parents: [baseSha],
       }),
     });
+    const latestMain = await github(`/repos/${OWNER}/${REPO_NAME}/git/ref/heads/main`);
+    if (latestMain?.object?.sha !== baseSha) return json(res,409,{error:"LIVE DRIFT: main changed during refresh."});
     await github(`/repos/${OWNER}/${REPO_NAME}/git/refs/heads/${encodeURIComponent(draft.apply_branch)}`, {
       method: "PATCH",
       body: JSON.stringify({ sha: commit.sha, force: true }),
@@ -456,7 +470,7 @@ export default async function handler(req, res) {
           pr_number: draft.apply_pr_number,
           base_sha: baseSha,
           refresh_commit_sha: commit.sha,
-          files: files.map((file) => file.path),
+          files: treeEntries.map((file) => file.path),
           version: "2.8-refresh",
         },
       }),
@@ -471,7 +485,7 @@ export default async function handler(req, res) {
       pr_url: `https://github.com/${REPO}/pull/${draft.apply_pr_number}`,
       base_sha: baseSha,
       commit_sha: commit.sha,
-      files: files.map((file) => file.path),
+      files: treeEntries.map((file) => file.path),
       refreshed_at: refreshedAt,
     });
   } catch (error) {
