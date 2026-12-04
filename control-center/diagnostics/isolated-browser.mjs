@@ -73,7 +73,7 @@ async function fixtureRoute(route){
   return route.abort("blockedbyclient");
 }
 
-const editorResults=[];
+const editorResults=[],networkResults=[];
 async function editorFixture(){
   const ctx=await browser.newContext({serviceWorkers:"block",viewport:{width:1440,height:1000}});
   const stamp="2026-01-01T12:00:00Z", later="2026-01-01T12:01:00Z";
@@ -87,6 +87,8 @@ async function editorFixture(){
   const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
   let sourceHold=null,messageHold=null,unexpectedWrites=0,errors=0;
   const subscriptions=new Map();
+  const reads=[];
+  let candidateHold=null;
   const ids={next:0};
   const wait=async(predicate,label)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}console.log("CC_EDITOR_FIXTURE_TIMEOUT "+label);assert.fail(label);};
   const bounded=async(promise,label)=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),10000);})]);}finally{clearTimeout(timer);}};
@@ -121,7 +123,15 @@ async function editorFixture(){
         if(method==="OPTIONS")return route.fulfill({status:204,headers:{...cors,"access-control-allow-methods":"GET,HEAD,POST,OPTIONS"}});
         if(u.pathname==="/auth/v1/token"&&method==="POST")return json(session);
         if(method==="GET"){
-          if(u.pathname==="/rest/v1/social_events")return json(events);
+          if(u.pathname.startsWith("/rest/v1/"))reads.push({table:u.pathname.split("/").at(-1),select:u.searchParams.get("select"),id:u.searchParams.get("id"),status:u.searchParams.get("status")});
+          if(u.pathname==="/rest/v1/social_events"){
+            if(u.searchParams.has("id"))return json(events.filter(row=>row.id===u.searchParams.get("id").replace(/^eq\./,"")));
+            if(u.searchParams.has("status")){
+              if(candidateHold)await candidateHold.promise;
+              return json(events.filter(row=>["ready","scheduled"].includes(row.status)));
+            }
+            return json(events);
+          }
           if(u.pathname==="/rest/v1/social_inbox_threads")return json(threads);
           if(u.pathname==="/rest/v1/social_inbox_drafts")return json(drafts);
           if(u.pathname==="/rest/v1/social_inbox_messages"){
@@ -146,8 +156,36 @@ async function editorFixture(){
     page.setDefaultTimeout(15000);
     page.on("pageerror",()=>errors++);
     await page.goto(origin+"/",{waitUntil:"domcontentloaded"});
+    await page.locator(".topbar h1").filter({hasText:/^Overview$/}).waitFor();
+    const networkPass=(name,details)=>{networkResults.push({name,...details});console.log("CC_NETWORK_FIXTURE_PASS "+JSON.stringify(networkResults.at(-1)));};
+    await wait(()=>[...subscriptions.keys()].some(topic=>topic.endsWith(":shell-draft-summary")),"shell consolidated subscription");
+    await wait(()=>reads.some(r=>r.table==="product_drafts"&&r.select?.includes("review_status")&&r.select.includes("payload")),"initial combined product read");
+    await page.waitForTimeout(500);
+    assert.equal(reads.filter(r=>r.table==="social_events").length,0,"Social candidate reads while Overview active");
+    assert.equal([...subscriptions.values()].filter(s=>s.bindings.some(b=>b.table==="social_events")).length,0,"Social subscriptions while Overview active");
+    networkPass("social-idle",{reads:0,subscriptions:0});
+    const shell=[...subscriptions.entries()].find(([topic])=>topic.endsWith(":shell-draft-summary"));
+    assert.deepEqual(shell[1].bindings.map(b=>b.table).sort(),["hero_drafts","journal_drafts","note_drafts","product_drafts"]);
+    const mark=reads.length;
+    const binding=shell[1].bindings.find(b=>b.table==="product_drafts");
+    const payload={ids:[binding.id],data:{schema:"public",table:"product_drafts",type:"UPDATE",commit_timestamp:later,columns:[{name:"product_slug",type:"text"}],record:{product_slug:"fixture-product"},old_record:{},errors:null}};
+    shell[1].ws.send(JSON.stringify(shell[1].array?[shell[1].joinRef,null,shell[0],"postgres_changes",payload]:{topic:shell[0],event:"postgres_changes",ref:null,join_ref:shell[1].joinRef,payload}));
+    await wait(()=>reads.slice(mark).some(r=>r.table==="product_drafts"&&r.select?.includes("payload")&&r.select.includes("review_status")),"targeted shell refresh");
+    await page.waitForTimeout(500);
+    const changed=reads.slice(mark).filter(r=>["product_drafts","hero_drafts","journal_drafts","note_drafts"].includes(r.table));
+    assert.equal(changed.filter(r=>r.table==="product_drafts"&&r.select?.includes("payload")&&r.select.includes("review_status")).length,1);
+    assert.equal(changed.filter(r=>r.table!=="product_drafts").length,0);
+    networkPass("shell-targeted-refresh",{combinedProductReads:1,unrelatedDraftReads:0,shellChannels:1});
+    candidateHold=deferred();
+    const candidateStart=reads.length;
     await page.locator(".cc-primary-nav").getByRole("button",{name:"Social",exact:true}).click();
     await page.locator(".topbar h1").filter({hasText:/^Social$/}).waitFor();
+    await wait(()=>reads.slice(candidateStart).some(r=>r.table==="social_events"&&r.status?.includes("ready")),"publish candidate read");
+    await page.waitForTimeout(500);
+    const candidates=reads.slice(candidateStart).filter(r=>r.table==="social_events"&&r.status?.includes("ready"));
+    assert.equal(candidates.length,1,"Three concurrent publish consumers must share one SELECT");
+    candidateHold.resolve();candidateHold=null;
+    networkPass("social-candidate-dedup",{candidateReads:candidates.length});
     const campaign=id=>page.locator('[data-social-event-id="'+id+'"]');
     const caption=page.locator(".social-channel-card").filter({has:page.getByText("Instagram Feed",{exact:true})}).locator("textarea");
     const fb=page.locator(".social-channel-card").filter({has:page.getByText("Facebook",{exact:true})}).locator("textarea");
@@ -161,6 +199,8 @@ async function editorFixture(){
     await value(caption,"Local A edit");
     pass("caption-refresh");
     await campaign("fixture-b").click();await value(caption,"Server B");
+    await wait(()=>reads.some(r=>r.table==="social_events"&&r.id==="eq.fixture-b"),"selected event lookup");
+    networkPass("social-exact-identity",{eventId:"fixture-b"});
     await caption.fill("Local B edit");
     await campaign("fixture-a").click();await value(caption,"Local A edit");
     await campaign("fixture-b").click();await value(caption,"Local B edit");
@@ -179,6 +219,12 @@ async function editorFixture(){
     await journal.getByRole("button",{name:"Close",exact:true}).click();
     pass("picker-close");
     await page.locator(".cc-secondary-nav").getByRole("button",{name:"Inbox",exact:true}).click();
+    await wait(()=>[...subscriptions.values()].every(s=>s.bindings.every(b=>b.table!=="social_events")),"Social subscriptions removed after navigation");
+    const afterSocial=reads.length;
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent("playnice:social-state-updated")));
+    await page.waitForTimeout(400);
+    assert.equal(reads.slice(afterSocial).filter(r=>r.table==="social_events").length,0);
+    networkPass("social-cleanup",{readsAfterExit:0,subscriptionsAfterExit:0});
     const alice=page.locator(".social-inbox-list button").filter({hasText:"Fixture Alice"});
     const bob=page.locator(".social-inbox-list button").filter({hasText:"Fixture Bob"});
     const body=page.locator(".social-inbox-messages");
@@ -282,6 +328,7 @@ try{
   assert.equal(stats.pageErrors,0,"Unhandled page errors during fixture navigation");
   await editorFixture();
   assert.equal(editorResults.length,6,"All targeted editor checks must pass");
+  assert.equal(networkResults.length,5,"All targeted network checks must pass");
 }catch(error){
   // Never export raw errors or stack traces; fixed category and assertion name only.
   failure=error?.name==="AssertionError"?"fixture-assertion-failed":"fixture-runtime-failed";
@@ -290,9 +337,9 @@ try{
   if(context)await context.close().catch(()=>{});
   if(browser)await browser.close().catch(()=>{});
   const trend=lifecycleTrend(checkpoints);
-  const output={schemaVersion:2,mode:"isolated-browser-fixture",productionConnected:false,passed:failure===null,failure,editorResults,stats,routeModules,before,after,checkpoints,trend,report,limitations:["Synthetic empty backend and visual placeholders; not production network timings or real business workflows.","CDP metrics compare post-GC checkpoints on the same module during capture. First navigation cycle is warmup; trend thresholds are heuristic, not proof of leak presence or absence. Collector accumulation contributes to memory.","Active editor scenarios use synthetic drafts, conversations and local Realtime frames; no service workers, real Realtime, publishing, messaging or order writes tested."]};
+  const output={schemaVersion:2,mode:"isolated-browser-fixture",productionConnected:false,passed:failure===null,failure,editorResults,networkResults,stats,routeModules,before,after,checkpoints,trend,report,limitations:["Synthetic empty backend and visual placeholders; not production network timings or real business workflows.","CDP metrics compare post-GC checkpoints on the same module during capture. First navigation cycle is warmup; trend thresholds are heuristic, not proof of leak presence or absence. Collector accumulation contributes to memory.","Active editor scenarios use synthetic drafts, conversations and local Realtime frames; no service workers, real Realtime, publishing, messaging or order writes tested."]};
   const file=path.join(root,"diagnostics-fixture-report.json");
   await fs.writeFile(file,JSON.stringify(output,null,2));
-  console.log("CC_DIAGNOSTICS_FIXTURE_RESULT "+JSON.stringify({passed:output.passed,failure,editorResults,stats,routeModules,before,after,checkpoints,trend,requests:report?.requests??null,transitions:report?.transitions?.length??null}));
+  console.log("CC_DIAGNOSTICS_FIXTURE_RESULT "+JSON.stringify({passed:output.passed,failure,editorResults,networkResults,stats,routeModules,before,after,checkpoints,trend,requests:report?.requests??null,transitions:report?.transitions?.length??null}));
   console.log("Fixture report: "+file);
 }
