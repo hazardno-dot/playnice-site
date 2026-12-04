@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import DraftManager from "./DraftManager";
-import SignatureBulkStudio from "./SignatureBulkStudio";
 import InlineValidationBridge from "./InlineValidationBridge";
 import ProductBulkPasteBridge from "./ProductBulkPasteBridge";
 import ProductMediaUploadBridge from "./ProductMediaUploadBridge";
@@ -45,6 +44,8 @@ import SocialInstagramStoryTestPublishBridge from "./SocialInstagramStoryTestPub
 import MetaConnectionBridge from "./MetaConnectionBridge";
 import "./header-layout.css";
 import "./social-dry-run.css";
+
+const SignatureBulkStudio = lazy(() => import("./SignatureBulkStudio"));
 
 const ACTIVE_MODULE_KEY = "playnice_cc_active_module";
 
@@ -200,6 +201,6 @@ export default function ControlCenterManagers() {
     <SiteHealthOverviewBridge />
     <BrowserQaSiteHealthBridge />
     <BrowserQaOverviewBridge />
-    {slots.apply ? createPortal(<><ControlledApplyManager />{productsVisible && <SignatureBulkStudio />}</>, slots.apply) : <ControlledApplyManager />}
+    {slots.apply ? createPortal(<><ControlledApplyManager />{productsVisible && <Suspense fallback={<div role="status">Loading Signature Studio…</div>}><SignatureBulkStudio /></Suspense>}</>, slots.apply) : <ControlledApplyManager />}
   </>;
 }
