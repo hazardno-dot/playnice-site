@@ -117,7 +117,9 @@ export default function SocialMediaOverrideBridge() {
       .on("postgres_changes", { event: "*", schema: "public", table: "social_events" }, () => loadSelected(true))
       .subscribe();
     return () => supabase.removeChannel(channel);
-  }, [slot]); = event && event.status !== "draft";
+  }, [slot]);
+
+  const immutable = event && event.status !== "draft";
   const carouselActive = Boolean(event?.metadata?.social_carousel);
   const carouselItems = useMemo(() => (Array.isArray(event?.media) ? event.media : [])
     .filter((item) => item?.source === "social_carousel" && item?.channel === "instagram_feed")
