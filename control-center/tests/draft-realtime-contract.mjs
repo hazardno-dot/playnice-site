@@ -11,9 +11,13 @@ const drafts = read("control-center/src/DraftManager.jsx");
 const catalogCount = read("control-center/src/ProductCatalogCountBridge.jsx");
 const apply = read("control-center/src/ControlledApplyManager.jsx");
 
-if (!app.includes('channel("app-product-drafts")')) throw new Error("App is not subscribed to product_drafts realtime changes.");
-if (!app.includes('table:"product_drafts"') && !app.includes('table: "product_drafts"')) throw new Error("App realtime subscription does not target product_drafts.");
-if (!app.includes("load({quiet:true})") && !app.includes("load({ quiet: true })")) throw new Error("App realtime callback is not using a quiet authoritative reload.");
+if (!app.includes('channel("shell-draft-summary")')) throw new Error("App must subscribe through the consolidated draft channel.");
+if (!app.includes('const names=["product_drafts","hero_drafts","journal_drafts","note_drafts"]')) throw new Error("App draft subscription must include product_drafts.");
+if (!app.includes('for(const table of names)channel.on("postgres_changes",{event:"*",schema:"public",table},()=>queue.request(table))')) throw new Error("App realtime callback must invalidate the changed table only.");
+if (!app.includes('supabase.from(table).select(table==="product_drafts"?"product_slug,payload,updated_at,review_status":"review_status")')) throw new Error("App must reload authoritative product draft payload and review state.");
+if (!app.includes('setDrafts(mapped)') || !app.includes('setWorkflow({')) throw new Error("App must refresh both catalog and workflow state.");
+if (!app.includes('queue.dispose();controller.abort();supabase.removeChannel(channel)')) throw new Error("App draft subscriptions and pending reads must be disposed.");
+if (app.includes('channel("app-product-drafts")') || app.includes('channel(`shell-${table}`)')) throw new Error("App duplicate draft subscriptions must not return.");
 
 if (!drafts.includes('channel("draft-manager-product-drafts")')) throw new Error("DraftManager is not subscribed to product_drafts realtime changes.");
 if (!drafts.includes('table: "product_drafts"') && !drafts.includes('table:"product_drafts"')) throw new Error("DraftManager realtime subscription does not target product_drafts.");
