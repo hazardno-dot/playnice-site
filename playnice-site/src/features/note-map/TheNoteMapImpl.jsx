@@ -170,6 +170,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/pine-needles.webp",
     fallback: "•",
   },
+  "mate-absolute": {
+    sr: "Mate čaj",
+    en: "Mate Absolute",
+    image: "/note-map/mate-absolute.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
