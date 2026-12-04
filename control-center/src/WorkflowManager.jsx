@@ -4,6 +4,7 @@ import { products } from "@shop/data/products/index.js";
 import { journalArticles } from "@shop/data/journal/index.js";
 import { auditProductNotes } from "./noteAudit.mjs";
 import { supabase } from "./supabase";
+import { createRefreshQueue } from "./refreshQueue.mjs";
 import "./analytics-manager.css";
 
 const STATUS_ORDER = ["draft", "ready", "approved"];
@@ -42,41 +43,50 @@ export default function WorkflowManager() {
 
   useEffect(() => {
     if (!slot) return;
-    let cancelled = false;
-    const load = async () => {
+    const controller = new AbortController();
+    const names = ["product_drafts", "hero_drafts", "journal_drafts", "note_drafts", "publish_history", "draft_audit_log", "hero_slides"];
+    const fields = ["productDrafts", "heroDrafts", "journalDrafts", "noteDrafts", "publishHistory", "auditLog", "heroSlides"];
+    const errors = new Map();
+    const queue = createRefreshQueue(async (keys, alive) => {
       const since = thirtyDaysAgo();
-      const results = await Promise.all([
-        supabase.from("product_drafts").select("product_slug,review_status,updated_at,apply_pr_number,published_at").order("updated_at", { ascending: false }),
-        supabase.from("hero_drafts").select("hero_key,review_status,updated_at,apply_pr_number,preview_verified_at").order("updated_at", { ascending: false }),
-        supabase.from("journal_drafts").select("article_id,review_status,updated_at,apply_pr_number").order("updated_at", { ascending: false }),
-        supabase.from("note_drafts").select("note_key,review_status,updated_at,apply_pr_number").order("updated_at", { ascending: false }),
-        supabase.from("publish_history").select("product_slug,published_at,apply_pr_number,published_commit_sha").gte("published_at", since).order("published_at", { ascending: false }).limit(30),
-        supabase.from("draft_audit_log").select("id,product_slug,action,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(30),
-        supabase.from("hero_slides").select("hero_key", { count: "exact", head: true }).eq("enabled", true)
-      ]);
-      if (cancelled) return;
-      const firstError = results.find((result) => result.error)?.error;
-      setError(firstError?.message || "");
-      setData({
-        productDrafts: results[0].data || [],
-        heroDrafts: results[1].data || [],
-        journalDrafts: results[2].data || [],
-        noteDrafts: results[3].data || [],
-        publishHistory: results[4].data || [],
-        auditLog: results[5].data || [],
-        heroSlides: results[6].count || 0
-      });
-    };
-    load();
-    const channels = ["product_drafts", "hero_drafts", "journal_drafts", "note_drafts", "publish_history", "draft_audit_log"].map((table) =>
-      supabase.channel(`workflow-${table}`).on("postgres_changes", { event: "*", schema: "public", table }, load).subscribe()
-    );
-    const onFocus = () => load();
-    window.addEventListener("focus", onFocus);
+      const queries = {
+        product_drafts: () => supabase.from("product_drafts").select("product_slug,review_status,updated_at,apply_pr_number,published_at").order("updated_at", { ascending: false }),
+        hero_drafts: () => supabase.from("hero_drafts").select("hero_key,review_status,updated_at,apply_pr_number,preview_verified_at").order("updated_at", { ascending: false }),
+        journal_drafts: () => supabase.from("journal_drafts").select("article_id,review_status,updated_at,apply_pr_number").order("updated_at", { ascending: false }),
+        note_drafts: () => supabase.from("note_drafts").select("note_key,review_status,updated_at,apply_pr_number").order("updated_at", { ascending: false }),
+        publish_history: () => supabase.from("publish_history").select("product_slug,published_at,apply_pr_number,published_commit_sha").gte("published_at", since).order("published_at", { ascending: false }).limit(30),
+        draft_audit_log: () => supabase.from("draft_audit_log").select("id,product_slug,action,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(30),
+        hero_slides: () => supabase.from("hero_slides").select("hero_key", { count: "exact", head: true }).eq("enabled", true)
+      };
+      const results = await Promise.all(keys.map(async table => {
+        try { return [table, await queries[table]().abortSignal(controller.signal)]; }
+        catch (error) { return [table, { error }]; }
+      }));
+      if (!alive()) return;
+      const patch = {};
+      for (const [table, result] of results) {
+        if (result.error) { errors.set(table, result.error); continue; }
+        errors.delete(table);
+        patch[fields[names.indexOf(table)]] = table === "hero_slides" ? result.count || 0 : result.data || [];
+      }
+      setError(errors.size ? errors.values().next().value?.message || "Workflow data unavailable" : "");
+      setData(current => ({ ...current, ...patch }));
+    });
+    const refreshAll = () => queue.request(...names);
+    refreshAll();
+    const channel = supabase.channel("workflow-summary");
+    for (const table of names.slice(0, 6)) channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+      if (table === "hero_drafts") queue.request(table, "hero_slides");
+      else queue.request(table);
+    });
+    let connected = false;
+    channel.subscribe(status => { if (status === "SUBSCRIBED") { if (connected) refreshAll(); connected = true; } });
+    window.addEventListener("focus", refreshAll);
     return () => {
-      cancelled = true;
-      channels.forEach((channel) => supabase.removeChannel(channel));
-      window.removeEventListener("focus", onFocus);
+      queue.dispose();
+      controller.abort();
+      supabase.removeChannel(channel);
+      window.removeEventListener("focus", refreshAll);
     };
   }, [slot]);
 
