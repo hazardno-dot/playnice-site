@@ -77,6 +77,7 @@ export default function ControlCenterManagers() {
     const mainStage = document.querySelector(".main-stage");
     if (!nav || !mainStage) return;
 
+    let scrollFrame = 0;
     const resetModuleScroll = () => {
       const reset = () => {
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -86,7 +87,8 @@ export default function ControlCenterManagers() {
         mainStage.scrollLeft = 0;
       };
       reset();
-      window.requestAnimationFrame(reset);
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      scrollFrame = window.requestAnimationFrame(() => { scrollFrame = 0; reset(); });
     };
 
     const rememberModule = (event) => {
@@ -139,6 +141,7 @@ export default function ControlCenterManagers() {
 
     return () => {
       nav.removeEventListener("click", rememberModule, true);
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
       if (restoreTimer) window.clearInterval(restoreTimer);
     };
   }, []);
@@ -149,8 +152,10 @@ export default function ControlCenterManagers() {
     if(!stage)return;
     const sync=()=>setProductsVisible(stage.querySelector(".topbar h1")?.textContent?.trim()==="Products");
     sync();
+    const heading=stage.querySelector(".topbar h1");
+    if(!heading)return;
     const observer=new MutationObserver(sync);
-    observer.observe(stage,{childList:true,subtree:true,characterData:true});
+    observer.observe(heading,{childList:true,subtree:true,characterData:true});
     return()=>observer.disconnect();
   },[]);
   return <>

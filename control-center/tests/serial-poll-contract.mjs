@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {createSerialPoll} from "../src/serialPoll.mjs";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
+const first=deferred(),started=deferred();let calls=0,accepted=0,signal;
+const poll=createSerialPoll({delay:5,timeout:500,read:s=>{signal=s;calls++;started.resolve();return first.promise;},accept:v=>{accepted++;return v===true;}});
+await started.promise;await sleep(30);assert.equal(calls,1,"no overlapping reads");
+poll.deliver(true);assert.equal(signal.aborted,true);first.resolve(true);await sleep(20);assert.equal(accepted,1,"late response ignored");
+const start2=deferred(),held=deferred();let current=true,late=0;
+const second=createSerialPoll({delay:5,timeout:500,isCurrent:()=>current,read:()=>{start2.resolve();return held.promise;},accept:()=>{late++;return true;}});
+await start2.promise;current=false;held.resolve(true);await sleep(20);assert.equal(late,0,"obsolete operation rejected");second.stop();
+const expired=deferred();let timeoutSignal;
+createSerialPoll({delay:5,timeout:100,read:s=>{timeoutSignal=s;return new Promise(()=>{});},accept:()=>false,onStop:expired.resolve});
+await expired.promise;assert.equal(timeoutSignal.aborted,true,"deadline aborts slow request");
+let tries=0;const finished=deferred();
+createSerialPoll({delay:5,timeout:500,maxAttempts:3,read:async()=>{tries++;return false;},accept:()=>false,onStop:finished.resolve});
+await finished.promise;assert.equal(tries,3);
+console.log("PASS bounded serial polling: single flight, realtime completion, stale result, timeout and attempt cap");

@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {createInFlightReads} from "../src/inFlightReads.mjs";
+const read=createInFlightReads();
+let calls=0,release;
+const work=()=>{calls++;return new Promise(resolve=>{release=resolve;});};
+const a=read("same",work),b=read("same",work),c=read("same",work);
+assert.equal(a,b);assert.equal(b,c);
+await Promise.resolve();assert.equal(calls,1);
+release("fixture");assert.deepEqual(await Promise.all([a,b,c]),["fixture","fixture","fixture"]);
+assert.equal(await read("same",()=>++calls),2);
+await assert.rejects(read("failure",()=>{throw Error("fixture");}),/fixture/);
+assert.equal(await read("failure",()=>42),42);
+const x=read("x",()=>1),y=read("y",()=>2);
+assert.deepEqual(await Promise.all([x,y]),[1,2]);
+console.log("PASS in-flight reads: shared concurrent requests, no persistent cache, error recovery");

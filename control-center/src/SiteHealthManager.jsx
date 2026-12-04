@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { products } from "@shop/data/products/index.js";
 import { journalArticles } from "@shop/data/journal/index.js";
@@ -16,6 +16,7 @@ export default function SiteHealthManager() {
   const [report, setReport] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
+  const checking = useRef(false);
   const [error, setError] = useState("");
   const [historyError, setHistoryError] = useState("");
   const noteAudit = useMemo(() => auditProductNotes(products), []);
@@ -77,6 +78,8 @@ export default function SiteHealthManager() {
   }, []);
 
   const runCheck = useCallback(async () => {
+    if (checking.current) return;
+    checking.current = true;
     setLoading(true);
     setError("");
     try {
@@ -92,6 +95,7 @@ export default function SiteHealthManager() {
     } catch (healthError) {
       setError(healthError?.message || String(healthError));
     } finally {
+      checking.current = false;
       setLoading(false);
     }
   }, [loadHistory, persistHistory]);

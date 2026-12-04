@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
+import { createRequestGate } from "./editorRaceGuard.mjs";
 import { generateSocialDraft } from "./socialDraft.mjs";
 import { IMAGE_OPTIMIZER_PRESETS, formatImageBytes, optimizeImage } from "./imageOptimizer.mjs";
 import "./social-media-override.css";
@@ -47,10 +48,12 @@ export default function SocialMediaOverrideBridge() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const selectedRef = useRef("");
+  const gate = useRef(createRequestGate());
 
   const loadSelected = async (force = false) => {
     const queueState = selectedQueueState();
     if (!queueState) {
+      gate.current.invalidate();
       selectedRef.current = "";
       setEvent(null);
       return;
@@ -58,14 +61,18 @@ export default function SocialMediaOverrideBridge() {
 
     const signature = queueState.eventId;
     if (!force && selectedRef.current === signature) return;
+    if (selectedRef.current !== signature) { setEvent(null); setError(""); }
     selectedRef.current = signature;
+    const current = gate.current.begin();
 
     const { data, error: loadError } = await supabase
       .from("social_events")
       .select("*")
       .eq("id", queueState.eventId)
       .maybeSingle();
+    if (!current() || selectedQueueState()?.eventId !== signature) return;
     if (loadError) {
+      setEvent(null);
       setError(loadError.message || String(loadError));
       return;
     }
@@ -82,6 +89,7 @@ export default function SocialMediaOverrideBridge() {
         const social = document.querySelector(".social-manager");
         const grid = social?.querySelector(".social-channel-grid");
         if (!social || !grid) {
+          gate.current.invalidate();
           selectedRef.current = "";
           setSlot(null);
           setEvent(null);
@@ -99,16 +107,17 @@ export default function SocialMediaOverrideBridge() {
     };
     sync();
     observer = new MutationObserver(sync);
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
+    observer.observe(document.querySelector(".main-stage") || document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    return () => { gate.current.invalidate(); cancelAnimationFrame(raf); observer.disconnect(); };
   }, []);
 
   useEffect(() => {
+    if (!slot) return;
     const channel = supabase.channel("social-media-override-bridge")
       .on("postgres_changes", { event: "*", schema: "public", table: "social_events" }, () => loadSelected(true))
       .subscribe();
     return () => supabase.removeChannel(channel);
-  }, []);
+  }, [slot]);
 
   const immutable = event && event.status !== "draft";
   const carouselActive = Boolean(event?.metadata?.social_carousel);
@@ -186,7 +195,7 @@ export default function SocialMediaOverrideBridge() {
       await supabase.storage.from(BUCKET).remove([storagePath]).catch(() => {});
       throw error;
     }
-    setEvent(payload.event);
+    if (selectedQueueState()?.eventId === payload.event.id) { gate.current.invalidate(); setEvent(payload.event); }
     window.dispatchEvent(new CustomEvent("playnice:social-media-updated", { detail: { eventId: event.id, channel, source } }));
     return { updated: payload.event, entry, auditWarning: payload.audit_warning || "" };
   };
@@ -199,7 +208,7 @@ export default function SocialMediaOverrideBridge() {
     try {
       const payload = await callMediaEventApi({ id: event.id, channel: "instagram_feed", action,
         items: items.map((item) => ({ src: mediaUrl(item), storage_path: item.storage_path, width: item.width, height: item.height, bytes: item.bytes })) });
-      setEvent(payload.event);
+      if (selectedQueueState()?.eventId === payload.event.id) { gate.current.invalidate(); setEvent(payload.event); }
       setMessage(action === "clear_carousel" ? "Carousel removed; normal single-photo workflow restored." : "Carousel saved · review and approval required.");
       window.dispatchEvent(new CustomEvent("playnice:social-media-updated", { detail: { eventId: event.id, channel: "instagram_feed", carousel: true } }));
     } catch (error) { setError(error?.message || String(error)); }
@@ -230,7 +239,7 @@ export default function SocialMediaOverrideBridge() {
           width: optimized.width, height: optimized.height, bytes: optimized.blob.size });
       }
       const payload = await callMediaEventApi({ id: event.id, channel: "instagram_feed", action: "set_carousel", items: next });
-      setEvent(payload.event);
+      if (selectedQueueState()?.eventId === payload.event.id) { gate.current.invalidate(); setEvent(payload.event); }
       setMessage(`${next.length} carousel images uploaded · approve after checking the order.`);
       window.dispatchEvent(new CustomEvent("playnice:social-media-updated", { detail: { eventId: event.id, channel: "instagram_feed", carousel: true } }));
     } catch (error) {
@@ -245,7 +254,7 @@ export default function SocialMediaOverrideBridge() {
     setError("");
     try {
       const payload = await callMediaEventApi({ id: event.id, channel: "instagram_feed", action: "approve_carousel" });
-      setEvent(payload.event);
+      if (selectedQueueState()?.eventId === payload.event.id) { gate.current.invalidate(); setEvent(payload.event); }
       setMessage("All carousel images and their order approved for Instagram and Facebook.");
       window.dispatchEvent(new CustomEvent("playnice:social-media-updated", { detail: { eventId: event.id, channel: "instagram_feed", approval: true } }));
     } catch (error) { setError(error?.message || String(error)); }
@@ -319,7 +328,7 @@ export default function SocialMediaOverrideBridge() {
     setMessage("");
     try {
       const payload = await callMediaEventApi({ id: event.id, action: "approve_visual", channel, src });
-      setEvent(payload.event);
+      if (selectedQueueState()?.eventId === payload.event.id) { gate.current.invalidate(); setEvent(payload.event); }
       setMessage(`${config.label} visual approved for this exact asset.${payload.audit_warning ? ` ${payload.audit_warning}` : ""}`);
       window.dispatchEvent(new CustomEvent("playnice:social-media-updated", { detail: { eventId: event.id, channel, approval: true } }));
     } catch (approveError) {

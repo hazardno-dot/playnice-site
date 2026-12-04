@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
+import { createRequestGate } from "./editorRaceGuard.mjs";
 import { generateSocialDraft, validateSocialDraftMedia } from "./socialDraft.mjs";
 import "./social-readiness-bridge.css";
 
@@ -15,13 +16,9 @@ const mediaSrc = (media) => String(media?.url || media?.src || "").trim();
 function selectedQueueState() {
   const social = document.querySelector(".social-manager");
   if (!social) return null;
-  const rows = [...social.querySelectorAll(".social-list > button")];
-  const activeIndex = rows.findIndex((row) => row.classList.contains("active"));
-  if (activeIndex < 0) return null;
-  const activeFilter = [...social.querySelectorAll(".social-filter-bar > button")]
-    .find((button) => button.classList.contains("active"));
-  const rawFilter = String(activeFilter?.textContent || "all").trim().toLowerCase();
-  return { activeIndex, statusFilter: rawFilter.split(/\s+/)[0] || "all" };
+  const row = social.querySelector(".social-list > button.active");
+  const eventId = String(row?.dataset?.socialEventId || "").trim();
+  return eventId ? { eventId } : null;
 }
 
 function isApproved(event, channel, src) {
@@ -33,17 +30,18 @@ export default function SocialReadinessBridge() {
   const [slot, setSlot] = useState(null);
   const [event, setEvent] = useState(null);
   const selectedRef = useRef("");
+  const gate = useRef(createRequestGate());
 
   const loadSelected = async (force = false) => {
-    const queue = selectedQueueState();
-    if (!queue) { selectedRef.current = ""; setEvent(null); return; }
-    const signature = `${queue.statusFilter}:${queue.activeIndex}`;
-    if (!force && signature === selectedRef.current) return;
-    selectedRef.current = signature;
-
-    const { data } = await supabase.from("social_events").select("*").order("created_at", { ascending: false }).limit(100);
-    const visible = queue.statusFilter === "all" ? (data || []) : (data || []).filter((row) => row.status === queue.statusFilter);
-    setEvent(visible[queue.activeIndex] || null);
+    const id = selectedQueueState()?.eventId || "";
+    if (!id) { gate.current.invalidate(); selectedRef.current = ""; setEvent(null); return; }
+    if (!force && id === selectedRef.current) return;
+    if (id !== selectedRef.current) setEvent(null);
+    selectedRef.current = id;
+    const current = gate.current.begin();
+    const { data, error } = await supabase.from("social_events").select("*").eq("id", id).maybeSingle();
+    if (!current() || selectedQueueState()?.eventId !== id) return;
+    setEvent(error ? null : data || null);
   };
 
   useEffect(() => {
@@ -54,7 +52,7 @@ export default function SocialReadinessBridge() {
       raf = requestAnimationFrame(() => {
         const social = document.querySelector(".social-manager");
         const old = social?.querySelector(".social-media-readiness");
-        if (!social || !old) { setSlot(null); return; }
+        if (!social || !old) { gate.current.invalidate(); selectedRef.current = ""; setEvent(null); setSlot(null); return; }
         old.style.display = "none";
         let node = social.querySelector("#social-readiness-bridge-slot");
         if (!node) {
@@ -68,16 +66,18 @@ export default function SocialReadinessBridge() {
     };
     sync();
     observer = new MutationObserver(sync);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    observer.observe(document.querySelector(".main-stage") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      gate.current.invalidate();
       const old = document.querySelector(".social-manager .social-media-readiness");
       if (old) old.style.display = "";
     };
   }, []);
 
   useEffect(() => {
+    if (!slot) return;
     const channel = supabase.channel("social-readiness-bridge")
       .on("postgres_changes", { event: "*", schema: "public", table: "social_events" }, () => loadSelected(true))
       .subscribe();
@@ -87,7 +87,7 @@ export default function SocialReadinessBridge() {
       supabase.removeChannel(channel);
       window.removeEventListener("playnice:social-media-updated", onMediaUpdated);
     };
-  }, []);
+  }, [slot]);
 
   const state = useMemo(() => {
     if (!event) return null;

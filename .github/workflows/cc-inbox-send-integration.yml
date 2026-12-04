@@ -25,7 +25,15 @@ jobs:
         run: |
           docker network create cc-inbox-fixture
           docker run -d --name cc-inbox-db --network cc-inbox-fixture -e POSTGRES_PASSWORD=fixture_only postgres:16.6
-          for i in {1..30}; do docker exec cc-inbox-db pg_isready -U postgres && break; sleep 1; done
+          ready=0
+          for i in {1..60}; do
+            if docker exec -e PGPASSWORD=fixture_only cc-inbox-db psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -Atc 'SELECT 1' | grep -qx 1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" -eq 1
           docker exec -i cc-inbox-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/tests/fixtures/inbox-send-protection.sql
           docker exec -i cc-inbox-db psql -U postgres -v ON_ERROR_STOP=1 < control-center/supabase/social_inbox_send_protection_v1_DRAFT.sql
           docker run -d --name cc-inbox-rest --network cc-inbox-fixture -p 127.0.0.1:3000:3000 -e PGRST_DB_URI=postgres://postgres:fixture_only@cc-inbox-db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=fixture-only-secret-at-least-32-characters postgrest/postgrest:v12.2.3
@@ -35,4 +43,6 @@ jobs:
         run: node control-center/tests/integration/inbox-send-protection.mjs
       - name: Diagnostics
         if: failure()
-        run: docker logs cc-inbox-rest; docker logs cc-inbox-db
+        run: |
+          docker logs cc-inbox-rest || true
+          docker logs cc-inbox-db || true

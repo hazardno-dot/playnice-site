@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { supabase } from "./supabase";
+import { createSerialPoll } from "./serialPoll.mjs";
 
 const NOTE_WORKFLOW_UPDATED_EVENT = "playnice:note-workflow-updated";
 
@@ -8,64 +9,41 @@ function selectedNoteKey() {
 }
 
 export default function NoteWorkflowAdvanceBridge() {
-  const pendingApproveKey = useRef("");
-  const pollTimer = useRef(null);
-
-  useEffect(() => {
-    const clearPoll = () => {
-      if (pollTimer.current) window.clearInterval(pollTimer.current);
-      pollTimer.current = null;
+  useEffect(()=>{
+    let pending=null;
+    const cancel=()=>{pending?.poll?.stop();pending=null;};
+    const handleClick=event=>{
+      const button=event.target.closest("button");
+      if(button?.closest(".cc-navigation")){cancel();return;}
+      if(!button||button.disabled||button.textContent?.trim()!=="Approve"||!button.closest(".notes-workflow"))return;
+      const noteKey=selectedNoteKey();
+      if(!noteKey)return;
+      cancel();
+      const op={noteKey,poll:null};pending=op;
+      op.poll=createSerialPoll({
+        delay:150,timeout:3600,
+        isCurrent:()=>pending===op&&selectedNoteKey()===noteKey,
+        read:async signal=>{
+          const {data,error}=await supabase.from("note_drafts").select("note_key,review_status").eq("note_key",noteKey).abortSignal(signal).maybeSingle();
+          return error?null:data;
+        },
+        accept:row=>{
+          if(row?.note_key!==noteKey||row.review_status!=="approved")return false;
+          window.dispatchEvent(new CustomEvent(NOTE_WORKFLOW_UPDATED_EVENT,{detail:{noteKey,approved:true}}));
+          return true;
+        },
+        onStop:()=>{if(pending===op)pending=null;}
+      });
     };
-
-    const revealApply = (noteKey) => {
-      if (!noteKey || pendingApproveKey.current !== noteKey) return;
-      pendingApproveKey.current = "";
-      clearPoll();
-      window.dispatchEvent(new CustomEvent(NOTE_WORKFLOW_UPDATED_EVENT, { detail: { noteKey, approved: true } }));
-    };
-
-    const confirmApproved = async (noteKey) => {
-      const { data } = await supabase
-        .from("note_drafts")
-        .select("note_key,review_status")
-        .eq("note_key", noteKey)
-        .maybeSingle();
-      if (data?.review_status === "approved") revealApply(noteKey);
-    };
-
-    const handleClick = (event) => {
-      const button = event.target.closest("button");
-      if (!button || button.textContent?.trim() !== "Approve" || !button.closest(".notes-workflow")) return;
-      const noteKey = selectedNoteKey();
-      if (!noteKey) return;
-      pendingApproveKey.current = noteKey;
-      clearPoll();
-      let attempts = 0;
-      pollTimer.current = window.setInterval(() => {
-        attempts += 1;
-        confirmApproved(noteKey);
-        if (attempts >= 24) {
-          clearPoll();
-          pendingApproveKey.current = "";
-        }
-      }, 150);
-    };
-
-    document.addEventListener("click", handleClick, true);
-    const channel = supabase
-      .channel("note-workflow-advance")
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "note_drafts" }, (payload) => {
-        const row = payload.new || {};
-        if (row.note_key === pendingApproveKey.current && row.review_status === "approved") revealApply(row.note_key);
-      })
+    document.addEventListener("click",handleClick,true);
+    const channel=supabase.channel("note-workflow-advance")
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"note_drafts"},payload=>pending?.poll?.deliver(payload.new))
       .subscribe();
-
-    return () => {
-      clearPoll();
-      document.removeEventListener("click", handleClick, true);
+    return ()=>{
+      cancel();
+      document.removeEventListener("click",handleClick,true);
       supabase.removeChannel(channel);
     };
-  }, []);
-
+  },[]);
   return null;
 }

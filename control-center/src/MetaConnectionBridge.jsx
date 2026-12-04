@@ -27,7 +27,7 @@ export default function MetaConnectionBridge() {
 
     sync();
     const observer = new MutationObserver(sync);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.querySelector(".main-stage") || document.body, { childList: true, subtree: true });
     return () => {
       cancelled = true;
       observer.disconnect();

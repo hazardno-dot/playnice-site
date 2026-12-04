@@ -16,17 +16,22 @@ const mediaApi = fs.readFileSync(mediaApiPath, "utf8");
 const requiredBridgeTokens = [
   'const PREPARE_LABEL = "Prepare apply"',
   'const READY_LABEL = "Mark ready for review"',
-  'review_status === "ready"',
+  'createSerialPoll({',
+  'openReviewForSlug(slug)',
+  '.abortSignal(signal)',
+  'pending?.poll?.deliver(payload.new)',
   'openReviewForSlug',
-  'document.querySelector(".draft-manager-close")?.click()',
+  'panel.querySelector(".draft-manager-close")?.click()',
   'findOverviewButton()?.click()',
   'new CustomEvent(PRODUCT_WORKFLOW_UPDATED_EVENT',
-  'window.scrollTo({ top: 0, behavior: "smooth" })',
+  'cancelAnimationFrame(scrollFrame)',
 ];
 
 for (const token of requiredBridgeTokens) {
   if (!bridge.includes(token)) throw new Error(`Product workflow auto-advance contract missing: ${token}`);
 }
+
+if (!/row\.review_status\s*===\s*"ready"/.test(bridge) || !/prepared\s*&&\s*row\.prepared_at/.test(bridge) || !/window\.scrollTo\(\{\s*top:\s*0,\s*behavior:\s*"smooth"\s*\}\)/.test(bridge) || bridge.includes("setInterval(")) throw new Error("Workflow must preserve ready/prepare transitions and use serial polling.");
 
 if (!controlledApply.includes('window.addEventListener(PRODUCT_WORKFLOW_UPDATED_EVENT, handleWorkflowUpdated)')) {
   throw new Error("Controlled Apply does not reload when Product workflow advances.");

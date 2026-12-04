@@ -10,6 +10,7 @@ import { BASE_HERO_SLIDES } from "@shop/data/heroSlides.generated.js";
 import { supabase } from "./supabase";
 import { OPEN_PRODUCT_EVENT } from "./productNavigation.mjs";
 import TechnicalDiagnostics from "./TechnicalDiagnostics";
+import { createRefreshQueue } from "./refreshQueue.mjs";
 import "./audit.css";
 import "./editor.css";
 
@@ -255,13 +256,13 @@ export default function App(){
 
   useEffect(()=>{
     if(active!=="Overview")return;
-    let cancelled=false;
-    const load=async()=>{
+    const controller=new AbortController();
+    const queue=createRefreshQueue(async(_keys,alive)=>{
       try{
         const {data,error}=await supabase.auth.getSession();
         if(error||!data?.session?.access_token)throw error||new Error("Admin session required");
         const response=await fetch("/api/orders?view=analytics",{
-          headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store"
+          headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store",signal:controller.signal
         });
         if(!response.ok)throw new Error("Inventory unavailable");
         const payload=await response.json();
@@ -272,65 +273,61 @@ export default function App(){
           Number(row.remaining_ml)>=0 && Number(row.remaining_ml)<=20)
           .map(row=>({name:String(row.product_name),remaining:Number(row.remaining_ml)}))
           .sort((a,b)=>a.remaining-b.remaining||a.name.localeCompare(b.name));
-        if(!cancelled)setStockWatch({
+        if(alive())setStockWatch({
           status:"ready",alerts,
           low:alerts.filter(row=>row.remaining>10).length,
           critical:alerts.filter(row=>row.remaining<=10).length,
           depleted:alerts.filter(row=>row.remaining===0).length
         });
       }catch{
-        if(!cancelled)setStockWatch(current=>({...current,status:"unavailable"}));
+        if(alive())setStockWatch(current=>({...current,status:"unavailable"}));
       }
-    };
-    void load();
+    });
+    const load=()=>queue.request("inventory");
+    load();
     const refresh=window.setInterval(load,60000);
     window.addEventListener("focus",load);
-    return()=>{cancelled=true;window.clearInterval(refresh);window.removeEventListener("focus",load);};
+    return()=>{queue.dispose();controller.abort();window.clearInterval(refresh);window.removeEventListener("focus",load);};
   },[active]);
 
   useEffect(()=>{
-    let cancelled=false;
-    const load=async({quiet=false}={})=>{
-      if(!quiet)setDraftsLoading(true);
-      const {data,error}=await supabase.from("product_drafts").select("product_slug,payload,updated_at").order("updated_at",{ascending:false});
-      if(cancelled)return;
-      if(error){console.error("Failed to load product drafts",error);if(!quiet)setDraftsLoading(false);return;}
-      const mapped={};(data||[]).forEach((row)=>{mapped[row.product_slug]={...(row.payload||{}),savedAt:row.updated_at||row.payload?.savedAt||null};});
-      setDrafts(mapped);setDraftsLoading(false);
-    };
-    load();
-    const channel=supabase.channel("app-product-drafts").on("postgres_changes",{event:"*",schema:"public",table:"product_drafts"},()=>load({quiet:true})).subscribe();
-    return()=>{cancelled=true;supabase.removeChannel(channel)};
-  },[]);
-
-  useEffect(()=>{
-    let cancelled=false;
-    const loadWorkflow=async()=>{
-      const [productRows,heroRows,journalRows,noteRows]=await Promise.all([
-        supabase.from("product_drafts").select("review_status"),
-        supabase.from("hero_drafts").select("review_status"),
-        supabase.from("journal_drafts").select("review_status"),
-        supabase.from("note_drafts").select("review_status")
-      ]);
-      if(cancelled)return;
-      const results=[productRows,heroRows,journalRows,noteRows];
-      const firstError=results.find((result)=>result.error)?.error;
-      if(firstError){
-        console.error("Failed to load workflow summary",firstError);
-        setWorkflowError(firstError.message||"Workflow data unavailable");
-        setWorkflowLoading(false);
-        return;
+    const names=["product_drafts","hero_drafts","journal_drafts","note_drafts"];
+    const snapshots=new Map(),errors=new Map();
+    const controller=new AbortController();
+    const queue=createRefreshQueue(async(keys,alive)=>{
+      const results=await Promise.all(keys.map(async(table)=>{
+        try{
+          let query=supabase.from(table).select(table==="product_drafts"?"product_slug,payload,updated_at,review_status":"review_status");
+          if(table==="product_drafts")query=query.order("updated_at",{ascending:false});
+          return [table,await query.abortSignal(controller.signal)];
+        }catch(error){return [table,{error}];}
+      }));
+      if(!alive())return;
+      for(const [table,result] of results){
+        if(result.error){errors.set(table,result.error);continue;}
+        errors.delete(table);snapshots.set(table,result.data||[]);
+        if(table==="product_drafts"){
+          const mapped={};(result.data||[]).forEach(row=>{mapped[row.product_slug]={...(row.payload||{}),savedAt:row.updated_at||row.payload?.savedAt||null};});
+          setDrafts(mapped);
+        }
       }
-      const groups=[productRows.data||[],heroRows.data||[],journalRows.data||[],noteRows.data||[]];
-      const all=groups.flat();
-      setWorkflow({productDrafts:groups[0].length,heroDrafts:groups[1].length,journalDrafts:groups[2].length,noteDrafts:groups[3].length,approved:all.filter((r)=>r.review_status==="approved").length,ready:all.filter((r)=>r.review_status==="ready").length});
-      setWorkflowError("");
+      if(keys.includes("product_drafts"))setDraftsLoading(false);
+      if(errors.size){setWorkflowError(errors.values().next().value?.message||"Workflow data unavailable");}
+      else if(names.every(table=>snapshots.has(table))){
+        const groups=names.map(table=>snapshots.get(table)),all=groups.flat();
+        setWorkflow({productDrafts:groups[0].length,heroDrafts:groups[1].length,journalDrafts:groups[2].length,noteDrafts:groups[3].length,approved:all.filter(r=>r.review_status==="approved").length,ready:all.filter(r=>r.review_status==="ready").length});
+        setWorkflowError("");
+      }
       setWorkflowLoading(false);
-    };
-    loadWorkflow();
-    const tables=["product_drafts","hero_drafts","journal_drafts","note_drafts"].map((table)=>supabase.channel(`shell-${table}`).on("postgres_changes",{event:"*",schema:"public",table},loadWorkflow).subscribe());
-    const onFocus=()=>loadWorkflow();window.addEventListener("focus",onFocus);
-    return()=>{cancelled=true;tables.forEach((channel)=>supabase.removeChannel(channel));window.removeEventListener("focus",onFocus)};
+    });
+    const refreshAll=()=>queue.request(...names);
+    refreshAll();
+    const channel=supabase.channel("shell-draft-summary");
+    for(const table of names)channel.on("postgres_changes",{event:"*",schema:"public",table},()=>queue.request(table));
+    let connected=false;
+    channel.subscribe(status=>{if(status==="SUBSCRIBED"){if(connected)refreshAll();connected=true;}});
+    window.addEventListener("focus",refreshAll);
+    return()=>{queue.dispose();controller.abort();supabase.removeChannel(channel);window.removeEventListener("focus",refreshAll);};
   },[]);
 
   useEffect(()=>{
