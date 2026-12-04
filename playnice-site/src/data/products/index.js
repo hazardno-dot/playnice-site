@@ -3554,6 +3554,32 @@ export const products = [
       heart: ["oolong-tea","nutmeg"],
       base: ["fig","white-musk"]
     }
+  },
+  {
+    id: 128,
+    addedAt: "2026-12-04T22:11:50.020Z",
+    slug: "byredo-gypsy-water",
+    name: "Byredo Gypsy Water Eau de Parfum",
+    modalName: "Byredo Gypsy Water EDP",
+    shortName: "Gypsy Water",
+    category: "Niche",
+    image: "/products/byredo-gypsy-water.png",
+    sizes: {"2ml":8,"5ml":19,"10ml":34},
+    badge: "TOP RATED",
+    rating: 8.7,
+    ratingLabel: "PlayNice Pick",
+    season: "all",
+    moods: ["clean","casual","signature"],
+    recommendations: ["nishane-wulong-cha","essential-parfums-orange-x-santal","essential-parfums-nice-bergamote"],
+    inspiredBy: {
+      name: "Original Byredo creation",
+      short: "Woody Aromatic Vanilla DNA"
+    },
+    noteMap: {
+      top: ["bergamot","juniper-berries","lemon","black-pepper"],
+      heart: ["incense","orris","pine-needles"],
+      base: ["amber","sandalwood","vanilla"]
+    }
   }
 
 ];

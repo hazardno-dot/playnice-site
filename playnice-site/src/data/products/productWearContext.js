@@ -540,5 +540,10 @@ export const productWearContext = {
   "Nishane Wūlóng Chá Extrait de Parfum": {
     "sr": "Vreli dani, posao, putovanja i mirna jutra u gradu.",
     "en": "Hot days, work, travel and quiet city mornings."
+  },
+
+  "Byredo Gypsy Water Eau de Parfum": {
+    "sr": "Šetnje, putovanja, posao i mirna popodneva.",
+    "en": "Forest walks, travel, work and quiet afternoons."
   }
 };

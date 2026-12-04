@@ -204,6 +204,10 @@ export default [
   {
     "sr": "Kad pljačkaš kinesku čajdžinicu. Vlasnik će te nanjušiti, zaboraviti na pljačku i zaposliti kao luksuzni čajnik. Bez plate, naravno.",
     "en": "When robbing a Chinese tea shop. The owner will smell you, forget the robbery and hire you as a luxury teapot. Unpaid, naturally."
+  },
+  {
+    "sr": "Kad bežiš od medveda kroz šumu. Nanjuši kleku i vanilu, pomisli da je otvoren restoran i zatraži meni. Ti si specijalitet kuće.",
+    "en": "When running from a bear in the woods. He smells juniper and vanilla, thinks a restaurant has opened and asks for the menu. You're the house special."
   }
 
 ];
