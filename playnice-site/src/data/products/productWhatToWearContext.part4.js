@@ -206,6 +206,10 @@ const entries = [
   {
     "sr": "Bela lanena košulja, bež pantalone i mokasine. Za veče, svetli sako i diskretan sat.",
     "en": "White linen shirt, beige trousers and loafers. For evening, a light blazer and understated watch."
+  },
+  {
+    "sr": "Bež džemper, tamne farmerke, kožne čizme i vuneni kaput. Za leto, lanena košulja.",
+    "en": "Beige knitwear, dark jeans, leather boots and a wool coat. In summer, a linen shirt."
   }
 
 ];

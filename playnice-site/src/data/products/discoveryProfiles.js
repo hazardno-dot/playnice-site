@@ -3849,6 +3849,37 @@ export const discoveryProfiles = {
     "cleanliness": 9.5,
     "versatility": 9.2,
     "gourmandness": 0.8
+  },
+
+  "byredo-gypsy-water": {
+    "date": 7.5,
+    "casual": 9.5,
+    "citrus": 7.8,
+    "office": 9,
+    "unisex": 9.5,
+    "warmth": 5.5,
+    "aquatic": 0,
+    "dryness": 4.5,
+    "evening": 6.8,
+    "powdery": 3,
+    "airiness": 7.5,
+    "darkness": 2.8,
+    "elegance": 8.5,
+    "feminine": 5,
+    "florality": 2.8,
+    "freshness": 7.8,
+    "longevity": 6.5,
+    "masculine": 5,
+    "spiciness": 3.5,
+    "sweetness": 4.2,
+    "woodiness": 8.8,
+    "creaminess": 6.8,
+    "fruitiness": 1,
+    "projection": 5.5,
+    "aromaticity": 8.2,
+    "cleanliness": 7.8,
+    "versatility": 9,
+    "gourmandness": 2.5
   }
 };
 

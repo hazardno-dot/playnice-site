@@ -4283,6 +4283,55 @@ export const productCopy = {
       "en": "For lovers of natural freshness, fine tea and understated elegance without heavy sweetness.",
       "sr": "Za ljubitelje prirodne svežine, finog čaja i čiste elegancije bez napadne slatkoće."
     }
+  },
+
+  "Byredo Gypsy Water Eau de Parfum": {
+    "miniTag": {
+      "en": "🌲 Woody / Creamy",
+      "sr": "🌲 Šumski / Kremast"
+    },
+    "card": {
+      "en": "Juniper, lemon and incense over pine needles and soft vanilla.",
+      "sr": "Kleka, limun i tamjan nad borovim iglicama i mekom vanilom."
+    },
+    "modal": {
+      "en": "Bergamot, lemon and juniper open with woodland freshness. Incense, orris and pine add depth before sandalwood, amber and vanilla soften the drydown.",
+      "sr": "Bergamot, limun i kleka bude miris šume. Tamjan, iris i borove iglice donose mirnu dubinu, dok sandalovina, amber i vanila greju završnicu."
+    },
+    "scentType": {
+      "en": "Citrus aromatic woody",
+      "sr": "Citrusni, aromatični i drvenasti"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Kleka",
+        "Borove iglice",
+        "Sandalovina",
+        "Vanila"
+      ],
+      "en": [
+        "Juniper Berries",
+        "Pine Needles",
+        "Sandalwood",
+        "Vanilla"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Šumski",
+        "Aromatičan",
+        "Kremast"
+      ],
+      "en": [
+        "Woody",
+        "Aromatic",
+        "Creamy"
+      ]
+    },
+    "whyChoose": {
+      "en": "For those who love woodland freshness, soft incense and subtle vanilla warmth.",
+      "sr": "Za ljubitelje sveže šume, tihog tamjana i tople vanile bez teške slatkoće."
+    }
   }
 };
 
