@@ -545,5 +545,10 @@ export const productWearContext = {
   "Byredo Gypsy Water Eau de Parfum": {
     "sr": "Šetnje, putovanja, posao i mirna popodneva.",
     "en": "Forest walks, travel, work and quiet afternoons."
+  },
+
+  "Matiere Premiere Cologne Cédrat Eau de Parfum": {
+    "sr": "Letnji dani, kancelarija, putovanja i šetnje uz more.",
+    "en": "Summer days, the office, travel and seaside walks."
   }
 };

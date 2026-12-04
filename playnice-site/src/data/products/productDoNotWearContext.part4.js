@@ -208,6 +208,10 @@ export default [
   {
     "sr": "Kad bežiš od medveda kroz šumu. Nanjuši kleku i vanilu, pomisli da je otvoren restoran i zatraži meni. Ti si specijalitet kuće.",
     "en": "When running from a bear in the woods. He smells juniper and vanilla, thinks a restaurant has opened and asks for the menu. You're the house special."
+  },
+  {
+    "sr": "Kad se igraš sa lavom u savani. Sa ovoliko svežeg cedrata, pomisliće da si limunada na dve noge. A kad te stigne, tražiće led i slamčicu.",
+    "en": "When playing with a lion in the savanna. With this much fresh citron, he'll think you're lemonade on two legs. And when he catches you, he'll ask for ice and a straw."
   }
 
 ];

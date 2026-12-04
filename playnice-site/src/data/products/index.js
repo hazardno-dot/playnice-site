@@ -3580,6 +3580,32 @@ export const products = [
       heart: ["incense","orris","pine-needles"],
       base: ["amber","sandalwood","vanilla"]
     }
+  },
+  {
+    id: 129,
+    addedAt: "2026-12-04T22:55:04.437Z",
+    slug: "matiere-premiere-cologne-cedrat",
+    name: "Matiere Premiere Cologne Cédrat Eau de Parfum",
+    modalName: "Matiere Premiere Cologne Cédrat EDP",
+    shortName: "Cologne Cédrat",
+    category: "Niche",
+    image: "/products/matiere-premiere-cologne-cedrat.png",
+    sizes: {"2ml":9,"5ml":21,"10ml":39},
+    badge: "LUXURY PICK",
+    rating: 8.7,
+    ratingLabel: "PlayNice Pick",
+    season: "summer",
+    moods: ["clean","summer","signature"],
+    recommendations: ["nishane-wulong-cha","essential-parfums-nice-bergamote","mancera-cedrat-boise"],
+    inspiredBy: {
+      name: "Original Matiere Premiere creation",
+      short: "Italian Citron Spicy Tea DNA"
+    },
+    noteMap: {
+      top: ["italian-citron","italian-bergamot"],
+      heart: ["black-pepper","pink-pepper"],
+      base: ["mate-absolute"]
+    }
   }
 
 ];
