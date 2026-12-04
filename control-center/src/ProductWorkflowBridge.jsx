@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
+import { createRefreshQueue } from "./refreshQueue.mjs";
 import {
   getProductWorkflowActionLabel,
   getProductWorkflowHistoryLabel,
@@ -31,6 +32,8 @@ export default function ProductWorkflowBridge() {
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const openTimer = useRef(null);
+  useEffect(() => () => clearTimeout(openTimer.current), [slug]);
 
   useEffect(() => {
     const mainStage = document.querySelector(".main-stage");
@@ -70,20 +73,21 @@ export default function ProductWorkflowBridge() {
       setHistoryOpen(false);
       return;
     }
-    let cancelled = false;
-
-    const loadDraft = async () => {
+    const controller = new AbortController();
+    setRow(null);
+    const queue = createRefreshQueue(async (_, alive) => {
       setLoading(true);
       const { data, error } = await supabase
         .from("product_drafts")
         .select("product_slug,review_status,prepared_at,apply_branch,apply_pr_number,preview_verified_at,updated_at")
         .eq("product_slug", slug)
+        .abortSignal(controller.signal)
         .maybeSingle();
-      if (cancelled) return;
+      if (!alive() || getSelectedSlug() !== slug) return;
       setRow(error ? null : data || null);
       setLoading(false);
-    };
-
+    }, () => setLoading(false));
+    const loadDraft = () => queue.request("draft");
     loadDraft();
 
     const draftChannel = supabase
@@ -92,28 +96,29 @@ export default function ProductWorkflowBridge() {
       .subscribe();
 
     return () => {
-      cancelled = true;
+      queue.dispose();
+      controller.abort();
       supabase.removeChannel(draftChannel);
     };
   }, [slug]);
 
   useEffect(() => {
     if (!slug || !historyOpen) return;
-    let cancelled = false;
-
-    const loadHistory = async () => {
+    const controller = new AbortController();
+    const queue = createRefreshQueue(async (_, alive) => {
       setHistoryLoading(true);
       const { data, error } = await supabase
         .from("draft_audit_log")
         .select("id,action,details,created_at")
         .eq("product_slug", slug)
         .order("created_at", { ascending: false })
-        .limit(8);
-      if (cancelled) return;
+        .limit(8)
+        .abortSignal(controller.signal);
+      if (!alive() || getSelectedSlug() !== slug) return;
       setHistory(error ? [] : data || []);
       setHistoryLoading(false);
-    };
-
+    }, () => setHistoryLoading(false));
+    const loadHistory = () => queue.request("history");
     loadHistory();
 
     const auditChannel = supabase
@@ -122,7 +127,8 @@ export default function ProductWorkflowBridge() {
       .subscribe();
 
     return () => {
-      cancelled = true;
+      queue.dispose();
+      controller.abort();
       supabase.removeChannel(auditChannel);
     };
   }, [slug, historyOpen]);
@@ -138,9 +144,12 @@ export default function ProductWorkflowBridge() {
 
   const openDraftWorkflow = () => {
     document.querySelector(".draft-manager-trigger")?.click();
-    window.setTimeout(() => {
+    clearTimeout(openTimer.current);
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null;
+      if (getSelectedSlug() !== slug) return;
       const card = [...document.querySelectorAll(".draft-manager-card")].find((item) =>
-        String(item.textContent || "").includes(slug)
+        item.querySelector(".draft-manager-card-top > div:first-child > span")?.textContent?.trim() === slug
       );
       if (!card) return;
       const reviewButton = [...card.querySelectorAll("button")].find((button) =>
