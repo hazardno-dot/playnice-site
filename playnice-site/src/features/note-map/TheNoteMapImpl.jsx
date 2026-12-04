@@ -164,6 +164,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/litsea-cubeba.webp",
     fallback: "•",
   },
+  "pine-needles": {
+    sr: "Borove iglice",
+    en: "Pine Needles",
+    image: "/note-map/pine-needles.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
