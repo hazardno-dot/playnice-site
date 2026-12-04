@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { supabase } from "./supabase";
+import { createSerialPoll } from "./serialPoll.mjs";
 
 const PREPARE_LABEL = "Prepare apply";
 const READY_LABEL = "Mark ready for review";
@@ -33,109 +34,56 @@ function openReviewForSlug(slug) {
 }
 
 export default function ProductWorkflowAdvanceBridge() {
-  const pendingPrepareSlug = useRef("");
-  const pendingReviewSlug = useRef("");
-  const preparePollTimer = useRef(null);
-  const reviewPollTimer = useRef(null);
-
   useEffect(() => {
-    const clearPreparePoll = () => {
-      if (preparePollTimer.current) window.clearInterval(preparePollTimer.current);
-      preparePollTimer.current = null;
-    };
-    const clearReviewPoll = () => {
-      if (reviewPollTimer.current) window.clearInterval(reviewPollTimer.current);
-      reviewPollTimer.current = null;
-    };
-
-    const advanceToOverview = (slug) => {
-      if (!slug || pendingPrepareSlug.current !== slug) return;
-      pendingPrepareSlug.current = "";
-      clearPreparePoll();
-      document.querySelector(".draft-manager-close")?.click();
-      findOverviewButton()?.click();
-      window.dispatchEvent(new CustomEvent(PRODUCT_WORKFLOW_UPDATED_EVENT, { detail: { productSlug: slug, prepared: true } }));
-      window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-    };
-
-    const revealReview = (slug) => {
-      if (!slug || pendingReviewSlug.current !== slug) return;
-      if (!openReviewForSlug(slug)) return;
-      pendingReviewSlug.current = "";
-      clearReviewPoll();
-    };
-
-    const confirmPrepared = async (slug) => {
-      const { data } = await supabase
-        .from("product_drafts")
-        .select("product_slug,prepared_at")
-        .eq("product_slug", slug)
-        .maybeSingle();
-      if (data?.prepared_at) advanceToOverview(slug);
-    };
-
-    const confirmReady = async (slug) => {
-      const { data } = await supabase
-        .from("product_drafts")
-        .select("product_slug,review_status")
-        .eq("product_slug", slug)
-        .maybeSingle();
-      if (data?.review_status === "ready") revealReview(slug);
-    };
-
-    const handleClick = (event) => {
-      const button = event.target.closest("button");
-      if (!button) return;
-      const label = button.textContent?.trim();
-      const slug = getCardSlug(button);
-      if (!slug) return;
-
-      if (label === PREPARE_LABEL) {
-        pendingPrepareSlug.current = slug;
-        clearPreparePoll();
-        let attempts = 0;
-        preparePollTimer.current = window.setInterval(() => {
-          attempts += 1;
-          confirmPrepared(slug);
-          if (attempts >= 24) {
-            clearPreparePoll();
-            pendingPrepareSlug.current = "";
+    let pending=null,scrollFrame=0;
+    const cancel=()=>{pending?.poll?.stop();pending=null;};
+    const handleClick=(event)=>{
+      const button=event.target.closest("button");
+      const label=button?.textContent?.trim();
+      if(button?.closest(".draft-manager-close") || button?.closest(".cc-navigation")){cancel();return;}
+      if(![PREPARE_LABEL,READY_LABEL].includes(label)||button.disabled)return;
+      const slug=getCardSlug(button),panel=button.closest(".draft-manager-panel");
+      if(!slug||!panel)return;
+      cancel();
+      const op={slug,panel,poll:null};
+      pending=op;
+      const prepared=label===PREPARE_LABEL;
+      op.poll=createSerialPoll({
+        delay:prepared?250:150,timeout:prepared?6000:3600,
+        isCurrent:()=>pending===op&&panel.isConnected,
+        read:async signal=>{
+          const {data,error}=await supabase.from("product_drafts")
+            .select(prepared?"product_slug,prepared_at":"product_slug,review_status")
+            .eq("product_slug",slug).abortSignal(signal).maybeSingle();
+          return error?null:data;
+        },
+        accept:row=>{
+          if(row?.product_slug!==slug)return false;
+          if(prepared&&row.prepared_at){
+            panel.querySelector(".draft-manager-close")?.click();
+            findOverviewButton()?.click();
+            window.dispatchEvent(new CustomEvent(PRODUCT_WORKFLOW_UPDATED_EVENT,{detail:{productSlug:slug,prepared:true}}));
+            if(scrollFrame)cancelAnimationFrame(scrollFrame);
+            scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;window.scrollTo({top:0,behavior:"smooth"});});
+            return true;
           }
-        }, 250);
-      }
-
-      if (label === READY_LABEL) {
-        pendingReviewSlug.current = slug;
-        clearReviewPoll();
-        let attempts = 0;
-        reviewPollTimer.current = window.setInterval(() => {
-          attempts += 1;
-          confirmReady(slug);
-          if (attempts >= 24) {
-            clearReviewPoll();
-            pendingReviewSlug.current = "";
-          }
-        }, 150);
-      }
+          return !prepared&&row.review_status==="ready"&&openReviewForSlug(slug);
+        },
+        onStop:()=>{if(pending===op)pending=null;}
+      });
     };
-
-    document.addEventListener("click", handleClick, true);
-    const channel = supabase
-      .channel("product-workflow-advance")
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "product_drafts" }, (payload) => {
-        const row = payload.new || {};
-        if (row.product_slug === pendingPrepareSlug.current && row.prepared_at) advanceToOverview(row.product_slug);
-        if (row.product_slug === pendingReviewSlug.current && row.review_status === "ready") revealReview(row.product_slug);
-      })
+    const onBackdrop=e=>{if(e.target.matches?.(".draft-manager-backdrop"))cancel();};
+    document.addEventListener("click",handleClick,true);
+    document.addEventListener("mousedown",onBackdrop,true);
+    const channel=supabase.channel("product-workflow-advance")
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"product_drafts"},payload=>pending?.poll?.deliver(payload.new))
       .subscribe();
-
-    return () => {
-      clearPreparePoll();
-      clearReviewPoll();
-      document.removeEventListener("click", handleClick, true);
+    return ()=>{
+      cancel();if(scrollFrame)cancelAnimationFrame(scrollFrame);
+      document.removeEventListener("click",handleClick,true);
+      document.removeEventListener("mousedown",onBackdrop,true);
       supabase.removeChannel(channel);
     };
-  }, []);
-
+  },[]);
   return null;
 }
