@@ -210,6 +210,10 @@ const entries = [
   {
     "sr": "Bež džemper, tamne farmerke, kožne čizme i vuneni kaput. Za leto, lanena košulja.",
     "en": "Beige knitwear, dark jeans, leather boots and a wool coat. In summer, a linen shirt."
+  },
+  {
+    "sr": "Bela lanena košulja, svetle pantalone i mokasine. Za posao, jednostavan svetlosivi sako.",
+    "en": "White linen shirt, light trousers and loafers. For work, add a simple light-grey blazer."
   }
 
 ];

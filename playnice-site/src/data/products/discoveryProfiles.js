@@ -3880,6 +3880,37 @@ export const discoveryProfiles = {
     "cleanliness": 7.8,
     "versatility": 9,
     "gourmandness": 2.5
+  },
+
+  "matiere-premiere-cologne-cedrat": {
+    "date": 6.5,
+    "casual": 9,
+    "citrus": 9.8,
+    "office": 9.5,
+    "unisex": 9,
+    "warmth": 3,
+    "aquatic": 0,
+    "dryness": 7.8,
+    "evening": 5.5,
+    "powdery": 0.5,
+    "airiness": 8.2,
+    "darkness": 0.5,
+    "elegance": 9,
+    "feminine": 4.5,
+    "florality": 0.5,
+    "freshness": 9.5,
+    "longevity": 7.5,
+    "masculine": 6,
+    "spiciness": 6.8,
+    "sweetness": 1.5,
+    "woodiness": 1.5,
+    "creaminess": 0.5,
+    "fruitiness": 2,
+    "projection": 6.5,
+    "aromaticity": 8.2,
+    "cleanliness": 9,
+    "versatility": 8.5,
+    "gourmandness": 0
   }
 };
 

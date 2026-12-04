@@ -4332,6 +4332,55 @@ export const productCopy = {
       "en": "For those who love woodland freshness, soft incense and subtle vanilla warmth.",
       "sr": "Za ljubitelje sveže šume, tihog tamjana i tople vanile bez teške slatkoće."
     }
+  },
+
+  "Matiere Premiere Cologne Cédrat Eau de Parfum": {
+    "miniTag": {
+      "en": "🍋 Citron / Spicy",
+      "sr": "🍋 Cedrat / Začinski"
+    },
+    "card": {
+      "en": "Bright Italian citron, pepper and a dry green maté tea trail.",
+      "sr": "Oštar italijanski cedrat, biber i suv, zelenkast trag mate čaja."
+    },
+    "modal": {
+      "en": "Italian citron opens with a vivid, bitter zest. Black and pink pepper add a spicy spark, while bergamot and maté tea keep the trail crisp, green and dry.",
+      "sr": "Cedrat otvara miris gorkastom citrusnom korom. Crni i ružičasti biber daju iskru, dok bergamot i mate čaj produžavaju čistu, suvu svežinu."
+    },
+    "scentType": {
+      "en": "Citrus spicy aromatic tea",
+      "sr": "Citrusni, začinski i čajni"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Cedrat",
+        "Crni biber",
+        "Ružičasti biber",
+        "Mate čaj"
+      ],
+      "en": [
+        "Citron",
+        "Black Pepper",
+        "Pink Pepper",
+        "Maté Tea"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Citrusni",
+        "Začinski",
+        "Čist"
+      ],
+      "en": [
+        "Citrusy",
+        "Spicy",
+        "Clean"
+      ]
+    },
+    "whyChoose": {
+      "en": "For lovers of sharp citrus, dry spice and freshness without a sugary lemonade feel.",
+      "sr": "Za ljubitelje oštrih citrusa, suvih začina i svežine koja ne miriše na limunadu."
+    }
   }
 };
 
