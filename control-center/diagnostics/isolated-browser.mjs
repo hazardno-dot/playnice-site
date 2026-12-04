@@ -88,27 +88,29 @@ async function editorFixture(){
   let sourceHold=null,messageHold=null,unexpectedWrites=0,errors=0;
   const subscriptions=new Map();
   const ids={next:0};
-  const wait=async(predicate,label)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}assert.fail(label);};
+  const wait=async(predicate,label)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}console.log("CC_EDITOR_FIXTURE_TIMEOUT "+label);assert.fail(label);};
   const bounded=async(promise,label)=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),10000);})]);}finally{clearTimeout(timer);}};
   const pass=name=>{editorResults.push(name);console.log("CC_EDITOR_FIXTURE_PASS "+name);};
   const notify=async(table,record)=>{
-    await wait(()=>[...subscriptions.values()].some(s=>s.bindings.some(b=>b.table===table)),"realtime subscription "+table);
+    await wait(()=>[...subscriptions.values()].some(s=>s.bindings.some(b=>b.table===table&&(!b.filter||b.filter==="thread_id=eq."+record.thread_id))),"realtime subscription "+table);
     for(const [topic,s] of subscriptions){
       const matching=s.bindings.filter(b=>b.table===table&&(!b.filter||b.filter==="thread_id=eq."+record.thread_id));
       if(!matching.length)continue;
-      s.ws.send(JSON.stringify({topic,event:"postgres_changes",ref:null,payload:{ids:matching.map(b=>b.id),data:{schema:"public",table,type:"INSERT",commit_timestamp:later,columns:Object.entries(record).map(([name])=>({name,type:"text"})),record,old_record:{},errors:null}}}));
+      const payload={ids:matching.map(b=>b.id),data:{schema:"public",table,type:"INSERT",commit_timestamp:later,columns:Object.entries(record).map(([name])=>({name,type:"text"})),record,old_record:{},errors:null}};
+      s.ws.send(JSON.stringify(s.array?[s.joinRef,null,topic,"postgres_changes",payload]:{topic,event:"postgres_changes",ref:null,join_ref:s.joinRef,payload}));
     }
   };
   try{
     await ctx.routeWebSocket(/.*/,ws=>{
       ws.onMessage(raw=>{
         let m;try{m=JSON.parse(String(raw));}catch{return;}
-        if(Array.isArray(m))return;
-        const {topic,event,ref,payload}=m;
-        const reply=response=>ws.send(JSON.stringify({topic,event:"phx_reply",ref,payload:{status:"ok",response}}));
+        const array=Array.isArray(m);
+        const {topic,event,ref,payload,join_ref:joinRef}=array?{join_ref:m[0],ref:m[1],topic:m[2],event:m[3],payload:m[4]}:m;
+        const reply=response=>{const p={status:"ok",response};ws.send(JSON.stringify(array?[joinRef,ref,topic,"phx_reply",p]:{topic,event:"phx_reply",ref,join_ref:joinRef,payload:p}));};
         if(event==="phx_join"){
           const bindings=(payload?.config?.postgres_changes||[]).map(b=>({...b,id:++ids.next}));
-          subscriptions.set(topic,{ws,bindings});reply({postgres_changes:bindings});
+          subscriptions.set(topic,{ws,bindings,array,joinRef:joinRef||ref});reply({postgres_changes:bindings});
+          console.log("CC_EDITOR_FIXTURE_JOIN "+bindings.map(b=>b.table).join(","));
         }else if(event==="phx_leave"){subscriptions.delete(topic);reply({});}else if(event==="heartbeat")reply({});
       });
     });
