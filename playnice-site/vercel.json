@@ -10,5 +10,10 @@
       "source": "/(.*)",
       "destination": "/"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "cc-product-media-stage-*": false
+    }
+  }
 }

@@ -12,7 +12,7 @@ const initialLabel={x:0.075,y:0.47,width:0.85,height:0.32};
 function loadPreferences(slug) {
   try { return JSON.parse(localStorage.getItem("pn-signature-v2-master:"+slug)) || {}; } catch { return {}; }
 }
-export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName="",onSignatureReady,rawSourceFile,onHdReady}) {
+export default function SignatureImageStudio({slug,sourceFile,catalogImage,initialName="",onSignatureReady,rawSourceFile,onHdReady,unifiedMediaStudio=false}) {
   const [saved]=useState(()=>loadPreferences(slug));
   const [zoom,setZoom]=useState(false);
   const [sourceLoading,setSourceLoading]=useState(false);
@@ -43,7 +43,8 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   }
   function startNextUpdate(){if(!finished||checkingRelease)return;try{localStorage.removeItem(receiptKey);}catch{}setReceipt(null);setRelease(null);setReleaseError("");setApprovedResult(null);setPublication(null);setUpdatePlan(null);setPublishError("");}
 
-  const file=localFile||sourceFile;
+  const activeLocalFile=sourceFile&&unifiedMediaStudio?null:localFile;
+  const file=activeLocalFile||sourceFile;
   useEffect(()=>{
     try { localStorage.setItem("pn-signature-v2-master:"+slug,JSON.stringify({name,settings,labelRect})); } catch {}
   },[slug,name,settings,labelRect]);
@@ -89,10 +90,10 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
     return ()=>{cancelled=true;if(url)URL.revokeObjectURL(url);if(thumbUrl)URL.revokeObjectURL(thumbUrl);};
   },[source,name,settings,labelRect]);
   useEffect(()=>{
-    onSignatureReady?.(sourceFile && !localFile && result && result.renderSource===source && result.renderFile===sourceFile && result.renderName===name && result.renderSettings===settings && result.renderLabel===labelRect && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
+    onSignatureReady?.(sourceFile && !activeLocalFile && result && result.renderSource===source && result.renderFile===sourceFile && result.renderName===name && result.renderSettings===settings && result.renderLabel===labelRect && !busy && !sourceLoading ? {sourceFile,blob:result.blob,thumbnail:result.thumbnail} : null);
     return ()=>onSignatureReady?.(null);
-  },[onSignatureReady,sourceFile,localFile,result,busy,sourceLoading,source,name,settings,labelRect]);
-  const existingMode=Boolean(catalogImage&&!sourceFile&&!localFile);
+  },[onSignatureReady,sourceFile,activeLocalFile,result,busy,sourceLoading,source,name,settings,labelRect]);
+  const existingMode=Boolean(catalogImage&&!sourceFile&&!activeLocalFile);
   const currentResult=Boolean(result&&result.renderSource===source&&result.renderFile===file&&result.renderName===name&&result.renderSettings===settings&&result.renderLabel===labelRect&&!busy&&!sourceLoading);
   const hdKey=JSON.stringify([name,result?.color||settings.color,settings.ratio,settings.gap,settings.bottomOffset,settings.showName,settings.capColor,settings.liquidColor,JSON.stringify(labelRect)]);
   const matchingHd=editHd?.settingsKey===hdKey?editHd.blob:null;
@@ -114,10 +115,27 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
   const change=(key,value)=>setSettings(s=>({...s,[key]:value}));
   const reset=()=>{setSettings({...SIGNATURE_DEFAULTS});setLabelRect(initialLabel);setName(initialName);};
   const range=(label,key,min,max,step)=> <label>{label}: {settings[key]}<input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/></label>;
+  function renderSignatureUpdate(){return <fieldset className="signature-control-group">
+      <legend>Signature update</legend>
+      <small>One update for standard and HD images. Compares generated files against published GitHub content; only different files are included. Originals stay unchanged.</small>
+      {!receipt&&<><small>Candidates: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
+      <label><input type="checkbox" checked={currentResult&&approvedResult===result} disabled={!currentResult||publishing||!!publication} onChange={e=>setApprovedResult(e.target.checked?result:null)}/> I reviewed the composition and approve checking the update.</label>
+      <div className="signature-hd-actions"><button type="button" className="signature-hd-publish" disabled={!canPublish||!!updatePlan?.needsHd} onClick={publishSignature}>{publishing?"Processing…":updatePlan?"Create Signature Update PR":"Check Signature changes"}</button></div>
+      {updatePlan&&!publication&&<small>{updatePlan.plan.paths.length? "Changed files: "+updatePlan.plan.paths.map(p=>p.includes("/hd/")?"HD 1200":p.includes("/thumbs/")?"Thumbnail 320":"Standard 600").join(" · "):"No changed files."}</small>}
+      {publishError&&<p role="alert">{publishError}</p>}
+      {publication?.unchanged&&<small>Already on main, no change needed.</small>}</>}
+      {receipt&&<div className="signature-control-group" role="status">
+        <strong>{({draft:"Draft PR — visual QA required",open:"PR open — awaiting merge",merged:"Merged — deployment not confirmed",deploying:"Merged — production deploying",published:"Published — production deployment completed","deployment-failed":"Merged — production deployment failed",closed:"Closed without merge"})[release?.state]||"PR created — refresh to verify status"} · #{receipt.pr}</strong>
+        <a href={"https://github.com/hazardno-dot/playnice-site/pull/"+receipt.pr} target="_blank" rel="noreferrer">Open PR #{receipt.pr}</a>
+        <div className="signature-hd-actions"><button type="button" disabled={checkingRelease} onClick={refreshRelease}>{checkingRelease?"Checking…":"Refresh status"}</button>{finished&&<button type="button" disabled={checkingRelease} onClick={startNextUpdate}>Start new update</button>}</div>
+        {releaseError&&<p role="alert">{releaseError}</p>}
+        <small>Status is checked only when you click Refresh status. Published refers to the merge commit deployment.</small>
+      </div>}
+    </fieldset>;}
   return <section className="signature-studio">
-    <header><strong>Signature Image Studio</strong><small>Local preview · no GitHub writes</small></header>
-    <label>{sourceLoading?"Loading catalog image…":"Original image · optional local override"}<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e=>setLocalFile(e.target.files?.[0]||null)}/></label>
-    {localFile&&<button type="button" onClick={()=>setLocalFile(null)}>Use catalog / Shop image</button>}
+    <header><strong>{unifiedMediaStudio?"2 · Decant appearance & composition":"Signature Image Studio"}</strong><small>Local preview · no GitHub writes</small></header>
+    {(!unifiedMediaStudio||!sourceFile)&&<details className="media-studio-advanced"><summary>Advanced · local preview source override</summary><label>{sourceLoading?"Loading catalog image…":"Original image · optional local override"}<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e=>setLocalFile(e.target.files?.[0]||null)}/></label>
+    {localFile&&<button type="button" onClick={()=>setLocalFile(null)}>Use catalog / Shop image</button>}</details>}
     <div className={"signature-studio-previews"+(light?" is-light":"")}>
       <div>{source&&<img src={source} alt="Original"/>}<span>Original</span></div>
       <div>{preview&&<button className="signature-preview-zoom" type="button" onClick={()=>setZoom(true)} aria-label="Enlarge signature preview"><img src={preview} alt="Signature composition"/></button>}<span>{busy?"Rendering…":preview?"Signature · click to enlarge":"Signature"}</span></div>
@@ -148,32 +166,19 @@ export default function SignatureImageStudio({slug,sourceFile,catalogImage,initi
         </div>
         <details><summary>Template label calibration</summary>{Object.keys(initialLabel).map(k=><label key={k}>{k}: {labelRect[k].toFixed(2)}<input type="range" min={0.01} max={0.99} step={0.01} value={labelRect[k]} onChange={e=>setLabelRect(r=>({...r,[k]:Number(e.target.value)}))}/></label>)}</details>
       </fieldset>
-      <div className="signature-studio-actions">
+      <details className="media-studio-advanced"><summary>Optional · export files</summary><div className="signature-studio-actions">
         {preview&&<a download={slug+"-signature.webp"} href={preview}>Export 600 × 600 WebP</a>}
         {thumbnail&&<a download={slug+"-signature-thumb.webp"} href={thumbnail}>Export 320 × 320 WebP</a>}
-        <button type="button" className="signature-reset-all" onClick={reset}>Reset</button>
-      </div>
+        </div></details>
+      <button type="button" className="signature-reset-all" onClick={reset}>Reset decant settings</button>
     </div>
     {zoom&&preview&&<div className="signature-zoom-overlay" role="dialog" aria-modal="true" aria-label="Signature preview" onClick={()=>setZoom(false)}><button autoFocus type="button" onClick={()=>setZoom(false)}>Close ×</button><img src={preview} alt="Enlarged signature composition" onClick={e=>e.stopPropagation()}/></div>}
     {result&&<small>Signature: {Math.round(result.blob.size/1000)} kB / 500 kB · Thumbnail: {(result.thumbnail.size/1000).toFixed(1)} kB / 30 kB</small>}
-    <SignatureHdPilot key={slug+":"+hdReset} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={localFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} unifiedUpdate={existingMode} />
-    {existingMode&&<fieldset className="signature-control-group">
-      <legend>Signature update</legend>
-      <small>One update for standard and HD images. Compares generated files against published GitHub content; only different files are included. Originals stay unchanged.</small>
-      {!receipt&&<><small>Candidates: 600 × 600 + 320 × 320{matchingHd?" + approved 1200 × 1200 HD":""}</small>
-      <label><input type="checkbox" checked={currentResult&&approvedResult===result} disabled={!currentResult||publishing||!!publication} onChange={e=>setApprovedResult(e.target.checked?result:null)}/> I reviewed the composition and approve checking the update.</label>
-      <div className="signature-hd-actions"><button type="button" className="signature-hd-publish" disabled={!canPublish||!!updatePlan?.needsHd} onClick={publishSignature}>{publishing?"Processing…":updatePlan?"Create Signature Update PR":"Check Signature changes"}</button></div>
-      {updatePlan&&!publication&&<small>{updatePlan.plan.paths.length? "Changed files: "+updatePlan.plan.paths.map(p=>p.includes("/hd/")?"HD 1200":p.includes("/thumbs/")?"Thumbnail 320":"Standard 600").join(" · "):"No changed files."}</small>}
-      {publishError&&<p role="alert">{publishError}</p>}
-      {publication?.unchanged&&<small>Already on main, no change needed.</small>}</>}
-      {receipt&&<div className="signature-control-group" role="status">
-        <strong>{({draft:"Draft PR — visual QA required",open:"PR open — awaiting merge",merged:"Merged — deployment not confirmed",deploying:"Merged — production deploying",published:"Published — production deployment completed","deployment-failed":"Merged — production deployment failed",closed:"Closed without merge"})[release?.state]||"PR created — refresh to verify status"} · #{receipt.pr}</strong>
-        <a href={"https://github.com/hazardno-dot/playnice-site/pull/"+receipt.pr} target="_blank" rel="noreferrer">Open PR #{receipt.pr}</a>
-        <div className="signature-hd-actions"><button type="button" disabled={checkingRelease} onClick={refreshRelease}>{checkingRelease?"Checking…":"Refresh status"}</button>{finished&&<button type="button" disabled={checkingRelease} onClick={startNextUpdate}>Start new update</button>}</div>
-        {releaseError&&<p role="alert">{releaseError}</p>}
-        <small>Status is checked only when you click Refresh status. Published refers to the merge commit deployment.</small>
-      </div>}
-    </fieldset>}
+    {(!unifiedMediaStudio||rawSourceFile)&&<SignatureHdPilot key={slug+":"+hdReset} autoOpen={Boolean(unifiedMediaStudio&&rawSourceFile)} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} rawSourceFile={activeLocalFile?null:rawSourceFile} onHdReady={onHdReady} onEditHdReady={setEditHd} unifiedUpdate={existingMode} />}
+    {unifiedMediaStudio&&existingMode&&<details className="media-studio-advanced"><summary>Advanced · Signature-only update (keep originals)</summary>
+    <SignatureHdPilot key={slug+":"+hdReset+":advanced"} slug={slug} name={name} settings={{...settings,color:result?.color||settings.color}} labelRect={labelRect} template={template} onEditHdReady={setEditHd} unifiedUpdate />
+    {renderSignatureUpdate()}</details>}
+    {!unifiedMediaStudio&&existingMode&&renderSignatureUpdate()}
     <small>Settings saved locally for this product · no catalog changes.</small>
     {error&&<p role="alert">{error}</p>}
     {result?.layout.reduced&&<p>Decant reduced to fit available transparent space.</p>}

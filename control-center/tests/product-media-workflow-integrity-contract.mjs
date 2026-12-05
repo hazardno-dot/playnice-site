@@ -18,3 +18,23 @@ assert.match(refresh,/latestMain\?\.object\?\.sha !== baseSha/);
 const app=fs.readFileSync("control-center/src/App.jsx","utf8");
 assert.match(app,/existing\?\.payload\?\.mediaStage/);
 console.log("PASS atomic refresh media plan and removal of automatic Product media writes");
+
+// Unified studio defaults to a five-image set; explicit opt-out is required.
+assert.match(ui,/\[includeHd,setIncludeHd\]=useState\(true\)/);
+assert.match(ui,/if\(includeHd&&!hd\) throw new Error/);
+assert.match(ui,/hdMedia\?\.sourceFile!==rawShopFile/);
+assert.match(ui,/Stage all 5 images/);
+assert.match(ui,/Stage 4 standard images/);
+assert.match(ui,/unifiedMediaStudio/);
+assert.match(ui,/rawSourceFile=\{rawShopFile\}/);
+const studio=fs.readFileSync("control-center/src/SignatureImageStudio.jsx","utf8");
+assert.match(studio,/Advanced · Signature-only update/);
+assert.match(studio,/activeLocalFile=sourceFile&&unifiedMediaStudio\?null:localFile/);
+console.log("PASS unified media studio default HD and explicit opt-out contracts");
+
+assert.match(ui,/optimizeImage\(sourceFile, JUST_IN_PRESET\)/);
+assert.doesNotMatch(ui,/optimizeImage\(optimizedFile, JUST_IN_PRESET\)/);
+assert.match(ui,/justInOrigin\?\.primary!==rawShopFile/);
+assert.match(ui,/if\(!current\(\)\)return/);
+assert.match(ui,/Primary original:/);
+console.log("PASS Just In source provenance and stale generation guards");
