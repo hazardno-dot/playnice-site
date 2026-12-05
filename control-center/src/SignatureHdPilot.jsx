@@ -3,7 +3,7 @@ import {optimizeImage,IMAGE_OPTIMIZER_PRESETS} from "./imageOptimizer.mjs";
 import {supabase} from "./supabase";
 import {createHdPreview} from "./signatureBulkApply.mjs";
 import {renderSignatureImage} from "./signatureImageEngine.mjs";
-export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady,onEditHdReady,unifiedUpdate=false}){
+export default function SignatureHdPilot({slug,name,settings,labelRect,template,rawSourceFile,onHdReady,onEditHdReady,unifiedUpdate=false,autoOpen=false}){
  const [manualFile,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100);
  const [publishing,setPublishing]=useState(false),[publication,setPublication]=useState(null),[publishError,setPublishError]=useState(""),[approved,setApproved]=useState(false);
  const file=rawSourceFile||manualFile;
@@ -46,9 +46,9 @@ export default function SignatureHdPilot({slug,name,settings,labelRect,template,
   setPublishing(true);setPublishError("");
   try{const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw Error("Admin session expired.");setPublication(await createHdPreview(session.access_token,slug,result.hdBlob));}catch(e){setPublishError(e.message);}finally{setPublishing(false);}
  }
- return <details className="signature-studio"><summary>Signature HD · comparison / controlled upload</summary>
- <small>Choose a high-resolution transparent original, not an existing Signature image. Preview is local. Review the HD composition before including it in the Signature update below.</small>
- {stagingMode?<small>HD source: original Shop upload (before optimization). Optional: approve to include in Product media staging.</small>:<label>HD source<input type="file" disabled={publishing} accept="image/png,image/webp,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>}
+ return <details className="signature-studio" open={autoOpen||undefined}><summary>{stagingMode?"HD zoom · review generated image":"Signature HD · comparison / controlled upload"}</summary>
+ <small>{stagingMode?"The uploaded original is used automatically. Compare sharpness and approve the current composition.":"Choose a high-resolution transparent original, not an existing Signature image. Preview is local."}</small>
+ {stagingMode?<small>HD source: primary original, before optimization. No second upload needed.</small>:<label>HD source<input type="file" disabled={publishing} accept="image/png,image/webp,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>}
  {busy&&<p>Rendering standard and HD…</p>}{error&&<p role="alert">{error}</p>}
  {current&&result&&<>
  <small>Source: {result.width} × {result.height} px · {Math.max(result.width,result.height)<1200?"Limited source resolution: bottle detail cannot be recovered by upscale.":"Compare actual sharpness; pixel count does not guarantee detail."}</small>
