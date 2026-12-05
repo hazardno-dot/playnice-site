@@ -1075,3 +1075,8 @@ body.journal-active {
     padding-bottom: 0;
     background: #080808;
 }
+
+/* Living Sky: reveal the shared shell only while Atmosphere is active. */
+html.pn-atmosphere-preview[data-pn-sky="active"] .journal-article-page {
+    background: transparent;
+}
