@@ -93,6 +93,17 @@ function MediaCard({ label, outputLabel, file, info, preview, contract, path, op
   </div>;
 }
 
+function OutputPreview({blob,label}) {
+  const [url,setUrl]=useState("");
+  useEffect(()=>{
+    if(!blob){setUrl("");return;}
+    const next=URL.createObjectURL(blob);
+    setUrl(next);
+    return ()=>URL.revokeObjectURL(next);
+  },[blob]);
+  return blob&&url?<img src={url} alt={label}/>:null;
+}
+
 export default function ProductMediaUploadBridge() {
   const [slot, setSlot] = useState(null);
   const [slug, setSlug] = useState("");
@@ -297,7 +308,7 @@ export default function ProductMediaUploadBridge() {
           ["Signature · 600",signatureMedia?.sourceFile===shopFile&&shopFile?signatureMedia.blob:null],
           ["Signature thumb · 320",signatureMedia?.sourceFile===shopFile&&shopFile?signatureMedia.thumbnail:null],
           ["Signature HD · 1200",includeHd&&rawShopFile&&hdMedia?.sourceFile===rawShopFile?hdMedia.blob:null],
-        ].map(([label,blob,url],i)=><div key={label}><strong>{label}</strong>{url&&<img src={url} alt={label}/>}<small>{i===4&&!includeHd?"Not included":blob?"Ready · "+formatImageBytes(blob.size):i===4?"Review HD above":"Awaiting source / render"}</small></div>)}
+        ].map(([label,blob,url],i)=><div key={label}><strong>{label}</strong>{url?<img src={url} alt={label}/>:<OutputPreview blob={blob} label={label}/>}<small>{i===4&&!includeHd?"Not included":blob?"Ready · "+formatImageBytes(blob.size):i===4?"Review HD above":"Awaiting source / render"}</small></div>)}
       </div>
       <div className="product-media-actions"><button className="primary" disabled={busy || Boolean(optimizing) || !shopFile || !justInFile || signatureMedia?.sourceFile !== shopFile || (includeHd&&(!rawShopFile||hdMedia?.sourceFile!==rawShopFile))} onClick={stageMedia}>{busy ? "Staging media…" : includeHd?"Stage all 5 images":"Stage 4 standard images"}</button></div>
     </fieldset>
