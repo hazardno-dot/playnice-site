@@ -60,10 +60,11 @@ export function classifyPath(path) {
   return { storefront: true, controlCenter: true, reason: "unknown-shared-root" };
 }
 
-export function shouldBuild(target, changedFiles) {
+export function shouldBuild(target, changedFiles, branch = "") {
   if (!["storefront", "control-center"].includes(target)) {
     throw new Error(`Unknown Vercel deployment target: ${target}`);
   }
+  if (/^cc-product-media-stage-[a-z0-9]+(?:-[a-z0-9]+)*-\d{12}$/.test(branch)) return false;
   return changedFiles.some((file) => {
     const classification = classifyPath(file);
     return target === "storefront" ? classification.storefront : classification.controlCenter;
@@ -101,7 +102,7 @@ export function changedFilesFromGit(env = process.env) {
 function runCli() {
   const target = process.argv[2];
   const files = changedFilesFromGit();
-  const build = shouldBuild(target, files);
+  const build = shouldBuild(target, files, process.env.VERCEL_GIT_COMMIT_REF || "");
   const action = build ? "BUILD" : "SKIP";
   console.log(`[vercel-routing] ${target}: ${action} (${files.length} changed file${files.length === 1 ? "" : "s"})`);
   for (const file of files) console.log(`[vercel-routing] - ${file}`);

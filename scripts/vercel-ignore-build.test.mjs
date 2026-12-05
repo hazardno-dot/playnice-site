@@ -64,3 +64,9 @@ assert.deepEqual(classifyPath(".github/workflows/example.yml"), {
 });
 
 console.log(`PASS  Vercel deployment routing matrix (${matrix.length} scenarios)`);
+
+for(const target of ["storefront","control-center"]){
+  assert.equal(shouldBuild(target,["playnice-site/public/products/test.png"],"cc-product-media-stage-test-202612051600"),false);
+  assert.equal(shouldBuild(target,["playnice-site/src/data/products/index.js"],"cc-apply-test-202612051600"),true);
+  assert.equal(shouldBuild(target,["playnice-site/src/data/products/index.js"],"main"),true);
+}

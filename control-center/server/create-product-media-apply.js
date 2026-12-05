@@ -120,27 +120,32 @@ function assertDimensions(label, dimensions, size) {
   if (dimensions.width !== size || dimensions.height !== size) throw new Error(`${label} image must be exactly ${size} × ${size}px; received ${dimensions.width} × ${dimensions.height}px.`);
 }
 
-async function writeFile(file, branch) {
-  let lastError;
-  for (let attempt = 1; attempt <= GITHUB_MAX_ATTEMPTS; attempt += 1) {
-    try {
-      const current = await githubFile(file.path, branch);
-      return await github(`/repos/${OWNER}/${REPO_NAME}/contents/${file.path}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          message: `Stage Product media: ${file.slug} ${file.label}`,
-          content: file.content,
-          ...(current?.sha ? { sha: current.sha } : {}),
-          branch,
-        }),
-      });
-    } catch (error) {
-      lastError = error;
-      if (error?.status !== 409 || attempt === GITHUB_MAX_ATTEMPTS) throw error;
-      await sleep(300 * attempt);
-    }
+// Prepare blobs and tree without advancing any branch. Publish exactly one ref.
+export async function stageMediaAtomic({github,readRef,repoPath,branch,baseSha,files,slug}) {
+  const existing=await readRef(branch);
+  const parent=existing?.object?.sha || baseSha;
+  const base=await github(repoPath+"/git/commits/"+parent);
+  const entries=[];
+  for(const file of files){
+    const blob=await github(repoPath+"/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:"base64"})});
+    if(!blob?.sha)throw new Error("Missing staged blob: "+file.path);
+    entries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
   }
-  throw lastError || new Error(`Could not stage ${file.label} media.`);
+  const tree=await github(repoPath+"/git/trees",{method:"POST",body:JSON.stringify({base_tree:base.tree.sha,tree:entries})});
+  if(!tree?.sha)throw new Error("Missing staged media tree.");
+  const latestMain=await readRef("main");
+  if(latestMain?.object?.sha!==baseSha)throw new Error("LIVE DRIFT: main changed during media staging. Retry.");
+  if(tree.sha===base.tree.sha && existing)return {sha:parent,unchanged:true};
+  const commit=await github(repoPath+"/git/commits",{method:"POST",body:JSON.stringify({message:"Stage Product media: "+slug+" ("+files.length+" files, atomic)",tree:tree.sha,parents:[parent]})});
+  if(!commit?.sha)throw new Error("Missing staged media commit.");
+  const latest=await readRef(branch);
+  if(latest?.object?.sha!==existing?.object?.sha)throw new Error("Media staging branch changed concurrently. Retry.");
+  if(existing){
+    await github(repoPath+"/git/refs/heads/"+encodeURIComponent(branch),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+  }else{
+    await github(repoPath+"/git/refs",{method:"POST",body:JSON.stringify({ref:"refs/heads/"+branch,sha:commit.sha})});
+  }
+  return commit;
 }
 
 async function handler(req, res) {
@@ -204,7 +209,7 @@ async function handler(req, res) {
     } else {
       const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 12);
       branch = `cc-product-media-stage-${slug}-${stamp}`;
-      await github(`/repos/${OWNER}/${REPO_NAME}/git/refs`, { method: "POST", body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: baseSha }) });
+
     }
 
     const files = [
@@ -219,11 +224,7 @@ async function handler(req, res) {
 
     if(signatureHd)files.push({slug,label:"signature-hd",path:`${SHOP_PUBLIC_PREFIX}/products/signature/hd/${slug}.webp`,content:signatureHd.base64});
 
-    // GitHub Contents API advances the branch head on every PUT. Keep these writes
-    // serialized so the second file always starts from the branch state created by the first.
-    for (const file of files) {
-      await writeFile(file, branch);
-    }
+    await stageMediaAtomic({github,readRef,repoPath:`/repos/${OWNER}/${REPO_NAME}`,branch,baseSha,files,slug});
 
     const now = new Date().toISOString();
     const mediaStage = {

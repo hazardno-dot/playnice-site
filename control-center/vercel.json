@@ -15,5 +15,10 @@
       "source": "/api/:route",
       "destination": "/api/router?route=:route"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "cc-product-media-stage-*": false
+    }
+  }
 }

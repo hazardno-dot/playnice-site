@@ -369,11 +369,10 @@ export default function ProductMediaReplaceBridge() {
   return createPortal(<section className={`product-media-replace-panel ${open ? "is-open" : ""}`}>
     <div className="product-media-replace-summary">
       <div>
-        <span>EXISTING MEDIA</span>
-        <strong>Replace images · keep paths</strong>
-        <small>Overwrites the current Shop + Just In assets in a media-only draft PR. Product data and Image Path stay unchanged.</small>
+        <span>ADVANCED · QUICK REPLACEMENT</span>
+        {open&&<small>Shop + Just In only. Signature and HD remain unchanged. Use the main studio for a complete image set.</small>}
       </div>
-      <button type="button" className="secondary" onClick={() => setOpen((value) => !value)}>{open ? "Close" : "Replace existing media"}</button>
+      <button type="button" className="secondary" onClick={() => setOpen((value) => !value)}>{open ? "Close advanced action" : "Shop + Just In only"}</button>
     </div>
     {mergeNotice ? <div className="product-media-merge-notice">{mergeNotice}</div> : null}
 
