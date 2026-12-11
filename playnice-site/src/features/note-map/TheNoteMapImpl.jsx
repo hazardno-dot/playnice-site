@@ -182,6 +182,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/lemon-blossom.webp",
     fallback: "•",
   },
+  "orcanox": {
+    sr: "Orcanox™",
+    en: "Orcanox™",
+    image: "/note-map/orcanox.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
