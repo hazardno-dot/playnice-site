@@ -3911,6 +3911,37 @@ export const discoveryProfiles = {
     "cleanliness": 9,
     "versatility": 8.5,
     "gourmandness": 0
+  },
+
+  "mykonos-dreamscape": {
+    "date": 9,
+    "casual": 8,
+    "citrus": 6.8,
+    "office": 5.5,
+    "unisex": 9.5,
+    "warmth": 7.2,
+    "aquatic": 0,
+    "dryness": 3.8,
+    "evening": 9,
+    "powdery": 3.5,
+    "airiness": 4.5,
+    "darkness": 3,
+    "elegance": 7.5,
+    "feminine": 5.5,
+    "florality": 4.2,
+    "freshness": 7.5,
+    "longevity": 8.8,
+    "masculine": 5.5,
+    "spiciness": 6.8,
+    "sweetness": 7.8,
+    "woodiness": 6.5,
+    "creaminess": 5.5,
+    "fruitiness": 9.5,
+    "projection": 8.5,
+    "aromaticity": 4.5,
+    "cleanliness": 5.2,
+    "versatility": 7.2,
+    "gourmandness": 7.2
   }
 };
 

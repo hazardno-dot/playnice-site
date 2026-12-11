@@ -212,6 +212,10 @@ export default [
   {
     "sr": "Kad se igraš sa lavom u savani. Sa ovoliko svežeg cedrata, pomisliće da si limunada na dve noge. A kad te stigne, tražiće led i slamčicu.",
     "en": "When playing with a lion in the savanna. With this much fresh citron, he'll think you're lemonade on two legs. And when he catches you, he'll ask for ice and a straw."
+  },
+  {
+    "sr": "Kad posećuješ majmune u zoološkom vrtu. Sa ovoliko manga, proglasiće te za voćnu korpu godine, a uprava će početi da naplaćuje fotografisanje s tobom.",
+    "en": "When visiting monkeys at the zoo. With this much mango, they'll crown you Fruit Basket of the Year, and the staff will start charging tourists for photos with you."
   }
 
 ];

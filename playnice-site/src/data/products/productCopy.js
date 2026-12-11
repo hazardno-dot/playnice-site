@@ -4381,6 +4381,55 @@ export const productCopy = {
       "en": "For lovers of sharp citrus, dry spice and freshness without a sugary lemonade feel.",
       "sr": "Za ljubitelje oštrih citrusa, suvih začina i svežine koja ne miriše na limunadu."
     }
+  },
+
+  "Mykonos Dreamscape Extrait de Parfum": {
+    "miniTag": {
+      "en": "🥭 Mango / Spicy",
+      "sr": "🥭 Mango / Začinski"
+    },
+    "card": {
+      "en": "Juicy mango and lemon meet ginger, praline and warm amber.",
+      "sr": "Sočan mango i limun prelaze u đumbir, praline i toplu ambru."
+    },
+    "modal": {
+      "en": "Mango, lemon and rhubarb bring juicy brightness. Ginger, violet and praline add spicy sweetness, while cedar, tonka and moss give a warm, woody finish.",
+      "sr": "Mango, limun i rabarbara otvaraju sočnu priču. Đumbir, ljubičica i praline unose začinsku slast, dok kedar, tonka i mahovina daju toplu dubinu."
+    },
+    "scentType": {
+      "en": "Tropical fruity spicy amber",
+      "sr": "Tropski, voćno-začinski i ambrasti"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Mango",
+        "Đumbir",
+        "Praline",
+        "Tonka"
+      ],
+      "en": [
+        "Mango",
+        "Ginger",
+        "Praline",
+        "Tonka Bean"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Tropski",
+        "Začinski",
+        "Sočan"
+      ],
+      "en": [
+        "Tropical",
+        "Spicy",
+        "Juicy"
+      ]
+    },
+    "whyChoose": {
+      "en": "For juicy mango, vivid spices and a warm drydown that feels just right after dark.",
+      "sr": "Za sočan mango sa oštrim začinima i toplom bazom koja ostaje zanimljiva i uveče."
+    }
   }
 };
 
