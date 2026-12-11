@@ -216,6 +216,10 @@ export default [
   {
     "sr": "Kad posećuješ majmune u zoološkom vrtu. Sa ovoliko manga, proglasiće te za voćnu korpu godine, a uprava će početi da naplaćuje fotografisanje s tobom.",
     "en": "When visiting monkeys at the zoo. With this much mango, they'll crown you Fruit Basket of the Year, and the staff will start charging tourists for photos with you."
+  },
+  {
+    "sr": "Kad menjaš gume u boksu Formule 1. Sa ovoliko limuna i svežine, vozač će pomisliti da je stigao na letovanje, ugasiti motor i naručiti koktel. Trka je izgubljena.",
+    "en": "When changing tyres in a Formula 1 pit stop. With this much lemony freshness, the driver will think he's on holiday, switch off the engine and order a cocktail. Race over."
   }
 
 ];

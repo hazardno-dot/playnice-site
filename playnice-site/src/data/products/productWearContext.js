@@ -555,5 +555,10 @@ export const productWearContext = {
   "Mykonos Dreamscape Extrait de Parfum": {
     "sr": "Večernji izlazak, hladniji dani, koncerti i susreti.",
     "en": "Evening outings, cool days, concerts and special dates."
+  },
+
+  "Mykonos Slow Living Eau de Parfum": {
+    "sr": "Topli dani, posao, putovanja i opuštena jutra.",
+    "en": "Warm days, work, travel and unhurried mornings."
   }
 };

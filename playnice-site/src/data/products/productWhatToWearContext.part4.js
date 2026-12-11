@@ -218,6 +218,10 @@ const entries = [
   {
     "sr": "Krem džemper, tamne farmerke i kožne čizme. Za veče, crna košulja i lagani sako.",
     "en": "Cream knitwear, dark jeans and leather boots. For evening, a black shirt and light blazer."
+  },
+  {
+    "sr": "Bela lanena košulja, bež pantalone i mokasine. Za veče, svetli džemper i diskretan sat.",
+    "en": "White linen shirt, beige trousers and loafers. For evening, a light knit and understated watch."
   }
 
 ];

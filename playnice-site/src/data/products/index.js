@@ -3632,6 +3632,32 @@ export const products = [
       heart: ["ginger","jasmine","violet","praline","pink-pepper"],
       base: ["cedarwood","ambergris","tonka-bean","moss"]
     }
+  },
+  {
+    id: 131,
+    addedAt: "2026-12-11T14:32:20.904Z",
+    slug: "mykonos-slow-living",
+    name: "Mykonos Slow Living Eau de Parfum",
+    modalName: "Mykonos Slow Living EDP",
+    shortName: "Slow Living",
+    category: "Niche",
+    image: "/products/mykonos-slow-living.png",
+    sizes: {"5ml":8,"10ml":14,"20ml":27},
+    badge: "SUMMER HIT",
+    rating: 8.5,
+    ratingLabel: "PlayNice Pick",
+    season: "all",
+    moods: ["clean","summer","signature"],
+    recommendations: ["essential-parfums-nice-bergamote","nishane-wulong-cha","acqua-di-parma-colonia-pura"],
+    inspiredBy: {
+      name: "Maison Francis Kurkdjian Petit Matin",
+      short: "Petit Matin DNA"
+    },
+    noteMap: {
+      top: ["lemon","lemon-blossom"],
+      heart: ["neroli","lavender"],
+      base: ["orcanox","musk","cedarwood"]
+    }
   }
 
 ];
