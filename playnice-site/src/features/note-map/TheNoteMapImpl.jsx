@@ -176,6 +176,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/mate-absolute.webp",
     fallback: "•",
   },
+  "lemon-blossom": {
+    sr: "Cvet limuna",
+    en: "Lemon Blossom",
+    image: "/note-map/lemon-blossom.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
