@@ -3942,6 +3942,37 @@ export const discoveryProfiles = {
     "cleanliness": 5.2,
     "versatility": 7.2,
     "gourmandness": 7.2
+  },
+
+  "mykonos-slow-living": {
+    "date": 6.5,
+    "casual": 9.5,
+    "citrus": 9.5,
+    "office": 9.8,
+    "unisex": 9.5,
+    "warmth": 3.2,
+    "aquatic": 2,
+    "dryness": 4,
+    "evening": 5.5,
+    "powdery": 2.5,
+    "airiness": 9,
+    "darkness": 0.3,
+    "elegance": 8.5,
+    "feminine": 5,
+    "florality": 5.5,
+    "freshness": 9.3,
+    "longevity": 6.5,
+    "masculine": 5,
+    "spiciness": 0.5,
+    "sweetness": 2.3,
+    "woodiness": 4,
+    "creaminess": 2.5,
+    "fruitiness": 2.5,
+    "projection": 5.5,
+    "aromaticity": 7.5,
+    "cleanliness": 9.6,
+    "versatility": 9,
+    "gourmandness": 0
   }
 };
 

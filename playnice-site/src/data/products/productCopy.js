@@ -4430,6 +4430,55 @@ export const productCopy = {
       "en": "For juicy mango, vivid spices and a warm drydown that feels just right after dark.",
       "sr": "Za sočan mango sa oštrim začinima i toplom bazom koja ostaje zanimljiva i uveče."
     }
+  },
+
+  "Mykonos Slow Living Eau de Parfum": {
+    "miniTag": {
+      "en": "🍋 Lemon / Clean",
+      "sr": "🍋 Limun / Čist"
+    },
+    "card": {
+      "en": "Amalfi lemon, neroli and lavender over soft, clean musk.",
+      "sr": "Amalfi limun, neroli i lavanda na čistoj mošusnoj bazi."
+    },
+    "modal": {
+      "en": "Amalfi lemon and lemon blossom open softly. Neroli and lavender bring airy freshness, while musk, cedarwood and Orcanox leave a smooth, warm finish.",
+      "sr": "Amalfi limun i cvet limuna otvaraju sunčan, nežan miris. Neroli i lavanda donose čistu svežinu, a mošus, kedar i Orcanox meku, toplu završnicu."
+    },
+    "scentType": {
+      "en": "Citrus aromatic clean musk",
+      "sr": "Citrusni, aromatični i mošusni"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Amalfi limun",
+        "Neroli",
+        "Lavanda",
+        "Mošus"
+      ],
+      "en": [
+        "Amalfi Lemon",
+        "Neroli",
+        "Lavender",
+        "Musk"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Citrusni",
+        "Čist",
+        "Opušten"
+      ],
+      "en": [
+        "Citrusy",
+        "Clean",
+        "Relaxed"
+      ]
+    },
+    "whyChoose": {
+      "en": "For those who love fresh linen, bright lemon and effortless summer elegance.",
+      "sr": "Za one koji žele miris čiste košulje, limuna i leta, bez teške slatkoće."
+    }
   }
 };
 
