@@ -220,6 +220,10 @@ export default [
   {
     "sr": "Kad menjaš gume u boksu Formule 1. Sa ovoliko limuna i svežine, vozač će pomisliti da je stigao na letovanje, ugasiti motor i naručiti koktel. Trka je izgubljena.",
     "en": "When changing tyres in a Formula 1 pit stop. With this much lemony freshness, the driver will think he's on holiday, switch off the engine and order a cocktail. Race over."
+  },
+  {
+    "sr": "Kad na Aljasci, na minus 40, izađeš iz igloa namirisan grejpfrutom i kažeš da ideš na plažu. Eskimi će te pustiti. Sa budalama se ne raspravlja po ovoj hladnoći.",
+    "en": "When you step out of an igloo in Alaska at minus 40, smelling of grapefruit, and announce you're going to the beach. The locals will let you go. It's too cold to argue with idiots."
   }
 
 ];

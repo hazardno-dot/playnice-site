@@ -4479,6 +4479,55 @@ export const productCopy = {
       "en": "For those who love fresh linen, bright lemon and effortless summer elegance.",
       "sr": "Za one koji žele miris čiste košulje, limuna i leta, bez teške slatkoće."
     }
+  },
+
+  "French Avenue An Equestrian Series Pierce Eau de Parfum": {
+    "miniTag": {
+      "en": "🍊 Grapefruit / Vetiver",
+      "sr": "🍊 Grejpfrut / Vetiver"
+    },
+    "card": {
+      "en": "Bitter grapefruit, neroli and sage over dry vetiver.",
+      "sr": "Gorkasti grejpfrut, neroli i žalfija nad suvim vetiverom."
+    },
+    "modal": {
+      "en": "Grapefruit, bergamot and neroli open with crisp brightness. Clary sage, geranium and elemi add aromatic depth; vetiver and ambergris leave a dry, elegant trail.",
+      "sr": "Grejpfrut, bergamot i neroli otvaraju britku svežinu. Žalfija, geranijum i elemi dodaju aromatičnu dubinu, a vetiver i siva ambra suv, elegantan trag."
+    },
+    "scentType": {
+      "en": "Citrus aromatic woody",
+      "sr": "Citrusni, aromatični i drvenasti"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Grejpfrut",
+        "Neroli",
+        "Muškatna žalfija",
+        "Vetiver"
+      ],
+      "en": [
+        "Grapefruit",
+        "Neroli",
+        "Clary Sage",
+        "Vetiver"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Citrusni",
+        "Aromatičan",
+        "Drvenast"
+      ],
+      "en": [
+        "Citrusy",
+        "Aromatic",
+        "Woody"
+      ]
+    },
+    "whyChoose": {
+      "en": "For fans of sharp grapefruit, aromatic herbs and a confident, dry woody finish.",
+      "sr": "Za one koji vole oštar grejpfrut, aromatično srce i ozbiljnu, suvu završnicu."
+    }
   }
 };
 

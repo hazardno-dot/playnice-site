@@ -3973,6 +3973,37 @@ export const discoveryProfiles = {
     "cleanliness": 9.6,
     "versatility": 9,
     "gourmandness": 0
+  },
+
+  "french-avenue-pierce": {
+    "date": 7.5,
+    "casual": 9,
+    "citrus": 9.5,
+    "office": 9,
+    "unisex": 5.5,
+    "warmth": 4,
+    "aquatic": 1.5,
+    "dryness": 7.8,
+    "evening": 7,
+    "powdery": 1,
+    "airiness": 7.8,
+    "darkness": 1.5,
+    "elegance": 8.5,
+    "feminine": 2.5,
+    "florality": 3.5,
+    "freshness": 9.2,
+    "longevity": 7.5,
+    "masculine": 9,
+    "spiciness": 3,
+    "sweetness": 2.2,
+    "woodiness": 7.5,
+    "creaminess": 2.5,
+    "fruitiness": 4.5,
+    "projection": 7.5,
+    "aromaticity": 8.8,
+    "cleanliness": 8.8,
+    "versatility": 9,
+    "gourmandness": 0
   }
 };
 
