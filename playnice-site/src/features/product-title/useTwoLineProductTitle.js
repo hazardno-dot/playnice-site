@@ -25,6 +25,18 @@ export const getProductTitleCandidates = (product) => {
   );
 };
 
+export const selectFittingTitle = (candidates, fits) => {
+  const fallback = candidates[candidates.length - 1] || "";
+  const longCandidates = candidates.length > 1 ? candidates.slice(0, -1) : candidates;
+  // Prefer the normal typography before reducing the font.
+  for (const scale of [1, 0.97, 0.94, 0.91, 0.88, 0.85]) {
+    for (const name of longCandidates) {
+      if (fits(name, scale)) return { name, scale };
+    }
+  }
+  return { name: fallback, scale: 1 };
+};
+
 const countRenderedLines = (element) => {
   const range = document.createRange();
   range.selectNodeContents(element);
@@ -69,19 +81,23 @@ export const useTwoLineProductTitle = (product) => {
       if (disposed || !measureRef.current) return;
 
       const probe = measureRef.current;
-      let nextName = candidates[candidates.length - 1] || fullName;
+      const baseFontSize = parseFloat(window.getComputedStyle(title).fontSize);
+      const visible = probe.nextElementSibling;
+      if (!visible || !Number.isFinite(baseFontSize) || baseFontSize <= 0) return;
 
-      for (const candidate of candidates) {
+      const { name: nextName, scale } = selectFittingTitle(candidates, (candidate, factor) => {
+        probe.style.fontSize = `${baseFontSize * factor}px`;
         probe.textContent = candidate;
-
         const renderedLines = countRenderedLines(probe);
-        if (renderedLines > 0 && renderedLines <= 2) {
-          nextName = candidate;
-          break;
-        }
-      }
+        return renderedLines > 0 && renderedLines <= 2 &&
+          probe.scrollWidth <= probe.clientWidth + 1;
+      });
 
+      probe.style.fontSize = "";
       probe.textContent = fullName;
+      // Keep the h1 font and reserved two-line height unchanged.
+      visible.style.fontSize = scale === 1 ? "" : `${scale * 100}%`;
+      visible.style.lineHeight = "";
       setDisplayName((current) => (current === nextName ? current : nextName));
     };
 
