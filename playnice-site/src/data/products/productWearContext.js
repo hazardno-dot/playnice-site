@@ -560,5 +560,10 @@ export const productWearContext = {
   "Mykonos Slow Living Eau de Parfum": {
     "sr": "Topli dani, posao, putovanja i opuštena jutra.",
     "en": "Warm days, work, travel and unhurried mornings."
+  },
+
+  "French Avenue An Equestrian Series Pierce Eau de Parfum": {
+    "sr": "Posao, leto, dnevni izlazak i elegantne prilike.",
+    "en": "Work, summer days, lunch dates and smart occasions."
   }
 };

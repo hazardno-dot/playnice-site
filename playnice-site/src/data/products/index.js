@@ -3658,6 +3658,32 @@ export const products = [
       heart: ["neroli","lavender"],
       base: ["orcanox","musk","cedarwood"]
     }
+  },
+  {
+    id: 132,
+    addedAt: "2026-12-11T15:55:23.891Z",
+    slug: "french-avenue-pierce",
+    name: "French Avenue An Equestrian Series Pierce Eau de Parfum",
+    modalName: "French Avenue An Equestrian Series Pierce EDP",
+    shortName: "Pierce",
+    category: "Arabian",
+    image: "/products/french-avenue-pierce.png",
+    sizes: {"5ml":5,"10ml":9,"20ml":17},
+    badge: "FRESH DROP",
+    rating: 8.6,
+    ratingLabel: "PlayNice Pick",
+    season: "summer",
+    moods: ["fresh","clean","signature"],
+    recommendations: ["afnan-turathi-blue","acqua-di-parma-colonia-essenza","matiere-premiere-cologne-cedrat"],
+    inspiredBy: {
+      name: "Parfums de Marly Perseus",
+      short: "Perseus DNA"
+    },
+    noteMap: {
+      top: ["neroli","bergamot","grapefruit"],
+      heart: ["geranium","clary-sage","elemi"],
+      base: ["cashmere-wood","ambergris","vetiver"]
+    }
   }
 
 ];
