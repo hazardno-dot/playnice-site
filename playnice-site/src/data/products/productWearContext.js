@@ -550,5 +550,10 @@ export const productWearContext = {
   "Matiere Premiere Cologne Cédrat Eau de Parfum": {
     "sr": "Letnji dani, kancelarija, putovanja i šetnje uz more.",
     "en": "Summer days, the office, travel and seaside walks."
+  },
+
+  "Mykonos Dreamscape Extrait de Parfum": {
+    "sr": "Večernji izlazak, hladniji dani, koncerti i susreti.",
+    "en": "Evening outings, cool days, concerts and special dates."
   }
 };

@@ -214,6 +214,10 @@ const entries = [
   {
     "sr": "Bela lanena košulja, svetle pantalone i mokasine. Za posao, jednostavan svetlosivi sako.",
     "en": "White linen shirt, light trousers and loafers. For work, add a simple light-grey blazer."
+  },
+  {
+    "sr": "Krem džemper, tamne farmerke i kožne čizme. Za veče, crna košulja i lagani sako.",
+    "en": "Cream knitwear, dark jeans and leather boots. For evening, a black shirt and light blazer."
   }
 
 ];

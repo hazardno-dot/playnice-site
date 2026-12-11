@@ -3606,6 +3606,32 @@ export const products = [
       heart: ["black-pepper","pink-pepper"],
       base: ["mate-absolute"]
     }
+  },
+  {
+    id: 130,
+    addedAt: "2026-12-11T13:46:48.688Z",
+    slug: "mykonos-dreamscape",
+    name: "Mykonos Dreamscape Extrait de Parfum",
+    modalName: "Mykonos Dreamscape Extrait",
+    shortName: "Dreamscape",
+    category: "Niche",
+    image: "/products/mykonos-dreamscape.png",
+    sizes: {"5ml":5.5,"10ml":10,"20ml":19},
+    badge: "CROWD FAVORITE",
+    rating: 8.7,
+    ratingLabel: "PlayNice Pick",
+    season: "winter",
+    moods: ["rich","date","signature"],
+    recommendations: ["khadlaj-island-sun","nishane-ani-x","french-avenue-vulcan-sable"],
+    inspiredBy: {
+      name: "Stéphane Humbert Lucas 777 God of Fire",
+      short: "God of Fire DNA"
+    },
+    noteMap: {
+      top: ["mango","italian-lemon","rhubarb"],
+      heart: ["ginger","jasmine","violet","praline","pink-pepper"],
+      base: ["cedarwood","ambergris","tonka-bean","moss"]
+    }
   }
 
 ];
