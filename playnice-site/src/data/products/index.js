@@ -3661,7 +3661,7 @@ export const products = [
   },
   {
     id: 132,
-    addedAt: "2026-12-11T15:51:10.609Z",
+    addedAt: "2026-12-11T15:55:23.891Z",
     slug: "french-avenue-pierce",
     name: "French Avenue An Equestrian Series Pierce Eau de Parfum",
     modalName: "French Avenue An Equestrian Series Pierce EDP",
