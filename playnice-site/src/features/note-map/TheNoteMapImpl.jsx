@@ -188,6 +188,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/orcanox.webp",
     fallback: "•",
   },
+  "cashmere-wood": {
+    sr: "Kašmir drvo",
+    en: "Cashmere Wood",
+    image: "/note-map/cashmere-wood.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
