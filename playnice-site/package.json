@@ -15,7 +15,7 @@
     "prebuild": "node scripts/sync-hero-preload.mjs && node scripts/sync-signature-media.mjs",
     "build": "npm test && react-scripts build",
     "test": "react-scripts test --watchAll=false",
-    "postbuild": "node scripts/generate-seo-pages.cjs"
+    "postbuild": "node scripts/generate-seo-pages.cjs && node scripts/meta-feed.test.cjs && node scripts/generate-meta-feed.cjs"
   },
   "browserslist": {
     "production": [
