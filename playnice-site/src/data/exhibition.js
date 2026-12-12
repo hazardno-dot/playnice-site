@@ -1,5 +1,32 @@
 export const exhibitionItems = [
   {
+    "id": "hero-6-velika-imena-male-bo-ice-20261212192341",
+    "year": 2026,
+    "period": "sep-dec-2026",
+    "title": "Velika imena. Male bočice.",
+    "kind": "campaign",
+    "status": "archived",
+    "published": true,
+    "label": {
+      "sr": "Hero kampanja",
+      "en": "Hero Campaign"
+    },
+    "line": {
+      "sr": "Kampanja je završena. Ideja ostaje.",
+      "en": "The campaign is over. The idea remains."
+    },
+    "assets": [
+      {
+        "id": "hero-6-velika-imena-male-bo-ice-20261212192341-mobile",
+        "type": "image",
+        "src": "/exhibition/2026/hero/hero-6-velika-imena-male-bo-ice-20261212192341.jpg",
+        "format": "mobile",
+        "alt": "Velika imena. Male bočice."
+      }
+    ]
+  },
+
+  {
     "id": "hero-6-my-geisha-unseen-miris-koji-se-ne-zaboravlja-sada-u--20261121234251",
     "year": 2026,
     "period": "sep-dec-2026",

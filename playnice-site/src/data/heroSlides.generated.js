@@ -9,7 +9,7 @@ export const BASE_HERO_SLIDES = [
     "image": "/hero/slide-6.jpg",
     "desktopImage": "/hero/slide-6.jpg",
     "mobileImage": "/hero/mobile/slide-6-mobile.jpg",
-    "alt": "Velika imena. Male bočice.",
+    "alt": "❄️ Velika imena. Male bočice. Praznična čarolija.",
     "actionPrimary": "shop"
   },
   {
