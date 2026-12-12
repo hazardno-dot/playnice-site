@@ -5,6 +5,7 @@ import { isValidCheckoutEmail } from "./lib/checkoutEmailValidation";
 import HeaderNext, { CartIcon } from "./features/header/HeaderNext";
 import FragranceVoiceDictation from "./features/discovery/FragranceVoiceDictation";
 import { trackPageView, trackEvent, trackMeta } from "./lib/ga";
+import { buildMetaCatalogParams } from "./lib/metaCatalogParams";
 import {
   buildEcommerceItem,
   buildEcommerceItems,
@@ -1344,14 +1345,7 @@ useEffect(() => {
   });
 
   trackMeta("InitiateCheckout", {
-    content_ids: cart.map((item) =>
-      String(item.id ?? item.key)
-    ),
-    content_type: "product",
-    num_items: cart.reduce(
-      (total, item) => total + Number(item.quantity || 1),
-      0
-    ),
+    ...buildMetaCatalogParams(cart),
     value: Number(subtotal),
     currency: "EUR"
   });
@@ -2906,6 +2900,7 @@ const goToHomeSection = (selector, block = "start") => {
   });
 
   trackMeta("AddToCart", {
+    ...buildMetaCatalogParams([{ id: product.id, quantity: 1 }]),
     content_name: `${product.name} ${label}`,
     content_category: product.category,
     value: Number(price),
@@ -3078,6 +3073,7 @@ const addDiscoverySetToCart = () => {
   });
 
   trackMeta("AddToCart", {
+    ...buildMetaCatalogParams([bundleItem]),
     content_name: bundleName,
     content_category: "Discovery Set",
     value: Number(discoveryBundlePrice),
@@ -3579,19 +3575,7 @@ const handlePlaceOrder = async () => {
     });
 
     trackMeta("Purchase", {
-      content_ids: cart.map((item) =>
-        String(item.id ?? item.key)
-      ),
-      content_type: "product",
-      contents: cart.map((item) => ({
-        id: String(item.id ?? item.key),
-        quantity: Number(item.quantity || 1)
-      })),
-      num_items: cart.reduce(
-        (totalItems, item) =>
-          totalItems + Number(item.quantity || 1),
-        0
-      ),
+      ...buildMetaCatalogParams(cart),
       value: Number(subtotal),
       currency: "EUR"
     });
@@ -3902,10 +3886,9 @@ const openProductModal = (product, options = {}) => {
   });
 
   trackMeta("ViewContent", {
-    content_ids: [String(product.id)],
+    ...buildMetaCatalogParams([{ id: product.id, quantity: 1 }]),
     content_name: product.name,
     content_category: product.category,
-    content_type: "product",
     value: initialPrice,
     currency: "EUR"
   });
