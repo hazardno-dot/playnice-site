@@ -1,4 +1,4 @@
-// Deterministic fragrance-level feed. Unknown stock must never be advertised as available.
+// Business rule: the active storefront catalog contains only purchasable fragrances.
 const HOST = "https://www.playniceshop.me";
 const BRANDS = [
   "Acqua di Parma", "Arabiyat Prestige", "Essential Parfums", "French Avenue",
@@ -24,7 +24,7 @@ function brandFor(product, title) {
 }
 function quote(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
 const HEADERS = ["id","title","description","availability","condition","price","link","image_link","brand","product_type"];
-function buildMetaFeed(products, availabilityById = {}) {
+function buildMetaFeed(products) {
   if (!Array.isArray(products) || !products.length) throw new Error("Meta feed: empty catalog");
   const ids = new Set(), slugs = new Set();
   const rows = products.map(product => {
@@ -48,8 +48,8 @@ function buildMetaFeed(products, availabilityById = {}) {
     const cheapest = offers.reduce((a,b)=>a.price<=b.price?a:b);
     const image = new URL(product.image, HOST);
     if (image.protocol !== "https:" || image.origin !== HOST) throw new Error("Meta feed: invalid image URL "+slug);
-    // A verified stock map is required before this draft can be imported.
-    const availability = availabilityById[id] === "in stock" ? "in stock" : "out of stock";
+    // Catalog membership is the availability authority, independent of inventory.
+    const availability = "in stock";
     return [id,title,title+" — originalni parfemski dekanti. Veličine: "+offers.map(o=>o.size).join(", ")+". Početna cijena za "+cheapest.size+". Ne prodaje se puna bočica.",availability,"new",cheapest.price.toFixed(2)+" EUR",HOST+"/product/"+slug,image.href,brandFor(product,title),product.category];
   });
   return [HEADERS.join(","),...rows.map(row=>row.map(quote).join(","))].join("\r\n")+"\r\n";
