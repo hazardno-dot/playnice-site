@@ -1,0 +1,17 @@
+const assert = require("node:assert/strict");
+const {buildMetaFeed} = require("./meta-feed.cjs");
+const base = {id:129,slug:"matiere-premiere-cologne-cedrat",name:"Matiere Premiere Cologne Cédrat Eau de Parfum",image:"/products/cedrat.png",category:"Niche",sizes:{"2ml":9,"5ml":21,"10ml":39}};
+const csv = buildMetaFeed([base]);
+assert.match(csv, /"129","Matiere Premiere Cologne Cédrat Eau de Parfum"/);
+assert.match(csv, /"out of stock","new","9.00 EUR"/);
+assert.match(csv, /"https:\/\/www.playniceshop.me\/product\/matiere-premiere-cologne-cedrat"/);
+assert.match(csv, /"Matière Première","Niche"/);
+assert.match(buildMetaFeed([base],{129:"in stock"}), /"in stock"/);
+assert.match(buildMetaFeed([{...base,discount:{size:"2ml",percent:10}}]), /"8.10 EUR"/);
+assert.throws(()=>buildMetaFeed([base,{...base,slug:"another"}]), /duplicate ID/);
+assert.throws(()=>buildMetaFeed([base,{...base,id:130}]), /duplicate slug/);
+assert.throws(()=>buildMetaFeed([{...base,sizes:{"5ml":0}}]), /invalid offer/);
+assert.throws(()=>buildMetaFeed([{...base,image:"https://example.com/photo.png"}]), /invalid image/);
+assert.throws(()=>buildMetaFeed([{...base,name:"Unknown perfume"}]), /unrecognized brand/);
+assert.match(buildMetaFeed([{...base,name:'Matiere Premiere "Cédrat"'}]), /""Cédrat""/);
+console.log("Meta feed tests passed");
