@@ -11,7 +11,7 @@ const BRANDS = [
   "Bujairami", "Xerjoff", "Mykonos", "Byredo", "Fragrance World"
 ];
 const aliases = {"Dolce&Gabbana":"Dolce & Gabbana","Matiere Premiere":"Matière Première","Haramain":"Al Haramain"};
-function brandFor(product, title) {
+export const brandFor = (product, title) => {
   if (typeof product.brand === "string" && product.brand.trim()) return product.brand.trim();
   if (/^Bleu de Chanel\b/i.test(title)) return "Chanel";
   if (/^L'Homme Idéal de Guerlain\b/i.test(title)) return "Guerlain";
@@ -19,6 +19,4 @@ function brandFor(product, title) {
   const brand = BRANDS.find(b => title.toLowerCase().startsWith(b.toLowerCase()+" "));
   if (!brand) throw new Error("Meta feed: unrecognized brand for "+product.slug);
   return aliases[brand] || brand;
-}
-
-module.exports = { brandFor };
+};

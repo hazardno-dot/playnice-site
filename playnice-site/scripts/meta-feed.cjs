@@ -1,6 +1,12 @@
 // Business rule: the active storefront catalog contains only purchasable fragrances.
 const HOST = "https://www.playniceshop.me";
-const { brandFor } = require("../src/data/products/brand.cjs");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const brandSource = fs.readFileSync(path.join(__dirname, "../src/data/products/brand.js"), "utf8");
+const brandContext = {};
+vm.runInNewContext(brandSource.replace(/export\s+const\s+/g, "const ") + "\n;globalThis.brandFor = brandFor;", brandContext, { timeout: 5000 });
+const { brandFor } = brandContext;
 function quote(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
 const HEADERS = ["id","title","description","availability","condition","price","link","image_link","brand","product_type"];
 function buildMetaFeed(products) {

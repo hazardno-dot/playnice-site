@@ -1,8 +1,6 @@
 import { products } from "../../data/products";
 import { productCopy } from "../../data/products/productCopy";
-import brandModule from "../../data/products/brand.cjs";
-
-const { brandFor } = brandModule;
+import { brandFor } from "../../data/products/brand";
 
 export const SITE_BASE_URL = "https://www.playniceshop.me";
 

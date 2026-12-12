@@ -46,9 +46,10 @@ function loadSeoModule(relativePath, injected = {}) {
   return { code, injected };
 }
 
-const productContext = { products, brandModule: require("../src/data/products/brand.cjs") };
+const productContext = { products };
 vm.runInNewContext([
   loadSeoModule("src/data/products/productCopy.js").code,
+  loadSeoModule("src/data/products/brand.js").code,
   loadSeoModule("src/app/seo/productSeo.js").code,
   "globalThis.seo = { cleanSeoProductName, getSeoProductUrl, getSeoProductImage, getProductSeoTitle, getProductMetaDescription, getProductSeoDescription, getProductStructuredData };"
 ].join("\n"), productContext, { timeout: 5000 });
