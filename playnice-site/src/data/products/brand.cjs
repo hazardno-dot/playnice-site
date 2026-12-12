@@ -17,7 +17,7 @@ function brandFor(product, title) {
   if (/^L'Homme Idéal de Guerlain\b/i.test(title)) return "Guerlain";
   if (/^Terre d'Hermès\b/i.test(title)) return "Hermès";
   const brand = BRANDS.find(b => title.toLowerCase().startsWith(b.toLowerCase()+" "));
-  if (!brand) throw new Error("Unrecognized catalog brand for "+product.slug);
+  if (!brand) throw new Error("Meta feed: unrecognized brand for "+product.slug);
   return aliases[brand] || brand;
 }
 
