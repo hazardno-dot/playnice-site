@@ -3,6 +3,8 @@ import {
   getProductFromPathname,
   getProductSlug,
   getProductUrl,
+  getProductStructuredData,
+  getProductMetaDescription,
 } from "./productSeo";
 
 describe("productSeo routing contract", () => {
@@ -45,5 +47,34 @@ describe("productSeo routing contract", () => {
         `${getProductUrl(product)}/extra`
       )
     ).toBeNull();
+  });
+});
+
+describe("product SEO data contract", () => {
+  test.each([
+    ["Parfums de Marly Castley EDP", "Parfums de Marly"],
+    ["French Avenue Pierce Men EDP", "French Avenue"],
+    ["Bleu de Chanel EDP", "Chanel"],
+    ["Goldfield & Banks Pacific Rock Moss", "Goldfield & Banks"],
+    ["Tom Ford Noir Extreme", "Tom Ford"],
+    ["Matiere Premiere Cologne Cedrat", "Matière Première"],
+  ])("resolves complete brand for %s", (name, brand) => {
+    expect(getProductStructuredData({name, sizes: {"5ml": 10}}).brand.name).toBe(brand);
+  });
+  test("discounted starting price agrees with offers", () => {
+    const product = {name:"Afnan Test", sizes:{"5ml":10,"10ml":15}, discount:{size:"5ml",percent:20}};
+    const schema = getProductStructuredData(product);
+    expect(schema.offers[0].price).toBe("8");
+    expect(getProductMetaDescription(product)).toContain("€8");
+    expect(schema.offers[0]).not.toHaveProperty("availability");
+    expect(schema).not.toHaveProperty("aggregateRating");
+  });
+  test("all catalog products have valid brands and positive prices", () => {
+    for (const product of products) {
+      const schema = getProductStructuredData(product);
+      expect(schema.brand.name).toBeTruthy();
+      expect(schema.offers.length).toBeGreaterThan(0);
+      for (const offer of schema.offers) expect(Number(offer.price)).toBeGreaterThan(0);
+    }
   });
 });

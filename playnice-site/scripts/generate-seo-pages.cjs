@@ -39,6 +39,20 @@ function cleanBase(html) {
   return html.replace(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi, "");
 }
 const cleanTemplate = cleanBase(htmlBase);
+// Reuse the browser SEO helpers in a build-only CommonJS sandbox.
+function loadSeoModule(relativePath, injected = {}) {
+  const input = fs.readFileSync(path.join(ROOT, relativePath), "utf8");
+  const code = input.replace(/^import[^;]+;\s*/gm, "").replace(/export\s+const\s+/g, "const ").replace(/export\s*\{[^}]+\};?/g, "");
+  return { code, injected };
+}
+
+const productContext = { products, brandFor: require("../src/data/products/brand.cjs").brandFor };
+vm.runInNewContext([
+  loadSeoModule("src/data/products/productCopy.js").code,
+  loadSeoModule("src/app/seo/productSeo.js").code,
+  "globalThis.seo = { cleanSeoProductName, getSeoProductUrl, getSeoProductImage, getProductSeoTitle, getProductMetaDescription, getProductSeoDescription, getProductStructuredData };"
+].join("\n"), productContext, { timeout: 5000 });
+const productSeo = productContext.seo;
 for (const product of products) {
   const slug = String(product.slug || "");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slugs.has(slug)) {
@@ -51,20 +65,15 @@ for (const product of products) {
   const image = product.image.startsWith("http") ? product.image : `${HOST}${product.image}`;
   const sizes = Object.entries(product.sizes || {}).filter(([, price]) => Number(price) > 0);
   if (!sizes.length) throw new Error(`SEO build: no prices for ${slug}`);
-  const sizeText = sizes.map(([size]) => size).join(", ");
-  const description = `${name} — originalni parfem u PlayNice dekantima (${sizeText}). Isprobajte prije kupovine cijele bočice. Dostava širom Crne Gore.`;
-  const title = `${name} | Dekanti parfema | PlayNice`;
-  const offers = sizes.map(([size, price]) => ({
-    "@type": "Offer", url, name: `${name} ${size} decant`, priceCurrency: "EUR",
-    price: String(product.discount?.size === size
-      ? Number((Number(price) * (1 - Number(product.discount.percent) / 100)).toFixed(2))
-      : price),
-    itemCondition: "https://schema.org/NewCondition"
-  }));
-  const ld = JSON.stringify({
-    "@context": "https://schema.org", "@type": "Product", name, url,
-    image: [image], description, sku: String(product.id || slug), offers
-  }).replace(/</g, "\\u003c");
+  const description = productSeo.getProductMetaDescription(product, "sr");
+  const title = productSeo.getProductSeoTitle(product, "sr");
+  const schema = productSeo.getProductStructuredData(product, "sr");
+  // Existing React policy is not promoted into static HTML until separately verified.
+  for (const offer of schema.offers) delete offer.hasMerchantReturnPolicy;
+  if (schema.url !== url || schema.image[0] !== image || schema.offers.length !== sizes.length ||
+      schema.offers.some(offer => !Number.isFinite(Number(offer.price)) || Number(offer.price) <= 0) ||
+      !schema.brand?.name) throw new Error(`SEO build: inconsistent Product schema for ${slug}`);
+  const ld = JSON.stringify(schema).replace(/</g, "\\u003c");
   const head = [
     headMeta("description", description), headMeta("robots", "index, follow"),
     `<link rel="canonical" href="${escapeHtml(url)}"/>`,
@@ -81,10 +90,10 @@ for (const product of products) {
     return items.length ? `<p>${escapeHtml(level)}: ${escapeHtml(items.join(", "))}</p>` : "";
   }).join("");
   // Rendered immediately in server response; CRA replaces it once React mounts.
-  const fallback = `<main lang="sr"><h1>${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p><img src="${escapeHtml(image)}" alt="${escapeHtml(name)}"/><p>Veličine: ${escapeHtml(sizeText)}</p>${notes}<a href="/shop">Pogledajte sve parfeme</a></main>`;
-  const html = cleanTemplate.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
-    .replace("</head>", `${head}\n</head>`)
-    .replace('<div id="root"></div>', `<div id="root">${fallback}</div>`);
+  const fallback = `<main lang="sr"><h1>${escapeHtml(name)}</h1><p>${escapeHtml(productSeo.getProductSeoDescription(product, "sr"))}</p><img src="${escapeHtml(image)}" alt="${escapeHtml(name)}"/><p>Veličine i cijene: ${escapeHtml(schema.offers.map((offer, i) => `${sizes[i][0]} — ${offer.price} €`).join(", "))}</p>${notes}<a href="/shop">Pogledajte sve parfeme</a></main>`;
+  const html = cleanTemplate.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`)
+    .replace("</head>", () => `${head}\n</head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${fallback}</div>`);
   const outDir = path.join(BUILD, "product");
   fs.mkdirSync(outDir, { recursive: true });
   const canonicalMatches = html.match(/<link\b[^>]*rel="canonical"[^>]*>/gi) || [];
@@ -94,12 +103,6 @@ for (const product of products) {
     throw new Error(`SEO build: invalid HTML contract for ${slug}`);
   }
   fs.writeFileSync(path.join(outDir, `${slug}.html`), html);
-}
-// Reuse the browser SEO helpers in a build-only CommonJS sandbox.
-function loadSeoModule(relativePath, injected = {}) {
-  const input = fs.readFileSync(path.join(ROOT, relativePath), "utf8");
-  const code = input.replace(/^import[^;]+;\s*/gm, "").replace(/export\s+const\s+/g, "const ").replace(/export\s*\{[^}]+\};?/g, "");
-  return { code, injected };
 }
 const journalData = loadSeoModule("src/data/journal/index.js");
 const slugModule = loadSeoModule("src/lib/journalSlug.js");
