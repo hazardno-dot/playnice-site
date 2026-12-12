@@ -95,9 +95,74 @@ for (const product of products) {
   }
   fs.writeFileSync(path.join(outDir, `${slug}.html`), html);
 }
-const urls = ["/", "/shop", "/journal", ...products.map(p => `/product/${p.slug}`)];
+// Reuse the browser SEO helpers in a build-only CommonJS sandbox.
+function loadSeoModule(relativePath, injected = {}) {
+  const input = fs.readFileSync(path.join(ROOT, relativePath), "utf8");
+  const code = input.replace(/^import[^;]+;\s*/gm, "").replace(/export\s+const\s+/g, "const ").replace(/export\s*\{[^}]+\};?/g, "");
+  return { code, injected };
+}
+const journalData = loadSeoModule("src/data/journal/index.js");
+const slugModule = loadSeoModule("src/lib/journalSlug.js");
+const journalModule = loadSeoModule("src/app/seo/journalSeo.js");
+const appModule = loadSeoModule("src/app/seo/appSeo.js");
+const journalContext = { SITE_BASE_URL: HOST };
+vm.runInNewContext([journalData.code, slugModule.code, journalModule.code.replace(/const getJournalText\s*=/, "const getJournalSeoText =").replace(/\bgetJournalText\(/g, "getJournalSeoText("), appModule.code, "globalThis.seo = { journalArticles, getJournalArticleSlug, getJournalText, getJournalSeoTitle, getJournalSeoDescription, getJournalSeoImage, getJournalSeoUrl, getJournalStructuredData, getAppSeoMetadata };"].join("\n"), journalContext, { timeout: 5000 });
+const seo = journalContext.seo;
+const articles = Array.from(seo.journalArticles || []);
+if (!articles.length) throw new Error("SEO build: empty journal");
+const articleSlugs = new Set();
+const articlePaths = articles.map(article => {
+  const slug = seo.getJournalArticleSlug(article);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || articleSlugs.has(slug)) throw new Error(`SEO build: invalid journal slug ${slug}`);
+  articleSlugs.add(slug);
+  return `/journal/${slug}`;
+});
+const anchor = (href, label) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+const list = links => `<ul>${links.map(link => `<li>${link}</li>`).join("")}</ul>`;
+const articleLinks = articles.map((article, index) => anchor(articlePaths[index], seo.getJournalText(article.title, "sr")));
+const productLinks = products.map(product => anchor(`/product/${product.slug}`, String(product.name).replace(/\s+NEW\s*$/i, "").trim()));
+function writeLanding(route, title, description, image, type, fallback, schema = null) {
+  const url = HOST + route;
+  const head = [headMeta("description", description), headMeta("robots", "index, follow"),
+    `<link rel="canonical" href="${escapeHtml(url)}"/>`,
+    headMeta("og:type", type, true), headMeta("og:locale", "sr_ME", true),
+    headMeta("og:url", url, true), headMeta("og:title", title, true),
+    headMeta("og:description", description, true), headMeta("og:image", image, true),
+    headMeta("twitter:card", "summary_large_image"), headMeta("twitter:title", title),
+    headMeta("twitter:description", description), headMeta("twitter:image", image),
+    schema ? `<script id="playnice-journal-schema" type="application/ld+json">${JSON.stringify(schema).replace(/</g, "\\u003c")}</script>` : ""
+  ].join("\n");
+  const html = cleanTemplate.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`)
+    .replace("</head>", () => `${head}\n</head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${fallback}</div>`);
+  const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*>/gi) || [];
+  if (canonical.length !== 1 || !canonical[0].includes(escapeHtml(url)) || !html.includes(fallback)) throw new Error(`SEO build: invalid landing ${route}`);
+  const filename = path.join(BUILD, route.slice(1) + ".html");
+  fs.mkdirSync(path.dirname(filename), { recursive: true });
+  fs.writeFileSync(filename, html);
+}
+const shop = seo.getAppSeoMetadata({view:"shop", lang:"sr", siteBaseUrl:HOST});
+writeLanding("/shop", shop.title, shop.description, shop.imageUrl, "website",
+  `<main lang="sr"><h1>PlayNice Collection</h1><p>${escapeHtml(shop.description)}</p>${list(productLinks)}${anchor("/journal","Le Journal")}</main>`);
+const journalTitle = seo.getJournalSeoTitle(null, "sr");
+const journalDescription = seo.getJournalSeoDescription(null, "sr");
+writeLanding("/journal", journalTitle, journalDescription, seo.getJournalSeoImage(), "website",
+  `<main lang="sr"><h1>Le Journal</h1><p>${escapeHtml(journalDescription)}</p>${list(articleLinks)}${anchor("/shop","PlayNice kolekcija")}</main>`);
+for (const [index, article] of articles.entries()) {
+  const title = seo.getJournalText(article.title, "sr");
+  const description = seo.getJournalSeoDescription(article, "sr");
+  const image = seo.getJournalSeoImage(article);
+  const paragraphs = String(seo.getJournalText(article.content, "sr")).split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+  if (!title || !paragraphs.length) throw new Error(`SEO build: missing article content ${article.id}`);
+  const related = (article.relatedProducts || []).map(slug => products.find(p=>p.slug===slug)).filter(Boolean).map(p=>anchor(`/product/${p.slug}`,p.name));
+  const fallback = `<main lang="sr"><article><h1>${escapeHtml(title)}</h1><p>${escapeHtml(seo.getJournalText(article.excerpt,"sr"))}</p><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}"/>${paragraphs.map(p=>`<p>${escapeHtml(p)}</p>`).join("")}${list(related)}</article>${anchor("/journal","Nazad na Le Journal")}</main>`;
+  if (seo.getJournalSeoUrl(article) !== HOST + articlePaths[index]) throw new Error("SEO build: journal canonical mismatch");
+  writeLanding(articlePaths[index], seo.getJournalSeoTitle(article,"sr"), description, image, "article", fallback, seo.getJournalStructuredData(article,"sr"));
+}
+const urls = ["/", "/shop", "/journal", ...products.map(p => `/product/${p.slug}`), ...articlePaths];
+if (new Set(urls).size !== urls.length) throw new Error("SEO build: duplicate sitemap URL");
 const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ...urls.map(p => `  <url><loc>${xml(HOST + p)}</loc></url>`), '</urlset>', ''].join("\n");
 fs.writeFileSync(path.join(BUILD, "sitemap.xml"), sitemap);
-console.log(`SEO Foundation: generated ${products.length} product HTML pages and ${urls.length} sitemap URLs`);
+console.log(`SEO Foundation: generated ${products.length} product HTML pages and ${articles.length} journal articles, 2 landing pages, ${urls.length} sitemap URLs`);

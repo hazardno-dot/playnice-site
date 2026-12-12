@@ -7,6 +7,18 @@
       "destination": "/product/:slug.html"
     },
     {
+      "source": "/shop",
+      "destination": "/shop.html"
+    },
+    {
+      "source": "/journal",
+      "destination": "/journal.html"
+    },
+    {
+      "source": "/journal/:slug([0-9]+-[a-z0-9-]+)",
+      "destination": "/journal/:slug.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }
