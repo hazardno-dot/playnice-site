@@ -1,5 +1,6 @@
 import { products } from "../../data/products";
 import { productCopy } from "../../data/products/productCopy";
+import { brandFor } from "../../data/products/brand";
 
 export const SITE_BASE_URL = "https://www.playniceshop.me";
 
@@ -80,14 +81,19 @@ export const getSeoProductImage = (product) => {
   return `${SITE_BASE_URL}${product.image}`;
 };
 
-const getSeoProductSizes = (product) =>
-  product?.sizes ? Object.keys(product.sizes) : [];
+const getSeoOffers = (product) => Object.entries(product?.sizes || {})
+  .filter(([, price]) => Number.isFinite(Number(price)) && Number(price) > 0)
+  .map(([size, price]) => ({
+    size,
+    price: product.discount?.size === size
+      ? Number((Number(price) * (1 - Number(product.discount.percent) / 100)).toFixed(2))
+      : Number(price),
+  }));
 
-const getSeoProductPrices = (product) =>
-  product?.sizes ? Object.values(product.sizes).filter(Boolean) : [];
+const getSeoProductSizes = (product) => getSeoOffers(product).map(offer => offer.size);
 
 const getSeoLowestPrice = (product) => {
-  const prices = getSeoProductPrices(product);
+  const prices = getSeoOffers(product).map(offer => offer.price);
   return prices.length ? Math.min(...prices) : null;
 };
 
@@ -136,7 +142,7 @@ export const getProductSeoTitle = (product, lang = "sr") => {
     : `${name} dekanti | Probaj prije kupovine | PlayNice`;
 };
 
-const getProductSeoDescription = (product, lang = "sr") => {
+export const getProductSeoDescription = (product, lang = "sr") => {
   const name = cleanSeoProductName(product?.name);
   const category = getSeoCategoryLabel(product?.category, lang);
   const sizes = getSeoProductSizes(product);
@@ -176,7 +182,6 @@ export const getProductStructuredData = (product, lang = "sr") => {
   const productUrl = getSeoProductUrl(product);
   const imageUrl = getSeoProductImage(product);
   const description = getProductSeoDescription(product, lang);
-  const sizes = product?.sizes || {};
 
   const shippingDetails = {
     "@type": "OfferShippingDetails",
@@ -201,16 +206,13 @@ export const getProductStructuredData = (product, lang = "sr") => {
     refundType: "https://schema.org/FullRefund"
   };
 
-  const offers = Object.entries(sizes)
-    .filter(([, price]) => price)
-    .map(([size, price]) => ({
+  const offers = getSeoOffers(product)
+    .map(({ size, price }) => ({
       "@type": "Offer",
       url: productUrl,
       name: `${name} ${size} decant`,
       priceCurrency: "EUR",
-      price: String(product.discount?.size === size
-        ? Number((Number(price) * (1 - Number(product.discount.percent) / 100)).toFixed(2))
-        : price),
+      price: String(price),
       itemCondition: "https://schema.org/NewCondition",
       shippingDetails,
       hasMerchantReturnPolicy,
@@ -226,7 +228,7 @@ export const getProductStructuredData = (product, lang = "sr") => {
     sku: String(product.id || getProductSlug(product)),
     category: product.category || "Fragrance",
     url: productUrl,
-    brand: { "@type": "Brand", name: name.split(" ")[0] },
+    brand: { "@type": "Brand", name: brandFor(product, name) },
     offers
   };
 };

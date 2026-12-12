@@ -1,27 +1,12 @@
 // Business rule: the active storefront catalog contains only purchasable fragrances.
 const HOST = "https://www.playniceshop.me";
-const BRANDS = [
-  "Acqua di Parma", "Arabiyat Prestige", "Essential Parfums", "French Avenue",
-  "Goldfield & Banks", "Giorgio Armani", "Yves Saint Laurent", "Narciso Rodriguez",
-  "Jean Paul Gaultier", "Parfums de Marly", "Matiere Premiere", "Matière Première",
-  "Dolce & Gabbana", "Dolce&Gabbana", "Carolina Herrera", "Christian Dior",
-  "Maison Alhambra", "Thomas Kosmala", "Swiss Arabian", "Paris Corner",
-  "Calvin Klein", "Jimmy Choo", "Tom Ford", "Jil Sander", "My Geisha",
-  "Afnan", "Armaf", "Haramain", "Khadlaj", "Lattafa", "Rayhaan", "BOSS",
-  "Chopard", "Creed", "Gisada", "Givenchy", "Mancera", "Montblanc", "Rasasi",
-  "Versace", "RiiFFS", "Valentino", "BVLGARI", "Prada", "Nishane",
-  "Bujairami", "Xerjoff", "Mykonos", "Byredo", "Fragrance World"
-];
-const aliases = {"Dolce&Gabbana":"Dolce & Gabbana","Matiere Premiere":"Matière Première","Haramain":"Al Haramain"};
-function brandFor(product, title) {
-  if (typeof product.brand === "string" && product.brand.trim()) return product.brand.trim();
-  if (/^Bleu de Chanel\b/i.test(title)) return "Chanel";
-  if (/^L'Homme Idéal de Guerlain\b/i.test(title)) return "Guerlain";
-  if (/^Terre d'Hermès\b/i.test(title)) return "Hermès";
-  const brand = BRANDS.find(b => title.toLowerCase().startsWith(b.toLowerCase()+" "));
-  if (!brand) throw new Error("Meta feed: unrecognized brand for "+product.slug);
-  return aliases[brand] || brand;
-}
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const brandSource = fs.readFileSync(path.join(__dirname, "../src/data/products/brand.js"), "utf8");
+const brandContext = {};
+vm.runInNewContext(brandSource.replace(/export\s+const\s+/g, "const ") + "\n;globalThis.brandFor = brandFor;", brandContext, { timeout: 5000 });
+const { brandFor } = brandContext;
 function quote(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
 const HEADERS = ["id","title","description","availability","condition","price","link","image_link","brand","product_type"];
 function buildMetaFeed(products) {
