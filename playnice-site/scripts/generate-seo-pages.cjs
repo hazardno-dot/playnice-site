@@ -46,7 +46,7 @@ function loadSeoModule(relativePath, injected = {}) {
   return { code, injected };
 }
 
-const productContext = { products, brandFor: require("../src/data/products/brand.cjs").brandFor };
+const productContext = { products, brandModule: require("../src/data/products/brand.cjs") };
 vm.runInNewContext([
   loadSeoModule("src/data/products/productCopy.js").code,
   loadSeoModule("src/app/seo/productSeo.js").code,
