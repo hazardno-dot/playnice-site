@@ -1,5 +1,32 @@
 export const exhibitionItems = [
   {
+    "id": "hero-7-optional-special-action-drop-or-limited-stock-20261215212754",
+    "year": 2026,
+    "period": "sep-dec-2026",
+    "title": "Optional: special action, drop or limited stock",
+    "kind": "campaign",
+    "status": "archived",
+    "published": true,
+    "label": {
+      "sr": "Hero kampanja",
+      "en": "Hero Campaign"
+    },
+    "line": {
+      "sr": "Kampanja je završena. Ideja ostaje.",
+      "en": "The campaign is over. The idea remains."
+    },
+    "assets": [
+      {
+        "id": "hero-7-optional-special-action-drop-or-limited-stock-20261215212754-desktop",
+        "type": "image",
+        "src": "/exhibition/2026/hero/hero-7-optional-special-action-drop-or-limited-stock-20261215212754.jpg",
+        "format": "wide",
+        "alt": "Optional: special action, drop or limited stock"
+      }
+    ]
+  },
+
+  {
     "id": "hero-6-velika-imena-male-bo-ice-20261212192341",
     "year": 2026,
     "period": "sep-dec-2026",

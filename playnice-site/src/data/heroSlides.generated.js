@@ -4,12 +4,12 @@
 
 export const BASE_HERO_SLIDES = [
   {
-    "id": 6,
+    "id": 7,
     "kind": "imageOnly",
-    "image": "/hero/slide-6.jpg",
-    "desktopImage": "/hero/slide-6.jpg",
-    "mobileImage": "/hero/mobile/slide-6-mobile.jpg",
-    "alt": "❄️ Velika imena. Male bočice. Praznična čarolija.",
+    "image": "/hero/slide-7.jpg",
+    "desktopImage": "/hero/slide-7.jpg",
+    "mobileImage": "/hero/mobile/slide-7-mobile.jpg",
+    "alt": "Originalni parfemski dekanti. Otkrij savršen praznični poklon.",
     "actionPrimary": "shop"
   },
   {
@@ -33,6 +33,15 @@ export const BASE_HERO_SLIDES = [
     "actionPrimary": "product",
     "actionProductSlug": "armani-i-will",
     "preferredSize": "5ml"
+  },
+  {
+    "id": 6,
+    "kind": "imageOnly",
+    "image": "/hero/slide-6.jpg",
+    "desktopImage": "/hero/slide-6.jpg",
+    "mobileImage": "/hero/mobile/slide-6-mobile.jpg",
+    "alt": "❄️ Velika imena. Male bočice. Praznična čarolija.",
+    "actionPrimary": "shop"
   },
   {
     "id": 2,
@@ -89,17 +98,6 @@ export const BASE_HERO_SLIDES = [
     "actionPrimary": "product",
     "actionProductSlug": "thomas-kosmala-no-4-apres-lamour",
     "preferredSize": "10ml"
-  },
-  {
-    "id": 7,
-    "kind": "imageOnly",
-    "image": "/hero/slide-7.jpg",
-    "desktopImage": "/hero/slide-7.jpg",
-    "mobileImage": "/hero/mobile/slide-7-mobile.jpg",
-    "alt": "Optional: special action, drop or limited stock",
-    "actionPrimary": "product",
-    "actionProductSlug": "thomas-kosmala-no-10-desir-du-coeur",
-    "preferredSize": "5ml"
   },
   {
     "id": 8,
