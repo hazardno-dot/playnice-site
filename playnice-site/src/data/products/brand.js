@@ -18,6 +18,19 @@ export const brandFor = (product, title) => {
   if (/^L'Homme Idéal de Guerlain\b/i.test(title)) return "Guerlain";
   if (/^Terre d'Hermès\b/i.test(title)) return "Hermès";
   const brand = BRANDS.find(b => title.toLowerCase().startsWith(b.toLowerCase()+" "));
-  if (!brand) throw new Error("Meta feed: unrecognized brand for "+product.slug);
-  return aliases[brand] || brand;
+  if (brand) return aliases[brand] || brand;
+
+  // Control Center provides both a full product name and a short perfume name.
+  // When a new house is missing from the legacy list, derive its brand only
+  // if the short name follows an unambiguous, non-empty leading house name.
+  const shortName = typeof product.shortName === "string" ? product.shortName.trim() : "";
+  if (shortName.length >= 3 && !/^(?:edp|edt|parfum|extrait)$/i.test(shortName)) {
+    const fullTitle = String(title || "").trim();
+    const position = fullTitle.toLocaleLowerCase().indexOf(shortName.toLocaleLowerCase());
+    if (position > 0 && fullTitle[position - 1] === " ") {
+      const derived = fullTitle.slice(0, position).trim();
+      if (derived.length >= 2 && /[a-zA-ZÀ-ž]/.test(derived)) return derived;
+    }
+  }
+  throw new Error("Meta feed: unrecognized brand for "+product.slug);
 };
