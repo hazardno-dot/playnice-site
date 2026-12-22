@@ -218,6 +218,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/blond-wood.webp",
     fallback: "•",
   },
+  "indian-sandalwood": {
+    sr: "Indijska sandalovina",
+    en: "Indian Sandalwood",
+    image: "/note-map/indian-sandalwood.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
