@@ -230,6 +230,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/crystal-amber.webp",
     fallback: "•",
   },
+  "dark-rum": {
+    sr: "Tamni rum",
+    en: "Dark Rum",
+    image: "/note-map/dark-rum.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
