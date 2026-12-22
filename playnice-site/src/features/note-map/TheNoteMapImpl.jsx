@@ -236,6 +236,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/dark-rum.webp",
     fallback: "•",
   },
+  "amaretto": {
+    sr: "Amaretto",
+    en: "Amaretto",
+    image: "/note-map/amaretto.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
