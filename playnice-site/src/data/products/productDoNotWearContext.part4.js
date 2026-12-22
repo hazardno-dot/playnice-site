@@ -232,6 +232,10 @@ export default [
   {
     "sr": "Kad diriguješ filharmonijom. Posle prve note Vibrata, publika će tražiti bis od tvog parfema, a dirigentska palica će podneti ostavku.",
     "en": "When conducting a symphony orchestra. After the first note of Vibrato, the audience will demand an encore from your perfume and the baton will resign."
+  },
+  {
+    "sr": "Kad ideš na audiciju za Kuma. Sa ovoliko ruma i amareta, Kopola će pomisliti da si došao da kupiš studio. Ulogu će dobiti neko ko je poneo biografiju.",
+    "en": "When auditioning for The Godfather. Smelling of rum and amaretto, Coppola will think you've come to buy the studio. Someone with an actual résumé gets the part."
   }
 
 ];

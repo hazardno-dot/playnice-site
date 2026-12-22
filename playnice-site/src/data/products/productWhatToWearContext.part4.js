@@ -234,6 +234,10 @@ const entries = [
   {
     "sr": "Bela košulja, teget sako i elegantne mokasine. Za leto, lan i diskretan zlatni detalj.",
     "en": "A white shirt, navy blazer and elegant loafers. For summer, linen with a subtle gold accent."
+  },
+  {
+    "sr": "Crno odelo, svilena košulja i kožne cipele. Ili tamna rolka, kaput i sat koji ne traži pažnju.",
+    "en": "A black suit, silk shirt and leather shoes. Or a dark turtleneck, tailored coat and an understated watch."
   }
 
 ];

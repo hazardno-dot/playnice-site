@@ -575,5 +575,10 @@ export const productWearContext = {
   "Sospiro Vibrato Eau de Parfum": {
     "sr": "Letnji izlasci, događaji, putovanja i posebni susreti.",
     "en": "Summer nights, events, travel and special encounters."
+  },
+
+  "Sospiro Il Padrino Eau de Parfum": {
+    "sr": "Hladne večeri, proslave, pozorište i posebni susreti.",
+    "en": "Cold evenings, celebrations, theatre and special dates."
   }
 };
