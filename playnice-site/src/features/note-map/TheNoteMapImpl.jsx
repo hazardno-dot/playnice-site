@@ -206,6 +206,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/hedione.webp",
     fallback: "•",
   },
+  "cut-grass": {
+    sr: "Pokošena trava",
+    en: "Cut Grass",
+    image: "/note-map/cut-grass.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
