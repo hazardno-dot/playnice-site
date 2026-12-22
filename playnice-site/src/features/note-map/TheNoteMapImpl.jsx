@@ -260,6 +260,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/vanilla-wood.webp",
     fallback: "•",
   },
+  "siam-benzoin": {
+    sr: "Sijamski benzoin",
+    en: "Siam Benzoin",
+    image: "/note-map/siam-benzoin.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
