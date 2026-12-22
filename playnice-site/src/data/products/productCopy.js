@@ -4626,6 +4626,55 @@ export const productCopy = {
       "en": "For a vibrant citrus opening, refined florals and a lasting warm woody trail.",
       "sr": "Za one koji žele snažan citrusni početak, elegantno cveće i postojan, drvenast trag."
     }
+  },
+
+  "Sospiro Il Padrino Eau de Parfum": {
+    "miniTag": {
+      "en": "🥃 Rum / Amaretto",
+      "sr": "🥃 Rum / Amaretto"
+    },
+    "card": {
+      "en": "Dark rum and blackcurrant meet sandalwood, vanilla and resins.",
+      "sr": "Tamni rum i ribizla u zagrljaju sandalovine, vanile i smola."
+    },
+    "modal": {
+      "en": "Dark rum, amaretto and blackcurrant open a lavish evening. Patchouli blossom and dry amber add depth, while sandalwood, vanilla and benzoin leave a rich trail.",
+      "sr": "Tamni rum, amaretto i crna ribizla otvaraju raskošno veče. Cvet pačulija i suvi amber donose dubinu, a sandalovina, vanila i benzoin zaokružuju trag."
+    },
+    "scentType": {
+      "en": "Amber woody boozy",
+      "sr": "Ambrasti, drvenasti i likerski"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Tamni rum",
+        "Amaretto",
+        "Sandalovina",
+        "Vanila"
+      ],
+      "en": [
+        "Dark Rum",
+        "Amaretto",
+        "Sandalwood",
+        "Vanilla"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Luksuzan",
+        "Likerski",
+        "Topao"
+      ],
+      "en": [
+        "Luxurious",
+        "Boozy",
+        "Warm"
+      ]
+    },
+    "whyChoose": {
+      "en": "For lovers of boozy notes, warm resins and confident, velvet-smooth elegance.",
+      "sr": "Za ljubitelje bogatih likerskih nota, toplih smola i raskošne, samouverene elegancije."
+    }
   }
 };
 

@@ -3736,6 +3736,32 @@ export const products = [
       heart: ["magnolia","damask-rose","blond-wood"],
       base: ["vetiver","patchouli","indian-sandalwood","musk","crystal-amber","tonka-bean"]
     }
+  },
+  {
+    id: 135,
+    addedAt: "2026-12-22T23:45:58.245Z",
+    slug: "sospiro-il-padrino",
+    name: "Sospiro Il Padrino Eau de Parfum",
+    modalName: "Sospiro Il Padrino EDP",
+    shortName: "Il Padrino",
+    category: "Niche",
+    image: "/products/sospiro-il-padrino.png",
+    sizes: {"2ml":9,"5ml":20,"10ml":36},
+    badge: "LUXURY PICK",
+    rating: 9.1,
+    ratingLabel: "PlayNice Pick",
+    season: "winter",
+    moods: ["rich","evening","signature"],
+    recommendations: ["xerjoff-naxos","nishane-ani-x","nishane-hundred-silent-ways-x"],
+    inspiredBy: {
+      name: "Original Sospiro creation",
+      short: "Boozy Woody Amber DNA"
+    },
+    noteMap: {
+      top: ["dark-rum","amaretto","cassis","bergamot"],
+      heart: ["patchouli-blossoms","dry-amber","sandalwood"],
+      base: ["labdanum","vanilla-wood","siam-benzoin"]
+    }
   }
 
 ];

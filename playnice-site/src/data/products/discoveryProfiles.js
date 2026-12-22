@@ -4065,6 +4065,37 @@ export const discoveryProfiles = {
     "cleanliness": 8.5,
     "versatility": 8,
     "gourmandness": 1.2
+  },
+
+  "sospiro-il-padrino": {
+    "date": 9.5,
+    "casual": 5,
+    "citrus": 2,
+    "office": 4,
+    "unisex": 8,
+    "warmth": 9.5,
+    "aquatic": 0,
+    "dryness": 4,
+    "evening": 9.8,
+    "powdery": 3.5,
+    "airiness": 2,
+    "darkness": 8.5,
+    "elegance": 9.5,
+    "feminine": 4,
+    "florality": 1.5,
+    "freshness": 2.5,
+    "longevity": 9,
+    "masculine": 8,
+    "spiciness": 4,
+    "sweetness": 7.5,
+    "woodiness": 8.5,
+    "creaminess": 7.5,
+    "fruitiness": 6.5,
+    "projection": 8.5,
+    "aromaticity": 3,
+    "cleanliness": 3,
+    "versatility": 5.5,
+    "gourmandness": 8
   }
 };
 
