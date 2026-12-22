@@ -226,6 +226,10 @@ const entries = [
   {
     "sr": "Bela polo majica, svetle chino pantalone i kožne mokasine. Za večernji izlazak, teget sako.",
     "en": "White polo shirt, light chinos and leather loafers. Add a navy blazer for an evening out."
+  },
+  {
+    "sr": "Bela lanena košulja, svetle pantalone i patike. Ili obična majica, farmerke i sunčane naočare.",
+    "en": "White linen shirt, light trousers and sneakers. Or a simple T-shirt, jeans and sunglasses."
   }
 
 ];

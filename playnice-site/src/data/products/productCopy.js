@@ -4528,6 +4528,55 @@ export const productCopy = {
       "en": "For fans of sharp grapefruit, aromatic herbs and a confident, dry woody finish.",
       "sr": "Za one koji vole oštar grejpfrut, aromatično srce i ozbiljnu, suvu završnicu."
     }
+  },
+
+  "Etat Libre d'Orange You or Someone Like You Eau de Parfum": {
+    "miniTag": {
+      "en": "🌿 Mint / Green Freshness",
+      "sr": "🌿 Menta / Zelena svežina"
+    },
+    "card": {
+      "en": "Crushed mint, bright citrus and freshly cut grass with soft rose.",
+      "sr": "Zgnječena menta, citrusi i sveže pokošena trava uz tihu ružu."
+    },
+    "modal": {
+      "en": "A rush of crushed mint, bright citrus peel and freshly cut grass. Rose softens the greenery, while white musk leaves a clean, airy trail like a summer morning.",
+      "sr": "Prava zelena eksplozija: menta, citrusna kora i miris pokošene trave. Ruža unosi nežnost, a beli mošus ostavlja čist, prozračan trag letnjeg jutra."
+    },
+    "scentType": {
+      "en": "Green citrus aromatic",
+      "sr": "Zeleni, citrusni i aromatični"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Menta",
+        "Limun",
+        "Pokošena trava",
+        "Ruža"
+      ],
+      "en": [
+        "Mint",
+        "Lemon",
+        "Cut Grass",
+        "Rose"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Zelen",
+        "Osvežavajući",
+        "Aromatičan"
+      ],
+      "en": [
+        "Green",
+        "Refreshing",
+        "Aromatic"
+      ]
+    },
+    "whyChoose": {
+      "en": "For anyone who prefers a rain-fresh garden to another sugary summer scent.",
+      "sr": "Za one kojima je draža sveža bašta posle kiše od još jednog slatkog letnjeg parfema."
+    }
   }
 };
 

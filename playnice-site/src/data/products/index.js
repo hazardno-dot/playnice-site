@@ -3684,6 +3684,32 @@ export const products = [
       heart: ["geranium","clary-sage","elemi"],
       base: ["cashmere-wood","ambergris","vetiver"]
     }
+  },
+  {
+    id: 133,
+    addedAt: "2026-12-22T21:14:52.553Z",
+    slug: "etat-libre-dorange-you-or-someone-like-you",
+    name: "Etat Libre d'Orange You or Someone Like You Eau de Parfum",
+    modalName: "Etat Libre d'Orange You or Someone Like You EDP",
+    shortName: "You or Someone Like You",
+    category: "Niche",
+    image: "/products/etat-libre-dorange-you-or-someone-like-you.png",
+    sizes: {"2ml":5,"5ml":12,"10ml":21},
+    badge: "EDITOR'S CHOICE",
+    rating: 8.8,
+    ratingLabel: "PlayNice Pick",
+    season: "summer",
+    moods: ["clean","summer","signature"],
+    recommendations: ["nishane-wulong-cha","essential-parfums-nice-bergamote","mykonos-slow-living"],
+    inspiredBy: {
+      name: "Original Etat Libre d'Orange creation",
+      short: "Mint Green Floral DNA"
+    },
+    noteMap: {
+      top: ["mint","grapefruit","bergamot","anise"],
+      heart: ["green-notes","cassis","rose","hedione","cut-grass"],
+      base: ["white-musk"]
+    }
   }
 
 ];
