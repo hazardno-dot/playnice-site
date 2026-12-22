@@ -570,5 +570,10 @@ export const productWearContext = {
   "Etat Libre d'Orange You or Someone Like You Eau de Parfum": {
     "sr": "Vrući dani, šetnje, posao i letnja putovanja.",
     "en": "Hot days, walks, work and summer getaways."
+  },
+
+  "Sospiro Vibrato Eau de Parfum": {
+    "sr": "Letnji izlasci, događaji, putovanja i posebni susreti.",
+    "en": "Summer nights, events, travel and special encounters."
   }
 };

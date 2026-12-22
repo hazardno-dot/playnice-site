@@ -3710,6 +3710,32 @@ export const products = [
       heart: ["green-notes","cassis","rose","hedione","cut-grass"],
       base: ["white-musk"]
     }
+  },
+  {
+    id: 134,
+    addedAt: "2026-12-22T22:33:40.981Z",
+    slug: "sospiro-vibrato",
+    name: "Sospiro Vibrato Eau de Parfum",
+    modalName: "Sospiro Vibrato EDP",
+    shortName: "Vibrato",
+    category: "Niche",
+    image: "/products/sospiro-vibrato.png",
+    sizes: {"2ml":9,"5ml":20,"10ml":36},
+    badge: "LUXURY PICK",
+    rating: 9.1,
+    ratingLabel: "PlayNice Pick",
+    season: "summer",
+    moods: ["fresh","elegant","signature"],
+    recommendations: ["goldfield-banks-ingenious-ginger","parfums-de-marly-castley","matiere-premiere-cologne-cedrat"],
+    inspiredBy: {
+      name: "Original Sospiro creation",
+      short: "Citrus Spicy Woody DNA"
+    },
+    noteMap: {
+      top: ["grapefruit","bergamot","mandarin","ginger","rosemary"],
+      heart: ["magnolia","damask-rose","blond-wood"],
+      base: ["vetiver","patchouli","indian-sandalwood","musk","crystal-amber","tonka-bean"]
+    }
   }
 
 ];

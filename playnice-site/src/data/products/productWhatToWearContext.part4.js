@@ -230,6 +230,10 @@ const entries = [
   {
     "sr": "Bela lanena košulja, svetle pantalone i patike. Ili obična majica, farmerke i sunčane naočare.",
     "en": "White linen shirt, light trousers and sneakers. Or a simple T-shirt, jeans and sunglasses."
+  },
+  {
+    "sr": "Bela košulja, teget sako i elegantne mokasine. Za leto, lan i diskretan zlatni detalj.",
+    "en": "A white shirt, navy blazer and elegant loafers. For summer, linen with a subtle gold accent."
   }
 
 ];
