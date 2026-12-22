@@ -254,6 +254,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/dry-amber.webp",
     fallback: "•",
   },
+  "vanilla-wood": {
+    sr: "Vanila-drvo",
+    en: "Vanilla Wood",
+    image: "/note-map/vanilla-wood.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
