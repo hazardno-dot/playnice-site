@@ -212,6 +212,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/cut-grass.webp",
     fallback: "•",
   },
+  "blond-wood": {
+    sr: "Svetlo drvo",
+    en: "Blond Wood",
+    image: "/note-map/blond-wood.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
