@@ -194,6 +194,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/cashmere-wood.webp",
     fallback: "•",
   },
+  "cassis": {
+    sr: "Crna ribizla",
+    en: "Cassis",
+    image: "/note-map/cassis.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
