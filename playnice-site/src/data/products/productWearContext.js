@@ -565,5 +565,10 @@ export const productWearContext = {
   "French Avenue An Equestrian Series Pierce Eau de Parfum": {
     "sr": "Posao, leto, dnevni izlazak i elegantne prilike.",
     "en": "Work, summer days, lunch dates and smart occasions."
+  },
+
+  "Etat Libre d'Orange You or Someone Like You Eau de Parfum": {
+    "sr": "Vrući dani, šetnje, posao i letnja putovanja.",
+    "en": "Hot days, walks, work and summer getaways."
   }
 };

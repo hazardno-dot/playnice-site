@@ -224,6 +224,10 @@ export default [
   {
     "sr": "Kad na Aljasci, na minus 40, izađeš iz igloa namirisan grejpfrutom i kažeš da ideš na plažu. Eskimi će te pustiti. Sa budalama se ne raspravlja po ovoj hladnoći.",
     "en": "When you step out of an igloo in Alaska at minus 40, smelling of grapefruit, and announce you're going to the beach. The locals will let you go. It's too cold to argue with idiots."
+  },
+  {
+    "sr": "Kad se kriješ u botaničkoj bašti. Sa ovoliko mente i pokošene trave, baštovan će te zaliti, orezati i okačiti tablu „Ne gaziti”.",
+    "en": "When hiding in a botanical garden. Smelling this much like mint and fresh grass, the gardener will water you, trim you and put up a sign saying “Keep off the grass”."
   }
 
 ];

@@ -58,6 +58,7 @@ describe("product SEO data contract", () => {
     ["Goldfield & Banks Pacific Rock Moss", "Goldfield & Banks"],
     ["Tom Ford Noir Extreme", "Tom Ford"],
     ["Matiere Premiere Cologne Cedrat", "Matière Première"],
+    ["Etat Libre d\'Orange You or Someone Like You Eau de Parfum", "Etat Libre d\'Orange"],
   ])("resolves complete brand for %s", (name, brand) => {
     expect(getProductStructuredData({name, sizes: {"5ml": 10}}).brand.name).toBe(brand);
   });

@@ -4004,6 +4004,37 @@ export const discoveryProfiles = {
     "cleanliness": 8.8,
     "versatility": 9,
     "gourmandness": 0
+  },
+
+  "etat-libre-dorange-you-or-someone-like-you": {
+    "date": 7,
+    "casual": 9.5,
+    "citrus": 7.8,
+    "office": 9,
+    "unisex": 9.5,
+    "warmth": 1.8,
+    "aquatic": 0.5,
+    "dryness": 4.5,
+    "evening": 5,
+    "powdery": 1,
+    "airiness": 9.2,
+    "darkness": 0.5,
+    "elegance": 7.8,
+    "feminine": 5.5,
+    "florality": 4.8,
+    "freshness": 9.8,
+    "longevity": 6.5,
+    "masculine": 5,
+    "spiciness": 2,
+    "sweetness": 2.2,
+    "woodiness": 0.8,
+    "creaminess": 1,
+    "fruitiness": 2.5,
+    "projection": 6.5,
+    "aromaticity": 9.5,
+    "cleanliness": 8.8,
+    "versatility": 8.5,
+    "gourmandness": 0.5
   }
 };
 
