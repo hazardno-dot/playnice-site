@@ -242,6 +242,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/amaretto.webp",
     fallback: "•",
   },
+  "patchouli-blossoms": {
+    sr: "Cvet pačulija",
+    en: "Patchouli Blossoms",
+    image: "/note-map/patchouli-blossoms.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
