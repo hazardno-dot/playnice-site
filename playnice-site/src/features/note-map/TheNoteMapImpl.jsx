@@ -248,6 +248,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/patchouli-blossoms.webp",
     fallback: "•",
   },
+  "dry-amber": {
+    sr: "Suvi amber",
+    en: "Dry Amber",
+    image: "/note-map/dry-amber.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
