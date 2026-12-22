@@ -224,6 +224,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/indian-sandalwood.webp",
     fallback: "•",
   },
+  "crystal-amber": {
+    sr: "Kristalni amber",
+    en: "Crystal Amber",
+    image: "/note-map/crystal-amber.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
