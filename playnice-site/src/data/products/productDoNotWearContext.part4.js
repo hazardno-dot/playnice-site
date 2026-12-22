@@ -228,6 +228,10 @@ export default [
   {
     "sr": "Kad se kriješ u botaničkoj bašti. Sa ovoliko mente i pokošene trave, baštovan će te zaliti, orezati i okačiti tablu „Ne gaziti”.",
     "en": "When hiding in a botanical garden. Smelling this much like mint and fresh grass, the gardener will water you, trim you and put up a sign saying “Keep off the grass”."
+  },
+  {
+    "sr": "Kad diriguješ filharmonijom. Posle prve note Vibrata, publika će tražiti bis od tvog parfema, a dirigentska palica će podneti ostavku.",
+    "en": "When conducting a symphony orchestra. After the first note of Vibrato, the audience will demand an encore from your perfume and the baton will resign."
   }
 
 ];

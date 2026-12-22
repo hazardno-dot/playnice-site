@@ -4034,7 +4034,38 @@ export const discoveryProfiles = {
     "aromaticity": 9.5,
     "cleanliness": 8.8,
     "versatility": 8.5,
-    "gourmandness": 0.5}
+    "gourmandness": 0.5},
+
+  "sospiro-vibrato": {
+    "date": 9,
+    "casual": 8,
+    "citrus": 9.5,
+    "office": 7.5,
+    "unisex": 9,
+    "warmth": 5.5,
+    "aquatic": 0.5,
+    "dryness": 5.5,
+    "evening": 8.8,
+    "powdery": 3,
+    "airiness": 7.2,
+    "darkness": 1.5,
+    "elegance": 9.5,
+    "feminine": 4.5,
+    "florality": 5.5,
+    "freshness": 9.3,
+    "longevity": 9,
+    "masculine": 6.5,
+    "spiciness": 7.2,
+    "sweetness": 4.2,
+    "woodiness": 7.5,
+    "creaminess": 4.5,
+    "fruitiness": 5,
+    "projection": 9,
+    "aromaticity": 8.2,
+    "cleanliness": 8.5,
+    "versatility": 8,
+    "gourmandness": 1.2
+  }
 };
 
 export default discoveryProfiles;

@@ -4577,6 +4577,55 @@ export const productCopy = {
       "en": "For anyone who prefers a rain-fresh garden to another sugary summer scent.",
       "sr": "Za one kojima je draža sveža bašta posle kiše od još jednog slatkog letnjeg parfema."
     }
+  },
+
+  "Sospiro Vibrato Eau de Parfum": {
+    "miniTag": {
+      "en": "🍊 Citrus / Ginger",
+      "sr": "🍊 Citrus / Đumbir"
+    },
+    "card": {
+      "en": "Grapefruit and ginger sparkle over florals and warm woods.",
+      "sr": "Grejpfrut i đumbir blistaju preko cvetnog srca i toplog drveta."
+    },
+    "modal": {
+      "en": "Grapefruit, bergamot and mandarin burst with freshness. Ginger and rosemary add zest, magnolia and rose soften the heart, and woods and musk shape the finish.",
+      "sr": "Grejpfrut, bergamot i mandarina daju talas svežine. Đumbir i ruzmarin bude začine, magnolija i ruža smiruju ritam, a mošus, drvo i amber greju kraj."
+    },
+    "scentType": {
+      "en": "Citrus spicy woody",
+      "sr": "Citrusni, začinski i drvenasti"
+    },
+    "dominantNotes": {
+      "sr": [
+        "Grejpfrut",
+        "Đumbir",
+        "Magnolija",
+        "Sandalovina"
+      ],
+      "en": [
+        "Grapefruit",
+        "Ginger",
+        "Magnolia",
+        "Sandalwood"
+      ]
+    },
+    "tags": {
+      "sr": [
+        "Citrusni",
+        "Začinski",
+        "Elegantni"
+      ],
+      "en": [
+        "Citrusy",
+        "Spicy",
+        "Elegant"
+      ]
+    },
+    "whyChoose": {
+      "en": "For a vibrant citrus opening, refined florals and a lasting warm woody trail.",
+      "sr": "Za one koji žele snažan citrusni početak, elegantno cveće i postojan, drvenast trag."
+    }
   }
 };
 
