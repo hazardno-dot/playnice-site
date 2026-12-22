@@ -200,6 +200,12 @@ const NOTE_LIBRARY = {
     image: "/note-map/cassis.webp",
     fallback: "•",
   },
+  "hedione": {
+    sr: "Hedion",
+    en: "Hedione",
+    image: "/note-map/hedione.webp",
+    fallback: "•",
+  },
 };
 
 const NOTE_SR = {
