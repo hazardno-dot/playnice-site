@@ -62,6 +62,28 @@ describe("product SEO data contract", () => {
   ])("resolves complete brand for %s", (name, brand) => {
     expect(getProductStructuredData({name, sizes: {"5ml": 10}}).brand.name).toBe(brand);
   });
+  test("infers a new fragrance house from the Control Center short name", () => {
+    const product = {
+      slug: "sospiro-vibrato",
+      name: "Sospiro Vibrato Eau de Parfum",
+      shortName: "Vibrato",
+      sizes: {"2ml": 9, "5ml": 20, "10ml": 36},
+    };
+    expect(getProductStructuredData(product).brand.name).toBe("Sospiro");
+  });
+
+  test("still rejects ambiguous unknown brands with no valid short name", () => {
+    const product = {slug: "unknown", name: "Unknown House Mystery", sizes: {"5ml": 10}};
+    expect(() => getProductStructuredData(product)).toThrow("Meta feed: unrecognized brand");
+  });
+
+  test("prefers an explicit brand when one is supplied", () => {
+    const product = {
+      brand: "Sospiro", name: "Sospiro Vibrato Eau de Parfum",
+      shortName: "Vibrato", sizes: {"5ml": 20},
+    };
+    expect(getProductStructuredData(product).brand.name).toBe("Sospiro");
+  });
   test("discounted starting price agrees with offers", () => {
     const product = {name:"Afnan Test", sizes:{"5ml":10,"10ml":15}, discount:{size:"5ml",percent:20}};
     const schema = getProductStructuredData(product);
