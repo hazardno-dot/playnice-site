@@ -4034,8 +4034,7 @@ export const discoveryProfiles = {
     "aromaticity": 9.5,
     "cleanliness": 8.8,
     "versatility": 8.5,
-    "gourmandness": 0.5
-  }
+    "gourmandness": 0.5}
 };
 
 export default discoveryProfiles;
