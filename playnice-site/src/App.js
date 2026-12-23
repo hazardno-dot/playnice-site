@@ -7926,9 +7926,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
             <i className="fa-brands fa-whatsapp"></i>
           </a>
 
-          <a href="https://tiktok.com/@playnice" target="_blank" rel="noreferrer" aria-label="PlayNice TikTok">
-            <i className="fa-brands fa-tiktok"></i>
-          </a>
+
         </div>
       </div>
     </div>

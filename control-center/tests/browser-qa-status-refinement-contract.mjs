@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {classifyQa} from "../src/browserQaStatus.mjs";
+const now=Date.parse("2026-12-23T12:00:00Z");
+const row=(days,extra={})=>({checked_at:new Date(now-days*86400000).toISOString(),overall:"healthy",failed_checks:0,warning_checks:0,findings:[],not_tested:[],...extra});
+assert.equal(classifyQa(row(1),row(15),now).state,"healthy");
+assert.equal(classifyQa(row(3),row(15),now).state,"warning");
+assert.equal(classifyQa(row(1),row(18),now).state,"warning");
+assert.equal(classifyQa(row(1),row(15,{overall:"critical"}),now).state,"critical");
+assert.equal(classifyQa(row(1),row(15,{overall:"warning",warning_checks:1,findings:[{severity:"warning"}]}),now).state,"warning");
+assert.equal(classifyQa(row(1),row(15,{overall:"warning",warning_checks:1,findings:[{severity:"minor"}]}),now).state,"notes");
+assert.equal(classifyQa(row(1),null,now).state,"warning");
+assert.equal(classifyQa(row(1),row(15),now,true).state,"warning");
+console.log("Browser QA status contract passed");
