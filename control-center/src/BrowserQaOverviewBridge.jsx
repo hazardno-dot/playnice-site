@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabase";
 import "./browser-qa.css";
+import { classifyQa } from "./browserQaStatus.mjs";
 
 const fmtAge = (value) => {
   if (!value) return "no runs yet";
@@ -18,20 +19,15 @@ export default function BrowserQaOverviewBridge() {
   const [slot, setSlot] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
-  const [, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const dialogRef=useRef(null), triggerRef=useRef(null);
 
   const load = useCallback(async () => {
-    const { data, error: loadError } = await supabase
-      .from("browser_qa_history")
-      .select("id,checked_at,check_type,overall,failed_checks,warning_checks,summary")
-      .order("checked_at", { ascending: false })
-      .limit(20);
-    if (loadError) {
-      setError(loadError.message);
-      return;
-    }
+    const results=await Promise.all(["daily","full"].map(check_type=>supabase.from("browser_qa_history").select("id,checked_at,check_type,overall,failed_checks,warning_checks,passed_checks,summary,findings,not_tested,viewport").eq("check_type",check_type).order("checked_at",{ascending:false}).limit(1).maybeSingle()));
+    const failed=results.find(r=>r.error);
+    if(failed){setError(failed.error.message);return;}
     setError("");
-    setRows(data || []);
+    setRows(results.map(r=>r.data).filter(Boolean));
     setNow(Date.now());
   }, []);
 
@@ -76,30 +72,29 @@ export default function BrowserQaOverviewBridge() {
     };
   }, [slot, load]);
 
-  const latest = rows[0] || null;
-  const daily = useMemo(() => rows.find((row) => row.check_type === "daily") || null, [rows]);
-  const full = useMemo(() => rows.find((row) => row.check_type === "full") || null, [rows]);
-
-  if (!slot) return null;
-
-  const state = error ? "warning" : (latest?.overall || "unknown");
-  const detail = error
-    ? "QA history unavailable"
-    : !latest
-      ? "waiting for first automated browser QA run"
-      : `Daily ${daily?.overall?.toUpperCase() || "—"} · Full ${full?.overall?.toUpperCase() || "—"}`;
-
-  return createPortal(
-    <article className={`overview-card browser-qa-overview-card ${state}`} role="status" aria-live="polite">
-      <span>PRODUCTION QA</span>
-      <strong>{error ? "WARNING" : latest?.overall?.toUpperCase() || "NO DATA"}</strong>
-      <small>{detail}</small>
-      <div className="browser-qa-overview-meta">
-        <em>{latest?.failed_checks || 0} failed</em>
-        <em>{latest?.warning_checks || 0} warnings</em>
-        <time dateTime={latest?.checked_at || undefined}>{fmtAge(latest?.checked_at)}</time>
-      </div>
-    </article>,
-    slot,
-  );
+  const daily = useMemo(() => rows.find(row=>row.check_type==="daily")||null,[rows]);
+  const full = useMemo(() => rows.find(row=>row.check_type==="full")||null,[rows]);
+  if(!slot)return null;
+  const status=classifyQa(daily,full,now,!!error);
+  const info=(row,stale)=>row?`${row.overall.toUpperCase()} · ${fmtAge(row.checked_at)}${stale?" · stale":""}`:"no report";
+  const detail=error?"QA history unavailable":`Daily ${info(daily,status.dailyStale)} | Full ${info(full,status.fullStale)}`;
+  const count=key=>rows.length?rows.reduce((sum,r)=>sum+(Number(r[key])||0),0):"—";
+  const report=(row,type,stale)=><section className="qa-report-block" key={type}>
+    <h3>{type} QA <small>{row?.overall?.toUpperCase()||"NO DATA"}{stale?" · STALE":""}</small></h3>
+    {!row?<p>No report recorded.</p>:<>
+      <p>{new Date(row.checked_at).toLocaleString("en-GB")} · {row.viewport||"Viewport not recorded"}</p>
+      <p>{row.summary}</p><p>{row.passed_checks??"—"} passed · {row.failed_checks??"—"} failed · {row.warning_checks??"—"} warnings</p>
+      <h4>Findings</h4>{Array.isArray(row.findings)&&row.findings.length?<ul>{row.findings.map((f,i)=><li key={i}>{typeof f==="string"?f:<><strong>{f.severity||"finding"}</strong><p>{f.reproduction}</p><p>{f.observed||f.description||f.message||JSON.stringify(f)}</p></>}</li>)}</ul>:<p>No recorded findings.</p>}
+      <h4>Not tested</h4>{Array.isArray(row.not_tested)&&row.not_tested.length?<ul>{row.not_tested.map((f,i)=><li key={i}>{typeof f==="string"?f:JSON.stringify(f)}</li>)}</ul>:<p>No untested surfaces recorded.</p>}
+    </>}
+  </section>;
+  return createPortal(<>
+    <button type="button" ref={triggerRef} className={`overview-card browser-qa-overview-card ${status.state}`} aria-haspopup="dialog" onClick={()=>dialogRef.current?.showModal()}>
+      <span>PRODUCTION QA</span><strong>{status.label}</strong><small>{detail}</small>
+      <div className="browser-qa-overview-meta"><em>{count("failed_checks")} failed</em><em>{count("warning_checks")} warnings</em><em>View reports →</em></div>
+    </button>
+    <dialog ref={dialogRef} className="qa-report-dialog" aria-labelledby="qa-report-title" onClose={()=>triggerRef.current?.focus()} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
+      <div className="qa-report-inner"><header><div><span className="eyebrow">SYSTEM / PRODUCTION QA</span><h2 id="qa-report-title">Production QA reports</h2><p>{status.label} · {detail}</p></div><button className="secondary-btn" type="button" onClick={()=>dialogRef.current?.close()} autoFocus>Close ✕</button></header>
+      <div className="qa-report-body">{error&&<p role="alert">Unable to refresh reports. Any displayed results are last known.</p>}{report(daily,"Daily",status.dailyStale)}{report(full,"Full",status.fullStale)}<p>Daily freshness: 48 hours. Full freshness: 17 days. Reports are read-only; historical findings are preserved.</p></div></div>
+    </dialog></>,slot);
 }
