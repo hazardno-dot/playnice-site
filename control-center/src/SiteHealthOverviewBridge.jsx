@@ -99,6 +99,9 @@ export default function SiteHealthOverviewBridge() {
         ? `last known: ${(latest.overall || "unknown").toUpperCase()} · refresh health check required`
         : `${latest.healthy_checks}/${latest.total_checks} contracts · ${latest.avg_response_ms || 0} ms avg`;
   const age = fmtAge(latest?.checked_at);
+  const displayStatus=running?"CHECKING…":runError?"CHECK FAILED":state.toUpperCase();
+  const displayDetail=running?"Running production contracts…":runError?`Last check attempt: ${runError}`:detail;
+  const statusLabel=`Site Health ${displayStatus}. ${displayDetail}. Last recorded check: ${age}. ${latest?.failed_checks ?? "Unknown"} failed, ${latest?.warning_checks ?? "unknown"} warnings.`;
 
   return createPortal(
     <article
@@ -107,8 +110,8 @@ export default function SiteHealthOverviewBridge() {
       title={health.stale ? "Site Health telemetry is stale. Run a fresh health check." : "Latest Site Health telemetry"}
     >
       <span>SITE HEALTH</span>
-      <strong aria-live="polite">{running?"CHECKING…":runError?"CHECK FAILED":state.toUpperCase()}</strong>
-      <small role="status">{running?"Running production contracts…":runError?`Last check attempt: ${runError}`:detail}</small>
+      <strong role="status" aria-live="polite" aria-atomic="true" aria-label={statusLabel}>{displayStatus}</strong>
+      <small>{displayDetail}</small>
       <div className="site-health-overview-meta">
         <em>{latest?.failed_checks || 0} failed</em>
         <em>{latest?.warning_checks || 0} warnings</em>
