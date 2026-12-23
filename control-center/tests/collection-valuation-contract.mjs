@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { buildCollectionValuation } from "../lib/collection-valuation.mjs";
+const p=[{slug:"a",name:"Afnan 9 AM Eau de Parfum",category:"Arabian",sizes:{"5ml":4}},{slug:"b",name:"B",category:"Niche",sizes:{"5ml":20}}];
+const r=[{product_name:"afnan 9am",remaining_ml:98},{product_name:"B",remaining_ml:100},{product_name:"Inactive",remaining_ml:50}];
+const a=buildCollectionValuation(p,r);
+assert.equal(a.complete,true);assert.equal(a.ml,198);assert.equal(a.value,478.4);assert.equal(a.wholeValue,476);assert.equal(a.units,39);assert.equal(a.excluded,1);
+assert.equal(buildCollectionValuation(p,r.slice(0,1)).complete,false);
+assert.equal(buildCollectionValuation(p,[...r,r[0]]).complete,false);
+assert.equal(buildCollectionValuation(p,[{...r[0],remaining_ml:null},r[1]]).complete,false);
+assert.equal(buildCollectionValuation(p,[{...r[0],remaining_ml:-1},r[1]]).complete,false);
+assert.equal(buildCollectionValuation(p,[{...r[0],remaining_ml:0},r[1]]).value,400);
+assert.equal(buildCollectionValuation([{...p[0],sizes:{}}],r).complete,false);
+console.log("Collection valuation contract passed");
