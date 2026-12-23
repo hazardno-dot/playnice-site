@@ -82,6 +82,8 @@ export default function SiteHealthManager() {
     checking.current = true;
     setLoading(true);
     setError("");
+    window.dispatchEvent(new CustomEvent("playnice:site-health-check-state",{detail:{running:true,error:""}}));
+    let runError="";
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const session = sessionData?.session;
@@ -93,12 +95,20 @@ export default function SiteHealthManager() {
       await persistHistory(payload, session.user.id);
       await loadHistory();
     } catch (healthError) {
-      setError(healthError?.message || String(healthError));
+      runError=healthError?.message || String(healthError);
+      setError(runError);
     } finally {
       checking.current = false;
       setLoading(false);
+      window.dispatchEvent(new CustomEvent("playnice:site-health-check-state",{detail:{running:false,error:runError}}));
     }
   }, [loadHistory, persistHistory]);
+
+  useEffect(()=>{
+    const request=()=>runCheck();
+    window.addEventListener("playnice:site-health-check-request",request);
+    return ()=>window.removeEventListener("playnice:site-health-check-request",request);
+  },[runCheck]);
 
   useEffect(() => {
     if (!slot) return;

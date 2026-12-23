@@ -240,6 +240,7 @@ function NewProductDialog({open,onClose,onCreate,products,drafts}){
 
 export default function App(){
   const [active,setActive]=useState("Overview");
+  useEffect(()=>{const open=()=>{setActive("Site Health");setEditing(false);};window.addEventListener("playnice:site-health-details",open);return()=>window.removeEventListener("playnice:site-health-details",open);},[]);
   const [query,setQuery]=useState("");
   const [coverageFilter,setCoverageFilter]=useState("all");
   const [selected,setSelected]=useState(products[0]||null);

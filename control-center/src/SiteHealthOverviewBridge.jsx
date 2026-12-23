@@ -20,6 +20,8 @@ export default function SiteHealthOverviewBridge() {
   const [latest, setLatest] = useState(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [running,setRunning]=useState(false);
+  const [runError,setRunError]=useState("");
 
   const loadLatest = useCallback(async () => {
     const { data, error: loadError } = await supabase
@@ -79,6 +81,12 @@ export default function SiteHealthOverviewBridge() {
     };
   }, [slot, loadLatest]);
 
+  useEffect(()=>{
+    const onState=event=>{const detail=event.detail||{};setRunning(!!detail.running);setRunError(detail.error||"");if(!detail.running&&!detail.error)loadLatest();};
+    window.addEventListener("playnice:site-health-check-state",onState);
+    return ()=>window.removeEventListener("playnice:site-health-check-state",onState);
+  },[loadLatest]);
+
   if (!slot) return null;
 
   const health = getOverviewHealthState(latest, error, now);
@@ -91,26 +99,26 @@ export default function SiteHealthOverviewBridge() {
         ? `last known: ${(latest.overall || "unknown").toUpperCase()} · refresh health check required`
         : `${latest.healthy_checks}/${latest.total_checks} contracts · ${latest.avg_response_ms || 0} ms avg`;
   const age = fmtAge(latest?.checked_at);
-  const statusLabel = `Site Health ${state.toUpperCase()}. ${detail}. ${latest?.failed_checks || 0} failed, ${latest?.warning_checks || 0} warnings. Last check ${age}.`;
+  const displayStatus=running?"CHECKING…":runError?"CHECK FAILED":state.toUpperCase();
+  const displayDetail=running?"Running production contracts…":runError?`Last check attempt: ${runError}`:detail;
+  const statusLabel=`Site Health ${displayStatus}. ${displayDetail}. Last recorded check: ${age}. ${latest?.failed_checks ?? "Unknown"} failed, ${latest?.warning_checks ?? "unknown"} warnings.`;
 
   return createPortal(
     <article
-      className={`overview-card site-health-overview-card ${state}`}
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      aria-label={statusLabel}
+      className={`overview-card site-health-overview-card ${runError?"error":state}`}
+      aria-label="Site Health"
       title={health.stale ? "Site Health telemetry is stale. Run a fresh health check." : "Latest Site Health telemetry"}
     >
       <span>SITE HEALTH</span>
-      <strong>{state.toUpperCase()}</strong>
-      <small>{detail}</small>
+      <strong role="status" aria-live="polite" aria-atomic="true" aria-label={statusLabel}>{displayStatus}</strong>
+      <small>{displayDetail}</small>
       <div className="site-health-overview-meta">
         <em>{latest?.failed_checks || 0} failed</em>
         <em>{latest?.warning_checks || 0} warnings</em>
         {health.stale ? <em className="stale-pill">24h+ stale</em> : null}
         <time dateTime={latest?.checked_at || undefined}>{age}</time>
       </div>
+      <div className="site-health-quick-actions"><button type="button" className="site-health-details-link" onClick={()=>window.dispatchEvent(new CustomEvent("playnice:site-health-details"))}>View details →</button><button type="button" className="site-health-run-button" disabled={running} onClick={()=>window.dispatchEvent(new CustomEvent("playnice:site-health-check-request"))}>{running?"Checking…":"Run health check"}</button></div>
     </article>,
     slot,
   );
