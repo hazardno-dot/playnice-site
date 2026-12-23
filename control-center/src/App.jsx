@@ -11,6 +11,8 @@ import { supabase } from "./supabase";
 import { OPEN_PRODUCT_EVENT } from "./productNavigation.mjs";
 import TechnicalDiagnostics from "./TechnicalDiagnostics";
 import { createRefreshQueue } from "./refreshQueue.mjs";
+import CollectionValuation from "./CollectionValuation";
+import { buildCollectionValuation } from "../lib/collection-valuation.mjs";
 import "./audit.css";
 import "./editor.css";
 
@@ -216,6 +218,7 @@ function Overview({audit,workflow,workflowLoading,workflowError,stockWatch,onNav
         : <p className="overview-stock-note">All clear — no fragrance at or below 20 ml.</p>}
     </> : <p className="overview-stock-note">{stockWatch.status==="loading"?"Checking current inventory…":"Inventory data unavailable — open Inventory Watch to retry."}</p>}
   </section>
+  <CollectionValuation stockWatch={stockWatch}/>
   <section className="workflow-overview-panel"><div className="audit-head"><div><span className="eyebrow">CONTROL CENTER WORKFLOW</span><h2>Managed content state</h2></div><div className="audit-status">{workflowLoading?"Syncing…":workflowError?"Workflow data unavailable":`${totalDrafts} active drafts · ${workflow.ready} ready · ${workflow.approved} approved`}</div></div><div className="workflow-module-grid">{[["Products",workflow.productDrafts],["Hero",workflow.heroDrafts],["Journal",workflow.journalDrafts],["Notes",workflow.noteDrafts]].map(([name,count])=><div className={count?"has-work":""} key={name}><span>{name}</span><strong>{workflowValue(count)}</strong><small>{workflowError?"unavailable":count?"workflow active":"clean"}</small></div>)}</div></section>
   <section className="audit-panel"><div className="audit-head"><div><span className="eyebrow">GLOBAL DATA AUDIT</span><h2>Catalog integrity</h2></div><div className="audit-status">{audit.complete}/{products.length} products fully complete</div></div><div className="audit-list">{layers.map(([l,c])=><div className={`audit-row ${c===products.length?"ok":"warn"}`} key={l}><strong>{l}</strong><span>{c}/{products.length} covered · {products.length-c} missing</span></div>)}</div></section></div>;
 }
@@ -274,7 +277,7 @@ export default function App(){
           .map(row=>({name:String(row.product_name),remaining:Number(row.remaining_ml)}))
           .sort((a,b)=>a.remaining-b.remaining||a.name.localeCompare(b.name));
         if(alive())setStockWatch({
-          status:"ready",alerts,
+          status:"ready",alerts,valuation:buildCollectionValuation(products,rows),
           low:alerts.filter(row=>row.remaining>10).length,
           critical:alerts.filter(row=>row.remaining<=10).length,
           depleted:alerts.filter(row=>row.remaining===0).length
