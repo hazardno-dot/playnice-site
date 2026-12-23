@@ -18,7 +18,7 @@ export default function BrowserQaOverviewBridge() {
   const [slot, setSlot] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
-  const [, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     const { data, error: loadError } = await supabase
@@ -82,21 +82,23 @@ export default function BrowserQaOverviewBridge() {
 
   if (!slot) return null;
 
-  const state = error ? "warning" : (latest?.overall || "unknown");
+  const dailyStale = !daily || now - new Date(daily.checked_at).getTime() > 48*60*60*1000;
+  const fullStale = !full || now - new Date(full.checked_at).getTime() > 8*24*60*60*1000;
+  const state = error ? "warning" : (latest?.overall === "critical" || latest?.failed_checks > 0) ? "critical" : (dailyStale || fullStale || daily?.overall === "warning" || full?.overall === "warning") ? "warning" : (latest?.overall || "unknown");
   const detail = error
     ? "QA history unavailable"
     : !latest
       ? "waiting for first automated browser QA run"
-      : `Daily ${daily?.overall?.toUpperCase() || "—"} · Full ${full?.overall?.toUpperCase() || "—"}`;
+      : `Daily ${daily?.overall?.toUpperCase() || "—"} (${dailyStale ? "stale · " : ""}${fmtAge(daily?.checked_at)}) · Full ${full?.overall?.toUpperCase() || "—"} (${fullStale ? "stale · " : ""}${fmtAge(full?.checked_at)})`;
 
   return createPortal(
     <article className={`overview-card browser-qa-overview-card ${state}`} role="status" aria-live="polite">
       <span>PRODUCTION QA</span>
-      <strong>{error ? "WARNING" : latest?.overall?.toUpperCase() || "NO DATA"}</strong>
+      <strong>{error ? "UNAVAILABLE" : !latest ? "NO DATA" : state === "critical" ? "CRITICAL" : dailyStale || fullStale ? "REVIEW REQUIRED" : state.toUpperCase()}</strong>
       <small>{detail}</small>
       <div className="browser-qa-overview-meta">
-        <em>{latest?.failed_checks || 0} failed</em>
-        <em>{latest?.warning_checks || 0} warnings</em>
+        <em>Latest: {latest?.failed_checks ?? "—"} failed</em>
+        <em>{latest?.warning_checks ?? "—"} warnings</em>
         <time dateTime={latest?.checked_at || undefined}>{fmtAge(latest?.checked_at)}</time>
       </div>
     </article>,
