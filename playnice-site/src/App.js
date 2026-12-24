@@ -1,4 +1,4 @@
-import { productDisplayImage, fallbackProductImage } from "./features/product-media/signatureMedia";
+import { productDisplayImage, fallbackProductImage, productCardImageSources, fallbackProductCardImage } from "./features/product-media/signatureMedia";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import "./App.css";
 import { isValidCheckoutEmail } from "./lib/checkoutEmailValidation";
@@ -4767,6 +4767,7 @@ const ProductCard = ({
   analyticsListId = "",
   analyticsListName = "",
   analyticsIndex = null,
+  responsiveShopImage = false,
 }) => {
   const copy = getProductCopy(product, lang);
   const minPrice = getMinPrice(product);
@@ -4878,8 +4879,8 @@ const openFromProductCard = () => {
     >
       <img
         key={product.slug}
-        src={productDisplayImage(product)}
-        onError={(event)=>fallbackProductImage(event,product)}
+        {...(responsiveShopImage ? productCardImageSources(product) : {src:productDisplayImage(product)})}
+        onError={(event)=>responsiveShopImage ? fallbackProductCardImage(event,product) : fallbackProductImage(event,product)}
         alt={product.name}
         className="product-card-image"
         loading="lazy"
@@ -7820,6 +7821,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         wishlist={wishlist}
         toggleWishlist={toggleWishlist}
         sprayingWishlistId={sprayingWishlistId}
+        responsiveShopImage
         analyticsListId="shop-grid"
         analyticsListName="Shop Grid"
         analyticsIndex={
