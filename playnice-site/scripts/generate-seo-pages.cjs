@@ -38,22 +38,16 @@ function cleanBase(html) {
   }
   return html.replace(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi, "");
 }
-// Style only server-rendered fallback content. React removes it on mount.
-const fallbackStyle = `<style id="pn-seo-first-paint">
-#root > .pn-seo-fallback{box-sizing:border-box;max-width:1120px;margin:0 auto;padding:28px 20px 40px;color:#e8dcc5;font-family:Arial,sans-serif;line-height:1.6}
-#root > .pn-seo-fallback .pn-seo-brand{font-family:Georgia,serif;font-size:24px;letter-spacing:.16em;text-align:center;color:#d8bc83;padding:12px 0 22px;border-bottom:1px solid rgba(216,188,131,.24);margin:0 0 26px}
-#root > .pn-seo-fallback h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(26px,5vw,40px);line-height:1.2;color:#e8d3ad;margin:0 0 16px;text-align:center}
-#root > .pn-seo-fallback p{max-width:760px;margin:0 auto 18px;color:#d3c9b7}
-#root > .pn-seo-fallback a{color:#e8c994;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
-#root > .pn-seo-fallback a:focus-visible{outline:2px solid #e8c994;outline-offset:3px}
-#root > .pn-seo-fallback ul{list-style:none;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#root > .pn-seo-fallback li{margin:0;padding:12px;border:1px solid rgba(216,188,131,.22);border-radius:12px;background:rgba(12,15,23,.78)}
-#root > .pn-seo-fallback img{display:block;max-width:min(100%,420px);max-height:360px;width:auto;height:auto;object-fit:contain;margin:16px auto}
-html:not([data-pn-sky="active"]):has(#root > .pn-seo-fallback),html:not([data-pn-sky="active"]):has(#root > .pn-seo-fallback) body{background:#10131c}
-@media(min-width:769px){#root > .pn-seo-fallback{padding:36px 28px 48px}#root > .pn-seo-fallback ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>`;
-const styleFallback = html => html.replace('<main lang="sr">','<main lang="sr" class="pn-seo-fallback"><div class="pn-seo-brand">PLAYNICE</div>');
-const cleanTemplate = cleanBase(htmlBase).replace("</head>", () => fallbackStyle + "</head>");
+// Match the Home first paint: show the existing background while React starts.
+ // Without JavaScript the original readable HTML remains visible.
+ // A bounded recovery timer reveals it if the application cannot mount promptly.
+const firstPaintGuard = `<style id="pn-seo-first-paint">
+html.pn-seo-booting #root > main[data-pn-seo-fallback]{display:none}
+html.pn-seo-booting #root{min-height:100vh}
+html.pn-seo-booting:not([data-pn-sky="active"]),html.pn-seo-booting:not([data-pn-sky="active"]) body{background-color:#0b0b0b}
+</style><script>(function(){var root=document.documentElement;window.setTimeout(function(){root.classList.remove("pn-seo-booting")},5000);root.classList.add("pn-seo-booting")})();</script>`;
+const markFallback = html => html.replace('<main lang="sr">','<main lang="sr" data-pn-seo-fallback>');
+const cleanTemplate = cleanBase(htmlBase).replace("</head>", () => firstPaintGuard + "</head>");
 // Reuse the browser SEO helpers in a build-only CommonJS sandbox.
 function loadSeoModule(relativePath, injected = {}) {
   const input = fs.readFileSync(path.join(ROOT, relativePath), "utf8");
@@ -109,7 +103,7 @@ for (const product of products) {
   const fallback = `<main lang="sr"><h1>${escapeHtml(name)}</h1><p>${escapeHtml(productSeo.getProductSeoDescription(product, "sr"))}</p><img src="${escapeHtml(image)}" alt="${escapeHtml(name)}"/><p>Veličine i cijene: ${escapeHtml(schema.offers.map((offer, i) => `${sizes[i][0]} — ${offer.price} €`).join(", "))}</p>${notes}<a href="/shop">Pogledajte sve parfeme</a></main>`;
   const html = cleanTemplate.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`)
     .replace("</head>", () => `${head}\n</head>`)
-    .replace('<div id="root"></div>', () => `<div id="root">${styleFallback(fallback)}</div>`);
+    .replace('<div id="root"></div>', () => `<div id="root">${markFallback(fallback)}</div>`);
   const outDir = path.join(BUILD, "product");
   fs.mkdirSync(outDir, { recursive: true });
   const canonicalMatches = html.match(/<link\b[^>]*rel="canonical"[^>]*>/gi) || [];
@@ -153,9 +147,9 @@ function writeLanding(route, title, description, image, type, fallback, schema =
   ].join("\n");
   const html = cleanTemplate.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`)
     .replace("</head>", () => `${head}\n</head>`)
-    .replace('<div id="root"></div>', () => `<div id="root">${styleFallback(fallback)}</div>`);
+    .replace('<div id="root"></div>', () => `<div id="root">${markFallback(fallback)}</div>`);
   const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*>/gi) || [];
-  if (canonical.length !== 1 || !canonical[0].includes(escapeHtml(url)) || !html.includes(styleFallback(fallback))) throw new Error(`SEO build: invalid landing ${route}`);
+  if (canonical.length !== 1 || !canonical[0].includes(escapeHtml(url)) || !html.includes(markFallback(fallback))) throw new Error(`SEO build: invalid landing ${route}`);
   const filename = path.join(BUILD, route.slice(1) + ".html");
   fs.mkdirSync(path.dirname(filename), { recursive: true });
   fs.writeFileSync(filename, html);
