@@ -1,0 +1,12 @@
+# PlayNice
+
+> PlayNice is an online fragrance decant shop in Montenegro, offering original designer, niche and Middle Eastern fragrance decants.
+
+PlayNice offers multiple decant sizes, delivery within Montenegro and cash on delivery. Consult the current product pages for prices, sizes and availability. Product listings describe decants, not full retail bottles.
+
+## Public resources
+
+- [Shop](https://www.playniceshop.me/shop): Current fragrance collection, product links and prices.
+- [Home](https://www.playniceshop.me/): Introduction to PlayNice.
+- [Le Journal](https://www.playniceshop.me/journal): Fragrance articles and editorial content.
+- [Sitemap](https://www.playniceshop.me/sitemap.xml): Public page and product URLs.
