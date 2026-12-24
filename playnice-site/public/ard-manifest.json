@@ -1,0 +1,25 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "PlayNice",
+    "documentationUrl": "https://www.playniceshop.me/llms.txt"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:playniceshop.me:storefront:resource-index",
+      "displayName": "PlayNice public fragrance shop resource index",
+      "type": "text/plain",
+      "url": "https://www.playniceshop.me/llms.txt",
+      "description": "Read-only public information and links to the fragrance decant shop, product collection and editorial content. Not a callable tool or ordering API.",
+      "tags": [
+        "fragrance",
+        "decants",
+        "Montenegro"
+      ],
+      "representativeQueries": [
+        "Where can I browse original fragrance decants in Montenegro?",
+        "Where can I find current PlayNice fragrance listings and prices?"
+      ]
+    }
+  ]
+}

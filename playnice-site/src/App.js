@@ -7660,7 +7660,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   )}
 </div>
 
-  <div className="scent-mood-scroll" role="list">
+  <div className="scent-mood-scroll" role="group" aria-label={lang === "sr" ? "Izbor osećaja" : "Scent mood options"}>
     {scentMoodOptions.map((option) => (
       <button
         key={option.value}
@@ -7668,6 +7668,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         className={`scent-mood-chip ${
           scentMood === option.value ? "active" : ""
         }`}
+        aria-pressed={scentMood === option.value}
         onClick={() => setScentMood(option.value)}
       >
         <span className="scent-mood-icon" aria-hidden="true">

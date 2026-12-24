@@ -3,6 +3,14 @@
   "ignoreCommand": "node ../scripts/vercel-ignore-build.mjs storefront",
   "rewrites": [
     {
+      "source": "/.well-known/ard.json",
+      "destination": "/ard-manifest.json"
+    },
+    {
+      "source": "/.well-known/ai-catalog.json",
+      "destination": "/ard-manifest.json"
+    },
+    {
       "source": "/product/:slug",
       "destination": "/product/:slug.html"
     },
@@ -27,5 +35,25 @@
     "deploymentEnabled": {
       "cc-product-media-stage-*": false
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/.well-known/ard.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/ai-catalog+json"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/ai-catalog.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/ai-catalog+json"
+        }
+      ]
+    }
+  ]
 }
