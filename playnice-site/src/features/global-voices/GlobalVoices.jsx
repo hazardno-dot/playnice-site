@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { globalVoices } from "./globalVoices";
 import "./GlobalVoices.css";
 
@@ -13,6 +13,10 @@ export default function GlobalVoices({ lang = "en" }) {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const selectedCreator = globalVoices.find(c => c.id === selectedId);
+  const profileRef = useRef(null);
+  const triggerRef = useRef(null);
+  useEffect(() => { if (selectedId) profileRef.current?.focus(); }, [selectedId]);
+  const closeProfile = () => { setSelectedId(null); triggerRef.current?.focus(); };
   const creators = useMemo(() => globalVoices.filter(c => (c.name + " " + c.focus[language]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [language, query]);
   return (
     <section className="global-voices" aria-labelledby="global-voices-title">
@@ -33,22 +37,23 @@ export default function GlobalVoices({ lang = "en" }) {
         <div className="gv-grid">
           {creators.map(c => <article className="gv-card" key={c.id}>
             <span className="gv-initials" aria-hidden="true">{c.initials}</span>
-            <h3><button type="button" className="gv-profile-trigger" aria-expanded={selectedId === c.id} aria-controls={selectedId === c.id ? "gv-creator-profile" : undefined} onClick={() => setSelectedId(current => current === c.id ? null : c.id)}>{c.name}</button></h3>
+            <h3><button type="button" className="gv-profile-trigger" aria-expanded={selectedId === c.id} aria-controls={selectedId === c.id ? "gv-creator-profile" : undefined} onClick={event => { triggerRef.current = event.currentTarget; setSelectedId(current => current === c.id ? null : c.id); }}>{c.name}</button></h3>
             <p>{c.focus[language]}</p>
             <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>
           </article>)}
         </div>
         {selectedCreator && (
-          <article className="gv-profile" id="gv-creator-profile" aria-labelledby="gv-profile-name">
+          <article className="gv-profile" id="gv-creator-profile" ref={profileRef} tabIndex={-1} aria-labelledby="gv-profile-name" onKeyDown={event => { if (event.key === "Escape") closeProfile(); }}>
             <div className="gv-profile-top">
               <span className="gv-eyebrow">{t.profile}</span>
-              <button type="button" className="gv-profile-close" onClick={() => setSelectedId(null)} aria-label={t.close}>×</button>
+              <button type="button" className="gv-profile-close" onClick={closeProfile} aria-label={t.close}>×</button>
             </div>
             <span className="gv-initials" aria-hidden="true">{selectedCreator.initials}</span>
             <h2 id="gv-profile-name">{selectedCreator.name}</h2>
             <p className="gv-eyebrow">{t.focus}</p>
             <p>{selectedCreator.focus[language]}</p>
-            <div className="gv-profile-links"><h3>{t.channels}</h3><a href={selectedCreator.url} target="_blank" rel="noopener noreferrer">{t.visit} ↗</a></div>
+            <p className="gv-profile-bio">{selectedCreator.bio?.[language] || selectedCreator.focus[language]}</p>
+            <div className="gv-profile-links"><h3>{t.channels}</h3><div className="gv-channel-list">{(selectedCreator.channels || [{ label: t.visit, url: selectedCreator.url }]).map(channel => <a key={channel.url} href={channel.url} target="_blank" rel="noopener noreferrer">{channel.label} ↗</a>)}</div></div>
           </article>
         )}
         {!creators.length && <p role="status">{t.empty}</p>}
