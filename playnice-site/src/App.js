@@ -5212,7 +5212,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
     }`}
   >
 
-  {shouldShowSideRails && (
+  {view !== "global-voices" && shouldShowSideRails && (
   <aside
     className="side-ad-rails"
     aria-label={
@@ -5432,7 +5432,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   </header>
   )}
 
-  {view !== "exhibition" && (
+  {view !== "exhibition" && view !== "global-voices" && (
     <div
       className={`announcement-bar announcement-bar-system ${
       cart.length === 0
@@ -6681,7 +6681,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   </article>
 </section>
 
-            {shouldShowMobileSponsoredAd && (
+            {view !== "global-voices" && shouldShowMobileSponsoredAd && (
   <section
     className="mobile-sponsored-ad-wrap"
     aria-label={lang === "sr" ? "Sponzorisani partner" : "Sponsored partner"}
@@ -7884,7 +7884,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
     <div className="section-divider"></div>
 
 <footer className="site-footer">
-  <div className="footer-benefits">
+  {view !== "global-voices" && <div className="footer-benefits">
     <div className="footer-benefit">
       <i className="fa-solid fa-spray-can-sparkles"></i>
       <strong>{lang === "sr" ? "Dekanti" : "Decants"}</strong>
@@ -7908,7 +7908,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       <strong>{lang === "sr" ? "Plaćanje" : "Payment"}</strong>
       <span>{lang === "sr" ? "Pouzećem" : "Cash on delivery"}</span>
     </div>
-  </div>
+  </div>}
 
   <div className="site-footer-inner">
     <div className="footer-brand">
