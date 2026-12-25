@@ -3,14 +3,16 @@ import { globalVoices } from "./globalVoices";
 import "./GlobalVoices.css";
 
 const copy = {
-  en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
-  sr: { eyebrow: "Nezavisna parfemska zajednica", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
+  en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Close profile", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
+  sr: { eyebrow: "Nezavisna parfemska zajednica", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", profile: "Profil kreatora", close: "Zatvori profil", focus: "Parfemski fokus", channels: "Zvanični linkovi", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
 };
 
 export default function GlobalVoices({ lang = "en" }) {
   const language = lang === "sr" ? "sr" : "en";
   const t = copy[language];
   const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const selectedCreator = globalVoices.find(c => c.id === selectedId);
   const creators = useMemo(() => globalVoices.filter(c => (c.name + " " + c.focus[language]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [language, query]);
   return (
     <section className="global-voices" aria-labelledby="global-voices-title">
@@ -31,11 +33,24 @@ export default function GlobalVoices({ lang = "en" }) {
         <div className="gv-grid">
           {creators.map(c => <article className="gv-card" key={c.id}>
             <span className="gv-initials" aria-hidden="true">{c.initials}</span>
-            <h3>{c.name}</h3>
+            <h3><button type="button" className="gv-profile-trigger" aria-expanded={selectedId === c.id} aria-controls={selectedId === c.id ? "gv-creator-profile" : undefined} onClick={() => setSelectedId(current => current === c.id ? null : c.id)}>{c.name}</button></h3>
             <p>{c.focus[language]}</p>
             <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>
           </article>)}
         </div>
+        {selectedCreator && (
+          <article className="gv-profile" id="gv-creator-profile" aria-labelledby="gv-profile-name">
+            <div className="gv-profile-top">
+              <span className="gv-eyebrow">{t.profile}</span>
+              <button type="button" className="gv-profile-close" onClick={() => setSelectedId(null)} aria-label={t.close}>×</button>
+            </div>
+            <span className="gv-initials" aria-hidden="true">{selectedCreator.initials}</span>
+            <h2 id="gv-profile-name">{selectedCreator.name}</h2>
+            <p className="gv-eyebrow">{t.focus}</p>
+            <p>{selectedCreator.focus[language]}</p>
+            <div className="gv-profile-links"><h3>{t.channels}</h3><a href={selectedCreator.url} target="_blank" rel="noopener noreferrer">{t.visit} ↗</a></div>
+          </article>
+        )}
         {!creators.length && <p role="status">{t.empty}</p>}
       </div>
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
