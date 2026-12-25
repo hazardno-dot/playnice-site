@@ -49,6 +49,7 @@ import {
   getJournalSeoDescription,
   getJournalStructuredData,
 } from "./app/seo/journalSeo";
+import { globalVoices } from "./features/global-voices/globalVoices";
 import { getAppSeoMetadata } from "./app/seo/appSeo";
 import {
   getScentRequestMatchResult as matchScentRequest,
@@ -345,6 +346,7 @@ const getInitialShopState = () => {
   ========================================= */
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
+  const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -1582,6 +1584,7 @@ if (journalArticleFromUrl) {
 }
 
     const nextView = getInitialView();
+    setCreatorSlug(window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || "");
 
     if (nextView === "shop") {
       const restoredShopState = getInitialShopState();
@@ -2580,7 +2583,9 @@ const switchView = (nextView, options = {}) => {
     setHasUserPickedSize(false);
     setNoteMapOpen(false);
   }
-  const nextPath = routeForView(nextView);
+  const nextCreatorSlug = nextView === "global-voices" ? (options.creatorSlug || "") : "";
+  const nextPath = routeForView(nextView) + (nextCreatorSlug ? `/${nextCreatorSlug}` : "");
+  setCreatorSlug(nextCreatorSlug);
   const isSameView = view === nextView;
   const hasRouteChanged = window.location.pathname !== nextPath;
 
@@ -2600,7 +2605,7 @@ const switchView = (nextView, options = {}) => {
     trackMeta("PageView");
   }
 
-  if (scrollTop && !isSameView) {
+  if (scrollTop && (!isSameView || hasRouteChanged)) {
     requestAnimationFrame(() => {
       smoothScrollToTop();
     });
@@ -4303,6 +4308,7 @@ useEffect(() => {
     twitterCard,
   } = getAppSeoMetadata({
     view,
+    creator: view === "global-voices" ? globalVoices.find(c => c.id === creatorSlug) : null,
     selectedProduct,
     lang,
     siteBaseUrl: SITE_BASE_URL,
@@ -4355,7 +4361,7 @@ useEffect(() => {
   setMeta('meta[name="twitter:description"]', "content", seoDescription);
   setMeta('meta[name="twitter:image"]', "content", seoImage);
   setMeta('meta[name="twitter:card"]', "content", twitterCard);
-}, [view, selectedProduct, lang]);
+}, [view, selectedProduct, lang, creatorSlug]);
 
 /* =========================================
    HERO_MANIFESTOS
@@ -5621,7 +5627,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         )}
 
         {!isMobileProductPageActive && view === "global-voices" && (
-          <React.Suspense fallback={null}><GlobalVoices lang={lang} /></React.Suspense>
+          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
         )}
 
         {!isMobileProductPageActive && view === "exhibition" && (
