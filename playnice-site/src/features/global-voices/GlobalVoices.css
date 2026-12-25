@@ -35,3 +35,18 @@
 @media (max-width: 640px) { .gv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gv-search { width: 100%; } .gv-hero { padding-top: 36px; } .gv-orbit { width: min(100%, 230px); margin: 14px auto 8px; } .gv-card { padding: 16px 9px 4px; gap: 8px; } }
 @media (max-width: 320px) { .gv-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .gv-card { transition: none; } }
+
+/* Independent creator profile, scoped to Global Voices. */
+.gv-profile-trigger { font: inherit; color: inherit; background: none; border: 0; padding: 5px 0; cursor: pointer; text-align: center; }
+.gv-profile-trigger:hover { color: var(--gv-gold); }
+.gv-profile-trigger:focus-visible, .gv-profile-close:focus-visible, .gv-profile-links a:focus-visible { outline: 2px solid var(--gv-gold); outline-offset: 4px; }
+.gv-profile { position: relative; margin-top: 20px; padding: clamp(24px, 5vw, 48px); border: 1px solid rgba(214,183,123,.3); border-radius: 16px; background: radial-gradient(ellipse at 50% 0%, rgba(214,183,123,.09), transparent 68%), rgba(16,16,15,.85); text-align: center; }
+.gv-profile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.gv-profile-close { width: 44px; height: 44px; border: 1px solid rgba(214,183,123,.35); border-radius: 50%; background: transparent; color: var(--gv-gold); font-size: 24px; cursor: pointer; }
+.gv-profile .gv-initials { margin: 0 auto 16px; }
+.gv-profile h2 { font: 400 clamp(1.8rem, 4vw, 3rem)/1.15 Georgia, "Times New Roman", serif; margin: 0 0 20px; }
+.gv-profile p { color: var(--gv-muted); line-height: 1.6; }
+.gv-profile p.gv-eyebrow { color: var(--gv-gold); margin-bottom: 4px; }
+.gv-profile-links { margin-top: 24px; border-top: 1px solid rgba(214,183,123,.18); padding-top: 20px; }
+.gv-profile-links h3 { font-size: .85rem; font-weight: 500; color: var(--gv-muted); }
+.gv-profile-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gv-gold); text-underline-offset: 3px; }
