@@ -50,3 +50,10 @@
 .gv-profile-links { margin-top: 24px; border-top: 1px solid rgba(214,183,123,.18); padding-top: 20px; }
 .gv-profile-links h3 { font-size: .85rem; font-weight: 500; color: var(--gv-muted); }
 .gv-profile-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gv-gold); text-underline-offset: 3px; }
+
+.gv-profile { scroll-margin-top: 130px; }
+.gv-profile:focus { outline: none; }
+.gv-profile-bio { max-width: 58ch; margin: 20px auto; }
+.gv-channel-list { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.gv-channel-list a { border:1px solid rgba(214,183,123,.35); border-radius:30px; padding:0 18px; text-decoration:none; }
+.gv-channel-list a:hover { background:rgba(214,183,123,.08); }
