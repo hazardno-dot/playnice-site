@@ -1,0 +1,20 @@
+.global-voices { max-width: 1120px; margin: 0 auto; padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 40px); color: inherit; }
+.gv-hero { text-align: center; padding: clamp(32px, 8vw, 100px) 0; }
+.gv-eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; }
+.gv-hero h1 { font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1.06; margin: .4em 0 .15em; font-weight: 500; }
+.gv-intro { font-size: clamp(1rem, 2vw, 1.3rem); }
+.gv-manifesto { font-size: clamp(1.6rem, 4vw, 3rem); line-height: 1.2; font-weight: 500; margin: 1.5em 0 .8em; }
+.gv-description { max-width: 38rem; margin: 0 auto; line-height: 1.6; }
+.gv-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.gv-toolbar h2, .gv-closing h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 500; margin: 0; }
+.gv-search { display: grid; gap: 6px; font-size: .875rem; max-width: 100%; }
+.gv-search input { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: 10px 12px; width: min(280px, 100%); box-sizing: border-box; }
+.gv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.gv-card { border: 1px solid rgba(128,128,128,.4); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; background: rgba(128,128,128,.045); }
+.gv-initials { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1px solid currentColor; font-size: 1rem; letter-spacing: .08em; }
+.gv-card h3 { margin: 0; font-size: 1.2rem; }
+.gv-card p { margin: 0; line-height: 1.5; }
+.gv-card a { color: inherit; text-decoration: underline; text-underline-offset: .2em; margin-top: auto; padding: 8px 0; font-size: .9rem; }
+.gv-card a:focus-visible, .gv-search input:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.gv-closing { text-align: center; padding: 56px 0 28px; }
+.gv-disclaimer { border-top: 1px solid rgba(128,128,128,.4); padding-top: 20px; font-size: .8rem; line-height: 1.6; max-width: 70ch; margin: 0 auto; }
