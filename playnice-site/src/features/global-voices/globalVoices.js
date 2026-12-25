@@ -104,9 +104,13 @@ export const globalVoices = [
     "channels": [
       {
         "label": "YouTube",
-        "url": "https://www.youtube.com/channel/UCmCiNRRSXNR38_i3l6HqW0Q"
+        "url": "https://www.youtube.com/@HamzaSaab"
       }
-    ]
+    ],
+    "bio": {
+      "en": "Hamza explores men's fragrances through side-by-side comparisons and reviews that incorporate other people's reactions, from designer classics to niche releases.",
+      "sr": "Hamza istražuje muške parfeme kroz direktna poređenja i recenzije koje uključuju reakcije drugih ljudi, od dizajnerskih klasika do niche noviteta."
+    }
   },
   {
     "id": "ag-fragrances",
@@ -116,13 +120,21 @@ export const globalVoices = [
       "en": "Fragrance reviews and Arabian perfumery",
       "sr": "Recenzije parfema i arapska parfimerija"
     },
-    "url": "https://www.youtube.com/channel/UCNrJ8eqhHZAlTEENgGEUx7g",
+    "url": "https://www.youtube.com/@aromagicbyaa",
     "channels": [
       {
         "label": "YouTube",
-        "url": "https://www.youtube.com/channel/UCNrJ8eqhHZAlTEENgGEUx7g"
+        "url": "https://www.youtube.com/@aromagicbyaa"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/ag__fragrances/"
       }
-    ]
+    ],
+    "bio": {
+      "en": "AG Fragrances explores affordable perfumery, Middle Eastern houses and fragrance alternatives through reviews, comparisons and seasonal selections.",
+      "sr": "AG Fragrances istražuje pristupačnu parfimeriju, bliskoistočne kuće i alternative poznatim mirisima kroz recenzije, poređenja i sezonske selekcije."
+    }
   },
   {
     "id": "the-tanya-sway",
@@ -160,9 +172,17 @@ export const globalVoices = [
     "channels": [
       {
         "label": "YouTube",
-        "url": "https://www.youtube.com/gentsscents"
+        "url": "https://www.youtube.com/@GentsScents"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/gents_scents/"
       }
-    ]
+    ],
+    "bio": {
+      "en": "Gents Scents offers fragrance reviews and practical selections for different occasions, seasons and budgets across designer, niche and affordable perfumery.",
+      "sr": "Gents Scents donosi recenzije i praktične selekcije mirisa za različite prilike, sezone i budžete, od dizajnerske i niche do pristupačne parfimerije."
+    }
   },
   {
     "id": "curlyfragrance",
