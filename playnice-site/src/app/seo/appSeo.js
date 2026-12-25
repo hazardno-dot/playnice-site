@@ -13,6 +13,8 @@ export const getAppSeoMetadata = ({
         selectedProduct,
         lang
       )
+    : view === "global-voices"
+    ? "Global Voices | PlayNice"
     : view === "shop"
     ? lang === "en"
       ? "Shop | Premium fragrances and decants in Montenegro | PlayNice"
@@ -30,6 +32,8 @@ export const getAppSeoMetadata = ({
         selectedProduct,
         lang
       )
+    : view === "global-voices"
+    ? lang === "en" ? "Discover independent fragrance creators. Born in Montenegro. Built for the world." : "Otkrijte nezavisne parfemske kreatore. Rastimo zajedno."
     : view === "shop"
     ? lang === "en"
       ? "Explore the PlayNice collection of premium fragrance decants in Montenegro. Designer, niche and Arabian fragrances with delivery across Montenegro."
@@ -44,6 +48,8 @@ export const getAppSeoMetadata = ({
 
   const canonicalUrl = selectedProduct
     ? getSeoProductUrl(selectedProduct)
+    : view === "global-voices"
+    ? `${siteBaseUrl}/global-voices`
     : view === "shop"
     ? `${siteBaseUrl}/shop`
     : view === "journal"
