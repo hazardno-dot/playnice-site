@@ -157,6 +157,7 @@ import {
   getHeroManifestos,
 } from "./features/home/homeContentDerivations";
 
+const GlobalVoices = React.lazy(() => import("./features/global-voices/GlobalVoices"));
 const Exhibition = React.lazy(() => import("./features/exhibition/Exhibition"));
 const JournalArticlePage = React.lazy(() => import("./features/journal/JournalArticlePage"));
 const JournalPage = React.lazy(() => import("./features/journal/JournalPage"));
@@ -2558,6 +2559,7 @@ const routeForView = (nextView) => {
   if (nextView === "shop") return "/shop";
   if (nextView === "journal") return "/journal";
   if (nextView === "exhibition") return "/exhibition";
+  if (nextView === "global-voices") return "/global-voices";
   return "/";
 };
 
@@ -5314,6 +5316,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       onJournal={handleJournalOpen}
       onCommunity={() => goToHomeSection(".community-requests-section")}
       onExhibition={() => switchView("exhibition")}
+      onGlobalVoices={() => switchView("global-voices")}
       onCart={toggleCartOverlay}
       onWishlist={() => setPrivateSelectionOpen(true)}
       onLanguage={() => setLang(lang === "sr" ? "en" : "sr")}
@@ -5614,6 +5617,10 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
             }}
           />
         </React.Suspense>
+        )}
+
+        {!isMobileProductPageActive && view === "global-voices" && (
+          <React.Suspense fallback={null}><GlobalVoices lang={lang} /></React.Suspense>
         )}
 
         {!isMobileProductPageActive && view === "exhibition" && (
