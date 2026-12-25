@@ -8,7 +8,21 @@ export const globalVoices = [
       "en": "Music, fragrance and creative expression",
       "sr": "Muzika, parfemi i kreativno izražavanje"
     },
-    "url": "https://linktr.ee/danielrenemusic"
+    "url": "https://linktr.ee/danielrenemusic",
+    "bio": {
+      "en": "A singer, songwriter and television host who brings his creative background into fragrance content and perfume collaborations.",
+      "sr": "Pevač, tekstopisac i televizijski voditelj koji svoje umetničko iskustvo prenosi u parfemski sadržaj i saradnje na kreiranju parfema."
+    },
+    "channels": [
+      {
+        "label": "Website",
+        "url": "https://www.danielrenemusic.com/biography"
+      },
+      {
+        "label": "All channels",
+        "url": "https://linktr.ee/danielrenemusic"
+      }
+    ]
   },
   {
     "id": "eau-derica",
@@ -18,7 +32,21 @@ export const globalVoices = [
       "en": "Fragrance reviews and luxury perfumery",
       "sr": "Recenzije parfema i luksuzna parfimerija"
     },
-    "url": "https://www.youtube.com/channel/UCzi8yTLv2_lF22VqwfteRLA"
+    "url": "https://www.youtube.com/channel/UCzi8yTLv2_lF22VqwfteRLA",
+    "bio": {
+      "en": "Erica explores designer and niche releases through reviews, comparisons and seasonal fragrance selections, with a particular focus on men's perfumery.",
+      "sr": "Erica istražuje dizajnerske i niche novitete kroz recenzije, poređenja i sezonske selekcije, sa posebnim fokusom na mušku parfimeriju."
+    },
+    "channels": [
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@eauderica"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/eauderica/"
+      }
+    ]
   },
   {
     "id": "visionary-fragrances",
@@ -28,7 +56,21 @@ export const globalVoices = [
       "en": "Fragrance reviews and collection building",
       "sr": "Recenzije parfema i izgradnja kolekcije"
     },
-    "url": "https://www.youtube.com/channel/UC48Dfj7aBwggC21qD0YGreg"
+    "url": "https://www.youtube.com/channel/UC48Dfj7aBwggC21qD0YGreg",
+    "bio": {
+      "en": "George combines fragrance reviews with product photography and runs a fragrance sampling business in the UK and Europe.",
+      "sr": "George povezuje parfemske recenzije sa fotografijom proizvoda i vodi prodavnicu parfemskih uzoraka na britanskom i evropskom tržištu."
+    },
+    "channels": [
+      {
+        "label": "Website",
+        "url": "https://visionaryfragrances.com/"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/visionaryfragrancesgb/"
+      }
+    ]
   },
   {
     "id": "noel-deyzel",
@@ -38,7 +80,17 @@ export const globalVoices = [
       "en": "Fragrance discovery and recommendations",
       "sr": "Otkrivanje parfema i preporuke"
     },
-    "url": "https://www.youtube.com/@noeldeyzelfragrances"
+    "url": "https://www.youtube.com/@noeldeyzelfragrances",
+    "bio": {
+      "en": "Noel's dedicated fragrance channel explores collections, blind tests, comparisons and practical buying guides for designer and niche scents.",
+      "sr": "Noelov poseban parfemski kanal istražuje kolekcije, slepa testiranja, poređenja i praktične vodiče za izbor dizajnerskih i niche mirisa."
+    },
+    "channels": [
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@noeldeyzelfragrances"
+      }
+    ]
   },
   {
     "id": "hamza-saab",
@@ -48,7 +100,13 @@ export const globalVoices = [
       "en": "Fragrance comparisons and reactions",
       "sr": "Poređenja parfema i reakcije"
     },
-    "url": "https://www.youtube.com/channel/UCmCiNRRSXNR38_i3l6HqW0Q"
+    "url": "https://www.youtube.com/channel/UCmCiNRRSXNR38_i3l6HqW0Q",
+    "channels": [
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCmCiNRRSXNR38_i3l6HqW0Q"
+      }
+    ]
   },
   {
     "id": "ag-fragrances",
@@ -58,7 +116,13 @@ export const globalVoices = [
       "en": "Fragrance reviews and Arabian perfumery",
       "sr": "Recenzije parfema i arapska parfimerija"
     },
-    "url": "https://www.youtube.com/channel/UCNrJ8eqhHZAlTEENgGEUx7g"
+    "url": "https://www.youtube.com/channel/UCNrJ8eqhHZAlTEENgGEUx7g",
+    "channels": [
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCNrJ8eqhHZAlTEENgGEUx7g"
+      }
+    ]
   },
   {
     "id": "the-tanya-sway",
@@ -68,7 +132,21 @@ export const globalVoices = [
       "en": "Fragrance, fashion and beauty",
       "sr": "Parfemi, moda i lepota"
     },
-    "url": "https://linktr.ee/tanyasway"
+    "url": "https://linktr.ee/tanyasway",
+    "bio": {
+      "en": "Tanya connects fragrance with fashion, beauty and visual storytelling through her work as a content creator and creative brand strategist.",
+      "sr": "Tanya povezuje parfeme sa modom, lepotom i vizuelnim pripovedanjem kroz rad kreatorke sadržaja i kreativne strategije brendova."
+    },
+    "channels": [
+      {
+        "label": "Website",
+        "url": "https://www.tanyasway.com/"
+      },
+      {
+        "label": "All channels",
+        "url": "https://linktr.ee/tanyasway"
+      }
+    ]
   },
   {
     "id": "gents-scents",
@@ -78,7 +156,13 @@ export const globalVoices = [
       "en": "Designer, niche and Arabian fragrances",
       "sr": "Dizajnerski, niche i arapski parfemi"
     },
-    "url": "https://www.youtube.com/gentsscents"
+    "url": "https://www.youtube.com/gentsscents",
+    "channels": [
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/gentsscents"
+      }
+    ]
   },
   {
     "id": "curlyfragrance",
@@ -88,6 +172,20 @@ export const globalVoices = [
       "en": "Men’s fragrances, oriental scents and oud",
       "sr": "Muški parfemi, orijentalni mirisi i oud"
     },
-    "url": "https://www.youtube.com/channel/UCcwPIKNTMO5S-Vd7z-RrIhg"
+    "url": "https://www.youtube.com/channel/UCcwPIKNTMO5S-Vd7z-RrIhg",
+    "bio": {
+      "en": "Michella explores men's and women's fragrances, oriental compositions and oud through reviews, comparisons and fragrance reactions.",
+      "sr": "Michella istražuje muške i ženske parfeme, orijentalne kompozicije i oud kroz recenzije, poređenja i reakcije na mirise."
+    },
+    "channels": [
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCcwPIKNTMO5S-Vd7z-RrIhg"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/curlyfragrance/"
+      }
+    ]
   }
 ].map(creator => ({ ...creator, relationship: "independent", photoPermission: false }));
