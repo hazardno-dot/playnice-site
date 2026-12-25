@@ -79,5 +79,15 @@ export const globalVoices = [
       "sr": "Dizajnerski, niche i arapski parfemi"
     },
     "url": "https://www.youtube.com/gentsscents"
+  },
+  {
+    "id": "curlyfragrance",
+    "name": "CurlyFragrance",
+    "initials": "CF",
+    "focus": {
+      "en": "Men’s fragrances, oriental scents and oud",
+      "sr": "Muški parfemi, orijentalni mirisi i oud"
+    },
+    "url": "https://www.youtube.com/channel/UCcwPIKNTMO5S-Vd7z-RrIhg"
   }
 ].map(creator => ({ ...creator, relationship: "independent", photoPermission: false }));
