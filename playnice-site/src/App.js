@@ -5317,6 +5317,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       onCommunity={() => goToHomeSection(".community-requests-section")}
       onExhibition={() => switchView("exhibition")}
       onGlobalVoices={() => switchView("global-voices")}
+      discoverModalActive={howItWorksOpen || storyOpen}
       onCart={toggleCartOverlay}
       onWishlist={() => setPrivateSelectionOpen(true)}
       onLanguage={() => setLang(lang === "sr" ? "en" : "sr")}
