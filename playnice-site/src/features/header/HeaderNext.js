@@ -54,6 +54,7 @@ function HeaderNext({
   onJournal,
   onCommunity,
   onExhibition,
+  onGlobalVoices,
   onCart,
   onWishlist,
   onLanguage,
@@ -170,9 +171,10 @@ function HeaderNext({
       { key: "how", label: copy.how, action: onHowItWorks },
       { key: "sets", label: copy.sets, action: onDiscoverySets },
       { key: "why", label: copy.why, action: onWhyPlayNice },
-      { key: "scent", label: copy.scent, action: onScentRequest }
+      { key: "scent", label: copy.scent, action: onScentRequest },
+      { key: "global-voices", label: "Global Voices", action: onGlobalVoices }
     ],
-    [copy, onDiscoverySets, onHowItWorks, onScentRequest, onWhyPlayNice]
+    [copy, onDiscoverySets, onHowItWorks, onScentRequest, onWhyPlayNice, onGlobalVoices]
   );
 
   const activeKey =
