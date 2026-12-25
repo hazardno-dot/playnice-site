@@ -26,7 +26,7 @@ export const getInitialViewFromLocation = ({
   search = "",
 }) => {
   if (pathname === "/shop") return "shop";
-  if (pathname === "/global-voices" || pathname === "/global-voices/") return "global-voices";
+  if (pathname === "/global-voices" || pathname.startsWith("/global-voices/")) return "global-voices";
 
   if (
     pathname === "/journal" ||
