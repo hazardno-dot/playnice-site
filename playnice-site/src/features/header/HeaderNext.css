@@ -1289,3 +1289,8 @@
     outline-offset: 2px;
   }
 }
+
+/* Discover active destination (including editorial pages and overlays). */
+.header-next-discover-trigger.is-active { border-color: rgba(220,181,107,.5); color: #fff4d7; background: linear-gradient(115deg, rgba(220,181,107,.18), rgba(20,19,17,.86)); box-shadow: 0 0 18px rgba(220,181,107,.12); }
+.header-next-mobile-discover.is-active { border-color: rgba(220,181,107,.42); }
+.header-next-mobile-discover.is-active p { color: #f3d89c; }
