@@ -1,9 +1,83 @@
-// Independent editorial directory. No entry implies endorsement or partnership.
+// Independent editorial selection. No entry implies endorsement or partnership.
 export const globalVoices = [
-  { id: "gents-scents", name: "Gents Scents", initials: "GS", focus: { en: "Designer, niche and Arabian fragrances", sr: "Dizajnerski, niche i arapski parfemi" }, url: "https://www.youtube.com/gentsscents" },
-  { id: "jeremy-fragrance", name: "Jeremy Fragrance", initials: "JF", focus: { en: "Fragrance discovery and recommendations", sr: "Otkrivanje parfema i preporuke" }, url: "https://www.jeremyfragrance.com/" },
-  { id: "jus-de-rose", name: "Jus de Rose", initials: "JR", focus: { en: "Fragrance discovery and niche perfumery", sr: "Otkrivanje parfema i niche parfimerija" }, url: "https://jusderose.com/" },
-  { id: "persolaise", name: "Persolaise", initials: "P", focus: { en: "Perfume criticism and fragrance culture", sr: "Parfemska kritika i kultura mirisa" }, url: "https://persolaise.com/" },
-  { id: "soki-london", name: "Soki London", initials: "SL", focus: { en: "Fragrance reviews and discovery", sr: "Recenzije i otkrivanje parfema" }, url: "https://sokilondon.com/" },
-  { id: "the-perfume-guy", name: "The Perfume Guy", initials: "PG", focus: { en: "Niche and independent perfumery", sr: "Niche i nezavisna parfimerija" }, url: "https://theperfumeguy.net/" },
+  {
+    "id": "daniel-rene",
+    "name": "Daniel René",
+    "initials": "DR",
+    "focus": {
+      "en": "Music, fragrance and creative expression",
+      "sr": "Muzika, parfemi i kreativno izražavanje"
+    },
+    "url": "https://linktr.ee/danielrenemusic"
+  },
+  {
+    "id": "eau-derica",
+    "name": "Eau D’ Erica",
+    "initials": "EE",
+    "focus": {
+      "en": "Fragrance reviews and luxury perfumery",
+      "sr": "Recenzije parfema i luksuzna parfimerija"
+    },
+    "url": "https://www.youtube.com/channel/UCzi8yTLv2_lF22VqwfteRLA"
+  },
+  {
+    "id": "visionary-fragrances",
+    "name": "Visionary Fragrances",
+    "initials": "VF",
+    "focus": {
+      "en": "Fragrance reviews and collection building",
+      "sr": "Recenzije parfema i izgradnja kolekcije"
+    },
+    "url": "https://www.youtube.com/channel/UC48Dfj7aBwggC21qD0YGreg"
+  },
+  {
+    "id": "noel-deyzel",
+    "name": "Noel Deyzel",
+    "initials": "ND",
+    "focus": {
+      "en": "Fragrance discovery and recommendations",
+      "sr": "Otkrivanje parfema i preporuke"
+    },
+    "url": "https://www.youtube.com/@noeldeyzelfragrances"
+  },
+  {
+    "id": "hamza-saab",
+    "name": "Hamza Saab",
+    "initials": "HS",
+    "focus": {
+      "en": "Fragrance comparisons and reactions",
+      "sr": "Poređenja parfema i reakcije"
+    },
+    "url": "https://www.youtube.com/channel/UCmCiNRRSXNR38_i3l6HqW0Q"
+  },
+  {
+    "id": "ag-fragrances",
+    "name": "AG Fragrances",
+    "initials": "AG",
+    "focus": {
+      "en": "Fragrance reviews and Arabian perfumery",
+      "sr": "Recenzije parfema i arapska parfimerija"
+    },
+    "url": "https://www.youtube.com/channel/UCNrJ8eqhHZAlTEENgGEUx7g"
+  },
+  {
+    "id": "the-tanya-sway",
+    "name": "The Tanya Sway",
+    "initials": "TS",
+    "focus": {
+      "en": "Fragrance, fashion and beauty",
+      "sr": "Parfemi, moda i lepota"
+    },
+    "url": "https://linktr.ee/tanyasway"
+  },
+  {
+    "id": "gents-scents",
+    "name": "Gents Scents",
+    "initials": "GS",
+    "focus": {
+      "en": "Designer, niche and Arabian fragrances",
+      "sr": "Dizajnerski, niche i arapski parfemi"
+    },
+    "url": "https://www.youtube.com/gentsscents"
+  }
 ].map(creator => ({ ...creator, relationship: "independent", photoPermission: false }));
