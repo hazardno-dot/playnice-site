@@ -7879,7 +7879,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
 </>
 )}
 
-{view !== "exhibition" && view !== "journal" && (
+{view !== "exhibition" && view !== "journal" && view !== "global-voices" && (
   <>
     <div className="section-divider"></div>
 
