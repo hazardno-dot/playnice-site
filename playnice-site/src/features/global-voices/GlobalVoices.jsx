@@ -3,7 +3,8 @@ import "./GlobalVoices.css";
 import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
 import CreatorSuggestionForm from "./CreatorSuggestionForm";
 import FragranceConnections from "./FragranceConnections";
-import {ArtCollection,ArtReader,readArtRoute} from "./ShareYourArt";
+import {ArtCollection,ArtReader} from "./ShareYourArt";
+import {readArtRoute} from "./artRoutes";
 
 const copy = {
   en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
@@ -43,8 +44,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
   const creators = useMemo(() => profiles.filter(c => (c.name + " " + c.focus[language]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [language, query, profiles]);
   const statusMessage = loadState === "loading" ? (language === "sr" ? "Učitavanje kreatora…" : "Loading creators…") : loadState === "error" ? (language === "sr" ? "Global Voices trenutno nije dostupan." : "Global Voices is temporarily unavailable.") : "";
   const status = statusMessage && <div role="status"><p>{statusMessage}</p>{loadState === "error" && <button type="button" onClick={onRetry}>{language === "sr" ? "Pokušaj ponovo" : "Try again"}</button>}</div>;
-  const artRoute = !creatorSlug && readArtRoute();
-  if (artRoute) return <ArtReader key={artRoute.slug} language={language} {...artRoute}/>;
+  const artRoute = readArtRoute();
+  if (artRoute) return <ArtReader key={artRoute.slug+":"+artRoute.requestedLanguage} language={language} {...artRoute}/>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>

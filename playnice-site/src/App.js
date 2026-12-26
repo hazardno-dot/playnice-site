@@ -51,6 +51,7 @@ import {
 } from "./app/seo/journalSeo";
 import { useGlobalVoicesProfiles } from "./features/global-voices/useGlobalVoicesProfiles";
 import { getAppSeoMetadata } from "./app/seo/appSeo";
+import {readArtRoute} from "./features/global-voices/artRoutes";
 import {
   getScentRequestMatchResult as matchScentRequest,
   normalizeScentName,
@@ -347,7 +348,7 @@ const getInitialShopState = () => {
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
-  const { profiles: gvProfiles, loadState: gvLoadState, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices", creatorSlug);
+  const { profiles: gvProfiles, loadState: gvLoadState, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -2588,7 +2589,7 @@ const switchView = (nextView, options = {}) => {
   const nextPath = routeForView(nextView) + (nextCreatorSlug ? `/${nextCreatorSlug}` : "");
   setCreatorSlug(nextCreatorSlug);
   const isSameView = view === nextView;
-  const hasRouteChanged = window.location.pathname !== nextPath;
+  const hasRouteChanged = window.location.pathname !== nextPath || (nextView === "global-voices" && !!window.location.search);
 
   if (nextView !== "shop") {
     setHeroCollectionFilter(null);

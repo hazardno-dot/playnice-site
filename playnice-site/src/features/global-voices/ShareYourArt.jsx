@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from "react";
 import "./ShareYourArt.css";
+import {artUrl as url} from "./artRoutes";
 const slugOk=s=>typeof s==="string"&&s.length<=140&&/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 const langOk=s=>typeof s==="string"&&s.length<=20&&/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/.test(s);
 const valid=(r,detail)=>r&&slugOk(r.slug)&&slugOk(r.creator_id)&&langOk(r.language)&&["original","translation"].includes(r.kind)&&typeof r.title==="string"&&typeof r.author_name==="string"&&typeof r.summary==="string"&&(!detail||typeof r.body_text==="string");
-const url=(slug,lang)=>"/global-voices?art="+encodeURIComponent(slug)+(lang?"&artLang="+encodeURIComponent(lang):"");
 function useArticles(filter){
  const [result,setResult]=useState(null),[retry,setRetry]=useState(0);
  const key=filter||"all";
@@ -26,12 +26,11 @@ export function ArtCollection({language,creatorId}){
 export function ArtReader({language,slug,requestedLanguage}){
  const sr=language==="sr";const {data,retry}=useArticles("slug="+encodeURIComponent(slug));
  const rows=data?.enabled?data.articles.filter(a=>a.slug===slug):[];
- const [selected,setSelected]=useState(requestedLanguage);
- const article=rows.find(a=>a.language===selected)||rows.find(a=>a.language===language)||rows.find(a=>a.kind==="original")||rows[0];
+ const article=requestedLanguage?rows.find(a=>a.language===requestedLanguage):rows.find(a=>a.language===language)||rows.find(a=>a.kind==="original")||rows[0];
  return <section className="global-voices gv-art-reader"><a className="gv-back" href="/global-voices">← {sr?"Nazad na Global Voices":"Back to Global Voices"}</a>
  {!data?<p role="status">{sr?"Učitavanje teksta…":"Loading article…"}</p>:data.error?<div role="status"><p>{sr?"Tekst trenutno nije dostupan.":"Article temporarily unavailable."}</p><button type="button" onClick={retry}>{sr?"Pokušaj ponovo":"Try again"}</button></div>:!article?<h1>{sr?"Tekst nije dostupan.":"Article unavailable."}</h1>:<>
  <header className="gv-art-header"><p className="gv-eyebrow">PLAYNICE · SHARE YOUR ART</p><h1 lang={article.language}>{article.title}</h1><p className="gv-art-byline"><a href={"/global-voices/"+article.creator_id}>{article.author_name}</a></p><p>{languageName(article.language,sr)} · {article.kind==="original"?"Original":sr?"Prevod":"Translation"}</p>{article.kind==="translation"&&<p>{sr?"Izvorni jezik":"Original language"}: {languageName(article.source_language,sr)} · {sr?"Prevod":"Translation"}: {article.translator_credit}</p>}
- {rows.length>1&&<nav aria-label={sr?"Jezik članka":"Article language"} className="gv-art-languages">{rows.map(a=><button key={a.language} type="button" lang={a.language} aria-pressed={article.language===a.language} onClick={()=>setSelected(a.language)}>{languageName(a.language,sr)}</button>)}</nav>}</header>
+ {rows.length>1&&<nav aria-label={sr?"Jezik članka":"Article language"} className="gv-art-languages">{rows.map(a=><a key={a.language} href={url(slug,a.language)} lang={a.language} aria-current={article.language===a.language?"page":undefined}>{languageName(a.language,sr)}</a>)}</nav>}</header>
  <article className="gv-art-text" lang={article.language}>{article.summary&&<p className="gv-art-deck">{article.summary}</p>}{article.body_text.split(/\n\s*\n/).filter(p=>p.trim()).map((p,i)=><p key={i}>{p}</p>)}</article><footer className="gv-art-footer"><span className="gv-eyebrow">SHARE YOUR ART</span><p className="gv-signature" lang="en">Born in Montenegro. Built for the world.</p><a href={"/global-voices/"+article.creator_id}>{sr?"O autoru":"About the author"} →</a></footer></>}</section>;
 }
-export function readArtRoute(){const p=new URLSearchParams(window.location.search);const slug=p.get("art");return slugOk(slug)?{slug,requestedLanguage:langOk(p.get("artLang"))?p.get("artLang"):""}:null;}
+

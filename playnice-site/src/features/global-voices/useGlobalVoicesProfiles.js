@@ -16,7 +16,7 @@ export function useGlobalVoicesProfiles(enabled, slug) {
     setSnapshot({key,profiles:EMPTY,loadState:"loading"});
     (async()=>{
       try {
-        const response=await fetch("/api/global-voices",{signal:controller.signal,cache:"no-store"});
+        const response=await fetch("/api/global-voices"+(slug?"?creator="+encodeURIComponent(slug):""),{signal:controller.signal,cache:"no-store"});
         if(!response.ok)throw new Error("Unavailable");
         const data=await response.json();
         if(!Array.isArray(data.creators))throw new Error("Invalid response");
@@ -27,7 +27,7 @@ export function useGlobalVoicesProfiles(enabled, slug) {
       }finally{clearTimeout(timer);}
     })();
     return()=>{active=false;clearTimeout(timer);controller.abort();};
-  },[enabled,key]);
+  },[enabled,key,slug]);
   const current = enabled && snapshot.key===key ? snapshot : initial;
   return {profiles:current.profiles,loadState:current.loadState,retry};
 }
