@@ -1,40 +1,74 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { globalVoices } from "@shop/features/global-voices/globalVoices.js";
+import { supabase } from "./supabase";
 import "./global-voices-manager.css";
 
-const PERMISSIONS = ["Profile publication", "Photography", "Community voting", "Video content", "Guest article publication", "Article translation"];
-const SECTIONS = ["Creators", "Consent & Permissions", "Outreach", "Community Voting", "Creator Suggestions", "Fragrance Connections", "Share Your Art", "Publishing & SEO"];
-const links = (items = []) => items.map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.label} ↗</a></li>);
-
+const RIGHTS = ["photography","video","article_publication","article_translation","commercial_usage"];
+const EDITORIAL = ["draft","under_review","ready","published","hidden","archived"];
+const RELATIONSHIP = ["not_contacted","contacted","replied","connected","contributor"];
+const SECTIONS = ["Creators","Rights & Permissions","Outreach","Community Voting","Creator Suggestions","Fragrance Connections","Share Your Art","Publishing & SEO"];
+const label = s => String(s || "").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+const https = url => { try { return new URL(url).protocol === "https:"; } catch { return false; } };
+const links = (items = []) => items.filter(item=>https(item.url)).map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.label} ↗</a></li>);
+const fields = "id,name,editorial_payload,editorial_status,relationship_status,updated_at";
+const fromRow = row => ({...row.editorial_payload,...row});
+function CreatorEditor({creator,onSaved}) {
+  const [draft,setDraft] = useState(()=>({name:creator.name, editorial_payload:JSON.parse(JSON.stringify(creator.editorial_payload)),editorial_status:creator.editorial_status,relationship_status:creator.relationship_status}));
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [saved,setSaved] = useState(false);
+  const edit = (key,lang,value) => setDraft(d=>({...d,editorial_payload:{...d.editorial_payload,[key]:{...d.editorial_payload[key],[lang]:value}}}));
+  const save = async event => {
+    event.preventDefault(); if(busy)return;
+    setBusy(true);setError("");setSaved(false);
+    try {
+      if(!draft.name.trim() || ["en","sr"].some(lang=>!draft.editorial_payload.bio?.[lang]?.trim()||!draft.editorial_payload.focus?.[lang]?.trim())) throw new Error("Name, focus and biography are required in both languages.");
+      const {data,error} = await supabase.from("gv_creators").update({...draft,name:draft.name.trim()}).eq("id",creator.id).eq("updated_at",creator.updated_at).select(fields).maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("Profile changed or access denied. Reload before saving.");
+      setSaved(true);onSaved(data);
+    } catch(e){setError(e.message||"Save failed.");} finally{setBusy(false);}
+  };
+  return <form className="cc-gv-editor" onSubmit={save}>
+    <label>Name<input required value={draft.name} onChange={e=>{setSaved(false);setDraft(d=>({...d,name:e.target.value}));}} /></label>
+    <div className="cc-gv-editor-grid"><label>Editorial status<select value={draft.editorial_status} onChange={e=>setDraft(d=>({...d,editorial_status:e.target.value}))}>{EDITORIAL.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label><label>Creator relationship<select value={draft.relationship_status} onChange={e=>setDraft(d=>({...d,relationship_status:e.target.value}))}>{RELATIONSHIP.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label></div>
+    {["en","sr"].map(lang=><fieldset key={lang}><legend>{lang.toUpperCase()}</legend><label>Fragrance focus<input required value={draft.editorial_payload.focus?.[lang]||""} onChange={e=>edit("focus",lang,e.target.value)}/></label><label>Professional biography<textarea required rows={9} value={draft.editorial_payload.bio?.[lang]||""} onChange={e=>edit("bio",lang,e.target.value)}/></label></fieldset>)}
+    <p>Editorial status is stored independently of creator relationship. The public site is not yet connected to this register.</p>
+    {error&&<p role="alert">{error}</p>}{saved&&<p role="status">Saved.</p>}
+    <button type="submit" disabled={busy}>{busy?"Saving…":"Save profile"}</button>
+  </form>;
+}
 export default function GlobalVoicesManager() {
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(globalVoices[0]?.id);
-  const [language, setLanguage] = useState("en");
-  const [section, setSection] = useState("Creators");
-  const visible = useMemo(() => globalVoices.filter(c => (c.name + " " + c.id).toLowerCase().includes(query.trim().toLowerCase())), [query]);
-  const creator = visible.find(c => c.id === selectedId) || visible[0];
+  const [query,setQuery]=useState("");
+  const [selectedId,setSelectedId]=useState(globalVoices[0]?.id);
+  const [language,setLanguage]=useState("en");
+  const [section,setSection]=useState("Creators");
+  const [rows,setRows]=useState(null);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [reload,setReload]=useState(0);
+  const [history,setHistory]=useState(null);
+  const [historyError,setHistoryError]=useState("");
+  useEffect(()=>{let active=true;setLoading(true);setError("");setRows(null);(async()=>{try{const {data,error}=await supabase.from("gv_creators").select(fields).order("name");if(error)throw error;if(!data?.length)throw new Error("No accessible database profiles.");if(active)setRows(data);}catch(e){if(active)setError(e.message||"Database unavailable.");}finally{if(active)setLoading(false);}})();return()=>{active=false};},[reload]);
+  const creators=rows?rows.map(fromRow):globalVoices;
+  const visible=useMemo(()=>creators.filter(c=>(c.name+" "+c.id).toLowerCase().includes(query.trim().toLowerCase())),[creators,query]);
+  const creator=visible.find(c=>c.id===selectedId)||visible[0];
+  const creatorId=creator?.id;
+  useEffect(()=>{let active=true;setHistory(null);setHistoryError("");if(!rows||!creatorId||section!=="Rights & Permissions")return; (async()=>{try{const {data,error}=await supabase.from("gv_permission_history").select("id,right_type,asset_key,status,scope,effective_at,recorded_at").eq("creator_id",creatorId).order("id",{ascending:false});if(error)throw error;if(active)setHistory(data);}catch(e){if(active)setHistoryError(e.message||"Rights register unavailable.");}})();return()=>{active=false};},[rows,creatorId,section]);
+  const onSaved=row=>setRows(old=>old.map(r=>r.id===row.id?row:r));
   return <section className="cc-gv">
-    <div className="cc-gv-kpis">{[["Creators",globalVoices.length],["Verified consents","—"],["Published profiles","—"],["Guest articles","—"]].map(([label,value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
-    <div className="cc-gv-notice"><strong>Editorial foundation · Read only</strong><p>Canonical profile content from this branch. Permission records are not connected yet. No publication, contact or voting actions are enabled.</p></div>
-    <nav className="cc-gv-tabs" aria-label="Global Voices sections">{SECTIONS.map(item => <button key={item} type="button" aria-pressed={section===item} onClick={() => setSection(item)}>{item}</button>)}</nav>
-    <div className="cc-gv-layout">
-      <aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search creators…" /></label>
-        {visible.map(c => <button type="button" key={c.id} aria-pressed={creator?.id===c.id} onClick={() => setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>Editorial draft</small></span></button>)}
-        {!visible.length && <p>No matching creators.</p>}
-      </aside>
-      <article className="cc-gv-detail">{creator ? <>
-        <div className="cc-gv-heading"><span className="cc-gv-monogram">{creator.initials}</span><div><small>GLOBAL VOICES · INDEPENDENT</small><h2>{creator.name}</h2><code>/global-voices/{creator.id}</code></div></div>
-        {section==="Creators" ? <>
-          <div className="cc-gv-tabs" aria-label="Biography language">{["en","sr"].map(lang => <button key={lang} type="button" aria-pressed={language===lang} onClick={() => setLanguage(lang)}>{lang.toUpperCase()}</button>)}</div>
-          <h3>Fragrance focus</h3><p>{creator.focus[language]}</p><h3>Professional journey</h3>
-          {(creator.bio?.[language] || "").split(/\n\s*\n/).filter(Boolean).map((paragraph,i) => <p key={i}>{paragraph}</p>)}
-          <h3>Official channels</h3><ul>{links(creator.channels || [{label:"Channel",url:creator.url}])}</ul>
-          <h3>Editorial sources</h3><ul>{links(creator.sources)}</ul>
-        </> : section==="Consent & Permissions" ? <>
-          <h3>Permission register</h3><p>Backend not connected. No consent is inferred or recorded by this preview.</p>
-          <div className="cc-gv-permissions">{PERMISSIONS.map(permission => <div key={permission}><strong>{permission}</strong><span>Not verified</span></div>)}</div>
-        </> : <><h3>{section}</h3><p>This workflow is not connected yet. No records or actions are available.</p></>}
-      </> : <p>Select a creator.</p>}</article>
-    </div>
+    <div className="cc-gv-kpis">{[["Creators",creators.length],["Ready",rows?rows.filter(r=>r.editorial_status==="ready").length:"—"],["Marked published",rows?rows.filter(r=>r.editorial_status==="published").length:"—"],["Guest articles","—"]].map(([key,value])=><div key={key}><small>{key}</small><strong>{value}</strong></div>)}</div>
+    <div className="cc-gv-notice"><strong>{loading?"Checking database…":rows?"Database connected · Editorial workspace":"Branch preview · Read only"}</strong><p>{rows?"Changes are stored in the internal register only. Public publishing is not connected.":error||"Checking internal profile access."}</p>{!loading&&!rows&&<button type="button" onClick={()=>setReload(n=>n+1)}>Retry connection</button>}</div>
+    <nav className="cc-gv-tabs" aria-label="Global Voices sections">{SECTIONS.map(item=><button key={item} type="button" aria-pressed={section===item} onClick={()=>setSection(item)}>{item}</button>)}</nav>
+    <div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
+    <article className="cc-gv-detail">{creator?<>
+      <div className="cc-gv-heading"><span className="cc-gv-monogram">{creator.initials}</span><div><small>GLOBAL VOICES · INDEPENDENT</small><h2>{creator.name}</h2><code>/global-voices/{creator.id}</code></div></div>
+      {section==="Creators"?<>
+      {rows?<CreatorEditor key={creator.id+creator.updated_at} creator={creator} onSaved={onSaved}/>:<><div className="cc-gv-tabs" aria-label="Biography language">{["en","sr"].map(lang=><button key={lang} type="button" aria-pressed={language===lang} onClick={()=>setLanguage(lang)}>{lang.toUpperCase()}</button>)}</div><h3>Fragrance focus</h3><p>{creator.focus?.[language]}</p><h3>Professional journey</h3>{(creator.bio?.[language]||"").split(/\n\s*\n/).filter(Boolean).map((p,i)=><p key={i}>{p}</p>)}</>}
+      <h3>Official channels</h3><ul>{links(creator.channels||[{label:"Channel",url:creator.url}])}</ul><h3>Editorial sources</h3><ul>{links(creator.sources)}</ul></>:section==="Rights & Permissions"?<>
+      <h3>Rights register</h3><p>Rights apply to individual assets and uses, not to editorial inclusion or voting.</p>
+      {historyError?<p role="alert">{historyError}</p>:history===null?<p>{rows?"Loading…":"Database not connected."}</p>:<div className="cc-gv-permissions">{RIGHTS.map(right=>{const entries=history.filter(h=>h.right_type===right);const current=entries.filter((h,i)=>entries.findIndex(x=>x.asset_key===h.asset_key)===i);return <div key={right}><strong>{label(right)}</strong><span>{current.length?current.map(h=>h.asset_key+": "+label(h.status)).join(" · "):"No recorded rights"}</span></div>})}</div>}
+      </>:<><h3>{section}</h3><p>This workflow is not connected yet. No records or actions are available.</p></>}
+    </>:<p>Select a creator.</p>}</article></div>
   </section>;
 }
