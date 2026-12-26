@@ -10,7 +10,6 @@ import CreatorOutreach from "./CreatorOutreach";
 
 const RIGHTS = ["photography","video","article_publication","article_translation","commercial_usage"];
 const EDITORIAL = ["draft","under_review","ready","published","hidden","archived"];
-const RELATIONSHIP = ["not_contacted","contacted","replied","connected","contributor"];
 const SECTIONS = ["Creators","Rights & Permissions","Outreach","Community Voting","Creator Suggestions","Fragrance Connections","Creator Performance","Promotion Register","Share Your Art","Publishing & SEO"];
 const label = s => String(s || "").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const https = url => { try { return new URL(url).protocol === "https:"; } catch { return false; } };
@@ -18,7 +17,7 @@ const links = (items = []) => items.filter(item=>https(item.url)).map(item => <l
 const fields = "id,name,editorial_payload,editorial_status,relationship_status,updated_at";
 const fromRow = row => ({...row.editorial_payload,...row});
 function CreatorEditor({creator,onSaved}) {
-  const [draft,setDraft] = useState(()=>({name:creator.name, editorial_payload:JSON.parse(JSON.stringify(creator.editorial_payload)),editorial_status:creator.editorial_status,relationship_status:creator.relationship_status}));
+  const [draft,setDraft] = useState(()=>({name:creator.name, editorial_payload:JSON.parse(JSON.stringify(creator.editorial_payload)),editorial_status:creator.editorial_status}));
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [saved,setSaved] = useState(false);
@@ -36,9 +35,9 @@ function CreatorEditor({creator,onSaved}) {
   };
   return <form className="cc-gv-editor" onSubmit={save}>
     <label>Name<input required value={draft.name} onChange={e=>{setSaved(false);setDraft(d=>({...d,name:e.target.value}));}} /></label>
-    <div className="cc-gv-editor-grid"><label>Editorial status<select value={draft.editorial_status} onChange={e=>setDraft(d=>({...d,editorial_status:e.target.value}))}>{EDITORIAL.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label><label>Creator relationship<select value={draft.relationship_status} onChange={e=>setDraft(d=>({...d,relationship_status:e.target.value}))}>{RELATIONSHIP.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label></div>
+    <div className="cc-gv-editor-grid"><label>Editorial status<select value={draft.editorial_status} onChange={e=>setDraft(d=>({...d,editorial_status:e.target.value}))}>{EDITORIAL.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label></div>
     {["en","sr"].map(lang=><fieldset key={lang}><legend>{lang.toUpperCase()}</legend><label>Fragrance focus<input required value={draft.editorial_payload.focus?.[lang]||""} onChange={e=>edit("focus",lang,e.target.value)}/></label><label>Professional biography<textarea required rows={9} value={draft.editorial_payload.bio?.[lang]||""} onChange={e=>edit("bio",lang,e.target.value)}/></label></fieldset>)}
-    <p>Editorial status is stored independently of creator relationship. Saving Published exposes the editorial profile through the public projection.</p>
+    <p>Communication status is managed only in Outreach. Editorial publication is independent of contact status. Saving Published exposes the editorial profile through the public projection.</p>
     {error&&<p role="alert">{error}</p>}{saved&&<p role="status">Saved.</p>}
     <button type="submit" disabled={busy}>{busy?"Saving…":"Save profile"}</button>
   </form>;

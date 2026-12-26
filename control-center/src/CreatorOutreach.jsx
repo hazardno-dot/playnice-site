@@ -70,7 +70,7 @@ export default function CreatorOutreach({creators,onNavigationGuard}){
   setError("");setNotice("");
   const email=draft.professional_email.trim(),note=draft.internal_note.trim(),last=draft.last_contact_on,follow=draft.follow_up_on,status=draft.communication_status;
   if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))){setError("Enter a valid professional email.");return;}
-  if(note.length>1000||!Object.hasOwn(statuses,status)){setError("Check the communication status and note.");return;}
+  if(note.length>1000||!Object.prototype.hasOwnProperty.call(statuses,status)){setError("Check the communication status and note.");return;}
   if((last&&last>today())||(contacted(status)&&!last)){setError("Enter a valid last contact date, not in the future.");return;}
   if(follow&&(blocked(status)||(last&&follow<last))){setError("Follow-up must not precede last contact or be set while contact is paused.");return;}
   lock.current=true;setBusy(true);
@@ -88,7 +88,7 @@ export default function CreatorOutreach({creators,onNavigationGuard}){
  const filtered=all.filter(x=>(filter==="all"||(filter==="due"?due(x.row,date):x.status===filter))&&x.creator.name.toLowerCase().includes(query.trim().toLowerCase()));
  return <article className="cc-gv-detail cc-gv-outreach">
   <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · PRIVATE RELATIONSHIP TRACKER</small><h2>Creator Outreach</h2></div><button type="button" disabled={busy} onClick={()=>{if(canLeave())setRevision(n=>n+1);}}>Refresh</button></div>
-  <p>Email remains the communication channel. Record only relevant contact details and next steps here. Nothing is sent or published by this module.</p>
+  <p>Email remains the communication channel. This is the authoritative communication status; editorial visibility, permissions and promotion agreements are managed separately. Nothing is sent or published by this module.</p>
   {error&&<p role="alert">{error}</p>}
   {!records?<p role="status">{error?"Unable to load outreach. Use Refresh to retry.":"Loading outreach…"}</p>:<>
    <div className="cc-gv-kpis">{[["Total creators",all.length],["Awaiting reply",all.filter(x=>x.status==="awaiting_reply").length],["Responded / connected",all.filter(x=>["replied","connected"].includes(x.status)).length],["Follow-up due",all.filter(x=>due(x.row,date)).length]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
