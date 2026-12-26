@@ -3,6 +3,7 @@ import "./GlobalVoices.css";
 import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
 import CreatorSuggestionForm from "./CreatorSuggestionForm";
 import FragranceConnections from "./FragranceConnections";
+import {ArtCollection,ArtReader,readArtRoute} from "./ShareYourArt";
 
 const copy = {
   en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
@@ -42,6 +43,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
   const creators = useMemo(() => profiles.filter(c => (c.name + " " + c.focus[language]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [language, query, profiles]);
   const statusMessage = loadState === "loading" ? (language === "sr" ? "Učitavanje kreatora…" : "Loading creators…") : loadState === "error" ? (language === "sr" ? "Global Voices trenutno nije dostupan." : "Global Voices is temporarily unavailable.") : "";
   const status = statusMessage && <div role="status"><p>{statusMessage}</p>{loadState === "error" && <button type="button" onClick={onRetry}>{language === "sr" ? "Pokušaj ponovo" : "Try again"}</button>}</div>;
+  const artRoute = !creatorSlug && readArtRoute();
+  if (artRoute) return <ArtReader key={artRoute.slug} language={language} {...artRoute}/>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>
@@ -62,6 +65,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
           {selectedCreator.sources?.length > 0 && <details className="gv-portrait-sources"><summary>{t.sources}</summary><ul>{selectedCreator.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></li>)}</ul></details>}
         </article>
         <FragranceConnections key={selectedCreator.id} creatorId={selectedCreator.id} language={language}/>
+        <ArtCollection creatorId={selectedCreator.id} language={language}/>
       </> : <h1 id="gv-portrait-title">{t.missing}</h1>}
       <div className="gv-closing"><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
       <p className="gv-disclaimer">{t.disclaimer}</p>
@@ -95,6 +99,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         <VotingNotice voting={voting} language={language}/>
         {status || (!creators.length && <p role="status">{profiles.length ? t.empty : language === "sr" ? "Novi portreti stižu uskoro." : "New portraits are coming soon."}</p>)}
       </div>
+      <ArtCollection language={language}/>
       <CreatorSuggestionForm language={language}/>
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
       <p className="gv-disclaimer">{t.disclaimer}</p>
