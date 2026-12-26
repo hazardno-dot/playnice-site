@@ -51,6 +51,14 @@
       "destination": "/journal/:slug.html"
     },
     {
+      "source": "/global-voices",
+      "destination": "/api/global-voices?gvAction=seo-document&gvShell=1"
+    },
+    {
+      "source": "/global-voices/:gvPath*",
+      "destination": "/api/global-voices?gvAction=seo-document&gvShell=1&gvPath=:gvPath"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

@@ -1,0 +1,3 @@
+# Public route wiring
+The feature branch rewrites /global-voices and its descendants to the existing SEO document handler with the trusted CRA shell, before the SPA catch-all. Legacy article query URLs are interpreted; language-less article URLs redirect only to an available language. All responses remain noindex and no-store. No production merge or activation.
+Preview acceptance: verify Vercel wildcard substitution, reserved query parameter handling, trailing slash, actual shell packaging, browser navigation, 404/503, legacy article aliases, and no impact on Shop/Journal/assets. Static route configuration does not prove the platform behavior. Keep release interlocks closed.

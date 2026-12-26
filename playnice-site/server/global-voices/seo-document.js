@@ -13,15 +13,16 @@ function parseRoute(path){
  if(typeof path!=="string"||path.length>180)return null;
  const p=path.replace(/\/$/,"").split("/");
  if(p.length===1&&slug(p[0],100)&&p[0]!=="art")return {kind:"portrait",creator:p[0],path:"/global-voices/"+p[0]};
+ if(p.length===2&&p[0]==="art"&&slug(p[1]))return {kind:"article-alias",slug:p[1],path:"/global-voices/art/"+p[1]};
  if(p.length===3&&p[0]==="art"&&slug(p[1])&&lang(p[2]))return {kind:"article",slug:p[1],language:p[2],path:"/global-voices/art/"+p[1]+"/"+p[2]};
  return null;
 }
 const paragraphs=s=>String(s||"").split(/\n\s*\n/).filter(p=>p.trim()).map(p=>"<p>"+esc(p)+"</p>").join("");
 const link=(path,label)=>'<a href="'+esc(path)+'">'+esc(label)+'</a>';
 const description=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,300);
-function model(route,profiles=[],articles=[]){
+function model(route,profiles=[],articles=[],portraitsEnabled=true){
  if(route.kind==="directory"){
-  return {title:"Global Voices | PlayNice",description:"Different voices. One shared passion. Born in Montenegro. Built for the world.",path:route.path,language:"en",type:"website",body:"<h1>Global Voices.</h1><p>Different voices. One shared passion.</p><ul>"+profiles.filter(p=>slug(p.id,100)).map(p=>"<li>"+link("/global-voices/"+p.id,p.name)+"</li>").join("")+"</ul>"};
+  return {title:"Global Voices | PlayNice",description:"Different voices. One shared passion. Born in Montenegro. Built for the world.",path:route.path,language:"en",type:"website",body:"<h1>Global Voices.</h1><p>Different voices. One shared passion.</p><ul>"+profiles.filter(p=>slug(p.id,100)).map(p=>"<li>"+(portraitsEnabled?link("/global-voices/"+p.id,p.name):esc(p.name))+"</li>").join("")+"</ul>"};
  }
  if(route.kind==="portrait"){
   const p=profiles.find(p=>p.id===route.creator);if(!p||typeof p.name!=="string"||typeof p.profile?.bio?.en!=="string")return null;
@@ -44,19 +45,22 @@ async function read(table,query,key,signal){
 async function seoDocument(req,res,state){
  res.setHeader("Cache-Control","no-store, max-age=0");res.setHeader("X-Robots-Tag","noindex, follow");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Type","text/html; charset=utf-8");
  if(!["GET","HEAD"].includes(req.method)){res.setHeader("Allow","GET, HEAD");return res.status(405).end();}
- const route=parseRoute(req.query?.gvPath);
+ let route=parseRoute(req.query?.gvPath);
+ const legacy=req.query?.art;
+ if(route?.kind==="directory"&&legacy!==undefined){route=slug(legacy)&&(!req.query.artLang||lang(req.query.artLang))?parseRoute("art/"+legacy+(req.query.artLang?"/"+req.query.artLang:"")):null;}
  const send=(status,m)=>{let html=renderHtml(m);if(req.query?.gvShell==="1"){try{html=integrateShell(readShell(),html);}catch{res.status(503);return req.method==="HEAD"?res.end():res.send(renderHtml({title:"Global Voices | PlayNice",description:"Temporarily unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Temporarily unavailable.</h1>"}));}}res.status(status);return req.method==="HEAD"?res.end():res.send(html);};
  const unavailable=status=>send(status,{title:"Global Voices | PlayNice",description:"Content unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Content unavailable.</h1>"});
  if(!route)return unavailable(404);if(!state)return unavailable(503);
  if(!state.master_enabled||!(route.kind==="directory"?state.directory_enabled:state.portraits_enabled))return unavailable(404);
- if(route.kind==="article"&&(!state.guest_enabled||process.env.GV_GUEST_ARTICLES_ENABLED!=="true"))return unavailable(404);
+ if((route.kind==="article"||route.kind==="article-alias")&&(!state.guest_enabled||process.env.GV_GUEST_ARTICLES_ENABLED!=="true"))return unavailable(404);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
  try{
   let profiles=[],articles=[];
-  if(route.kind==="directory"&&state.portraits_enabled)profiles=await read("gv_public_profiles",{select:"id,name",order:"id.asc",limit:"1000"},ANON,controller.signal);
+  if(route.kind==="directory")profiles=await read("gv_public_profiles",{select:"id,name",order:"id.asc",limit:"1000"},ANON,controller.signal);
   if(route.kind==="portrait")profiles=await read("gv_public_profiles",{select:"id,name,profile",id:"eq."+route.creator,limit:"1"},ANON,controller.signal);
-  if(route.kind==="article")articles=await read("gv_public_guest_articles",{select:"slug,creator_id,author_name,language,kind,title,summary,body_text,translator_credit",slug:"eq."+route.slug,order:"language.asc",limit:"1000"},SECRET,controller.signal);
-  const m=model(route,profiles,articles);return m?send(200,m):unavailable(404);
+  if(route.kind==="article"||route.kind==="article-alias")articles=await read("gv_public_guest_articles",{select:"slug,creator_id,author_name,language,kind,title,summary,body_text,translator_credit",slug:"eq."+route.slug,order:"language.asc",limit:"1000"},SECRET,controller.signal);
+  if(route.kind==="article-alias"){const selected=articles.find(a=>a.slug===route.slug&&a.kind==="original"&&lang(a.language))||articles.find(a=>a.slug===route.slug&&lang(a.language));if(!selected)return unavailable(404);res.setHeader("Location",HOST+"/global-voices/art/"+route.slug+"/"+selected.language);return res.status(302).end();}
+  const m=model(route,profiles,articles,state.portraits_enabled);return m?send(200,m):unavailable(404);
  }catch{return unavailable(503);}finally{clearTimeout(timer);}
 }
 module.exports={parseRoute,model,renderHtml,seoDocument};
