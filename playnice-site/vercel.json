@@ -3,6 +3,10 @@
   "ignoreCommand": "node ../scripts/vercel-ignore-build.mjs storefront",
   "rewrites": [
     {
+      "source": "/api/global-voices-articles",
+      "destination": "/api/global-voices?gvAction=articles"
+    },
+    {
       "source": "/api/global-voices-analytics",
       "destination": "/api/global-voices?gvAction=analytics"
     },
