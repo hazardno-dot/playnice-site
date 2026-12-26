@@ -49,7 +49,7 @@ import {
   getJournalSeoDescription,
   getJournalStructuredData,
 } from "./app/seo/journalSeo";
-import { globalVoices } from "./features/global-voices/globalVoices";
+import { useGlobalVoicesProfiles } from "./features/global-voices/useGlobalVoicesProfiles";
 import { getAppSeoMetadata } from "./app/seo/appSeo";
 import {
   getScentRequestMatchResult as matchScentRequest,
@@ -347,6 +347,7 @@ const getInitialShopState = () => {
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
+  const { profiles: gvProfiles, loadState: gvLoadState, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices", creatorSlug);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -4308,7 +4309,7 @@ useEffect(() => {
     twitterCard,
   } = getAppSeoMetadata({
     view,
-    creator: view === "global-voices" ? globalVoices.find(c => c.id === creatorSlug) : null,
+    creator: view === "global-voices" ? gvProfiles.find(c => c.id === creatorSlug) : null,
     selectedProduct,
     lang,
     siteBaseUrl: SITE_BASE_URL,
@@ -4361,7 +4362,7 @@ useEffect(() => {
   setMeta('meta[name="twitter:description"]', "content", seoDescription);
   setMeta('meta[name="twitter:image"]', "content", seoImage);
   setMeta('meta[name="twitter:card"]', "content", twitterCard);
-}, [view, selectedProduct, lang, creatorSlug]);
+}, [view, selectedProduct, lang, creatorSlug, gvProfiles]);
 
 /* =========================================
    HERO_MANIFESTOS
@@ -5627,7 +5628,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         )}
 
         {!isMobileProductPageActive && view === "global-voices" && (
-          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
+          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} profiles={gvProfiles} loadState={gvLoadState} onRetry={gvRetry} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
         )}
 
         {!isMobileProductPageActive && view === "exhibition" && (
