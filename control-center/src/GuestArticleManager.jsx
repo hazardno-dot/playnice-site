@@ -25,6 +25,7 @@ export default function GuestArticleManager({creators,onNavigationGuard}){
  const [revision,setRevision]=useState(0),[filter,setFilter]=useState("all"),[query,setQuery]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [versionError,setVersionError]=useState("");
+ const [rights,setRights]=useState(null),[rightsError,setRightsError]=useState(""),[rightsRevision,setRightsRevision]=useState(0);
  const lock=useRef(false),active=useRef(false);
  const article=articles?.find(a=>a.id===articleId);
  const version=versions?.find(v=>v.id===versionId);
@@ -36,6 +37,7 @@ export default function GuestArticleManager({creators,onNavigationGuard}){
  useEffect(()=>{let live=true;setVersions(null);setVersionId("");setDraft({...blank});setStatus("draft");setVersionError("");if(articleId)allRows("gv_guest_article_versions",vf,["article_id",articleId]).then(v=>{if(live)setVersions(v);}).catch(e=>{if(live)setVersionError(e.message||"Unable to load versions.");});return()=>{live=false;};},[articleId,revision]);
  useEffect(()=>{if(!onNavigationGuard)return;onNavigationGuard(()=>!lock.current&&(!dirty||window.confirm("Discard unsaved article changes?")));return()=>onNavigationGuard(null);},[dirty,onNavigationGuard]);
  useEffect(()=>{if(!dirty&&!busy)return;const warn=e=>{e.preventDefault();e.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty,busy]);
+ useEffect(()=>{let live=true;setRights(null);setRightsError("");if(versionId){supabase.rpc("gv_admin_guest_rights",{p_version_id:versionId}).then(({data,error})=>{if(!live)return;if(error||!data||data.version_id!==versionId||!Array.isArray(data.checks))setRightsError(error?.message||"Invalid rights response.");else setRights(data);}).catch(e=>{if(live)setRightsError(e.message||"Unable to check permissions.");});}return()=>{live=false;};},[versionId,version?.updated_at,rightsRevision]);
  const clear=()=>{setDraft({...blank});setVersionId("");setStatus("draft");setError("");setNotice("");};
  const selectArticle=id=>{if(id===articleId||!canLeave())return;setSlug("");clear();setVersions(null);setArticleId(id);};
  const selectVersion=v=>{if(!canLeave())return;setSlug("");setDraft({...blank});setVersionId(v.id);setStatus(v.editorial_status);setError("");setNotice("");};
@@ -91,7 +93,7 @@ export default function GuestArticleManager({creators,onNavigationGuard}){
      {version.source_version_id&&<p>Source original: {originals.find(v=>v.id===version.source_version_id)?.title||version.source_version_id} · {version.source_version_id}<br/>Translation: {version.translator_credit}</p>}
      {version.summary&&<p>{version.summary}</p>}<div className="cc-gv-guest-body">{version.body_text}</div>
      <label>Rights register asset key<input readOnly value={assetKey(version)} onFocus={e=>e.target.select()}/></label>
-     <p>Required rights: article publication{version.kind==="translation"?" and article translation":""}. Scope and expiry must be verified before publication.</p>
+     <div className="cc-gv-permissions"><div><strong>Exact-version permissions</strong><button type="button" disabled={busy} onClick={()=>setRightsRevision(n=>n+1)}>Refresh rights</button></div>{rightsError?<p role="alert">{rightsError}</p>:rights?.version_id!==version.id?<p role="status">Checking permissions…</p>:<>{rights.checks.map(c=><div key={c.right_type}><strong>{c.right_type.replace(/_/g," ")}</strong><span>{c.status.replace(/_/g," ")}{c.scope?" · "+c.scope:""}</span></div>)}<p>{rights.rights_recorded?"Required grants recorded.":"Required grants missing or inactive."} {!rights.source_not_withdrawn?"Source original withdrawn. ":""}Scope, expiry and source authority require manual review. Public publishing remains locked.</p></>}</div>
      <label>Editorial status<select disabled={busy} value={status} onChange={e=>setStatus(e.target.value)}>{Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
      <button type="button" disabled={busy||status===version.editorial_status} onClick={saveStatus}>Save editorial status</button>
      <button type="button" disabled={busy} onClick={()=>{if(canLeave()){setSlug("");setDraft(toDraft(version));setVersionId("");setStatus("draft");setError("");setNotice("Revision draft. Saving creates a distinct version.");}}}>Create revision from this text</button>
