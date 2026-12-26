@@ -1,0 +1,33 @@
+import { useEffect, useState, useCallback } from "react";
+
+const EMPTY = Object.freeze([]);
+const initial = {key:null,profiles:EMPTY,loadState:"loading"};
+
+export function useGlobalVoicesProfiles(enabled, slug) {
+  const [snapshot,setSnapshot] = useState(initial);
+  const [revision,setRevision] = useState(0);
+  const retry = useCallback(()=>setRevision(n=>n+1),[]);
+  const key = enabled ? JSON.stringify([slug,revision]) : null;
+  useEffect(()=>{
+    if(!enabled){setSnapshot(initial);return;}
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(()=>controller.abort(),6500);
+    setSnapshot({key,profiles:EMPTY,loadState:"loading"});
+    (async()=>{
+      try {
+        const response=await fetch("/api/global-voices",{signal:controller.signal,cache:"no-store"});
+        if(!response.ok)throw new Error("Unavailable");
+        const data=await response.json();
+        if(!Array.isArray(data.creators))throw new Error("Invalid response");
+        const profiles=data.creators.filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string"&&typeof c.focus?.en==="string"&&typeof c.focus?.sr==="string"&&typeof c.bio?.en==="string"&&typeof c.bio?.sr==="string");
+        if(active)setSnapshot({key,profiles,loadState:"ready"});
+      }catch{
+        if(active)setSnapshot({key,profiles:EMPTY,loadState:"error"});
+      }finally{clearTimeout(timer);}
+    })();
+    return()=>{active=false;clearTimeout(timer);controller.abort();};
+  },[enabled,key]);
+  const current = enabled && snapshot.key===key ? snapshot : initial;
+  return {profiles:current.profiles,loadState:current.loadState,retry};
+}
