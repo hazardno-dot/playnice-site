@@ -1,4 +1,5 @@
-import React,{useEffect,useMemo,useState} from "react";
+import React,{useEffect,useMemo,useState,useRef} from "react";
+import {TrackedConnection,useVoicesAnalytics} from "./voicesAnalytics";
 import {products} from "../../data/products";
 import "./FragranceConnections.css";
 
@@ -54,6 +55,8 @@ export default function FragranceConnections({creatorId,language="en"}){
  const t=copy[lang];
  const {rows,state,truncated,retry}=useFragranceConnections("portrait",creatorId);
  const [visible,setVisible]=useState(6);
+ const seenImpressions=useRef(new Set());
+ const analyticsEnabled=useVoicesAnalytics(state==="ready"&&rows.length>0);
  const groups=useMemo(()=>{
   const grouped=new Map();
   rows.forEach(row=>{
@@ -70,11 +73,11 @@ export default function FragranceConnections({creatorId,language="en"}){
   <p className="gv-connections-intro">{t.intro}</p>
   <div className="gv-connections-grid">{groups.slice(0,visible).map(({product,links})=><article className="gv-connection-card" key={product.slug}>
     <h3>{product.name}</h3>
-    <ul>{links.map(row=><li key={row.id}>
+    <ul>{links.map(row=><TrackedConnection key={row.id} connectionId={row.id} placement="portrait" enabled={analyticsEnabled} seen={seenImpressions}>
       <span className="gv-connection-meta">{platformNames[row.platform]} · {typeNames[lang][row.contentType]}{row.language?" · "+row.language.toUpperCase():""}</span>
       <a className="gv-connection-source" href={row.url} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"} aria-label={t.source+" — "+row.title}>{row.title} <span aria-hidden="true">↗</span></a>
       {row.placementType==="reciprocal"&&<span className="gv-connection-disclosure">{t.disclosure}</span>}
-    </li>)}</ul>
+    </TrackedConnection>)}</ul>
     <a className="gv-connection-product" href={"/product/"+product.slug}>{t.product} <span aria-hidden="true">→</span></a>
    </article>)}</div>
   {groups.length>visible&&<button className="gv-connections-more" type="button" onClick={()=>setVisible(n=>n+6)}>{t.more}</button>}
