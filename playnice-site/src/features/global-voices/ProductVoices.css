@@ -1,0 +1,17 @@
+/* PDP-only Global Voices section; no media or layout dependency on the purchase area. */
+.pn-product-voices{box-sizing:border-box;min-width:0;margin:24px 0;padding:clamp(16px,3vw,26px);border:1px solid rgba(214,183,123,.28);border-radius:14px;background:rgba(17,17,15,.86);color:#f2eee5}
+.pn-product-voices header{display:block;margin:0 0 14px;padding:0;background:none;position:static}
+.pn-product-voices .pn-pv-kicker{font-size:.67rem;letter-spacing:.14em;color:#d6b77b}
+.pn-product-voices h2{font:400 clamp(1.45rem,2.4vw,2rem)/1.2 Georgia,serif;margin:8px 0;color:#f2eee5}
+.pn-product-voices p{font-size:.85rem;line-height:1.6;color:#bcb8ad;margin:0}
+.pn-product-voices ul{list-style:none;display:grid;gap:8px;padding:0;margin:0}
+.pn-product-voices li{border-top:1px solid rgba(214,183,123,.18);padding:10px 0 0;min-width:0}
+.pn-pv-copy{display:grid;gap:4px;min-width:0}
+.pn-pv-copy>span,.pn-product-voices .pn-pv-disclosure{font-size:.75rem;color:#bcb8ad;line-height:1.5}
+.pn-product-voices a{display:flex;align-items:center;min-height:44px;text-decoration:none;overflow-wrap:anywhere;line-height:1.5;color:#d6b77b;font-size:.88rem}
+.pn-product-voices .pn-pv-creator{font-weight:600;color:#f2eee5}
+.pn-product-voices .pn-pv-disclosure{color:#d6b77b}
+.pn-product-voices a:hover{text-decoration:underline}
+.pn-product-voices a:focus-visible,.pn-product-voices button:focus-visible{outline:2px solid #d6b77b;outline-offset:3px}
+.pn-product-voices .pn-pv-more{min-height:44px;margin-top:12px;padding:8px 18px;border:1px solid rgba(214,183,123,.4);border-radius:30px;background:transparent;color:#d6b77b;font:inherit;font-size:.85rem;cursor:pointer}
+.pn-product-voices .pn-pv-note{margin-top:12px}
