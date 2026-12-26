@@ -12,7 +12,7 @@ const defaults={direction:directions[0],activity_type:types[0],basis:bases[0],ti
 const toDraft=row=>row?Object.fromEntries(Object.keys(defaults).map(k=>[k,row[k]??""])):{...defaults};
 const safeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:null;}catch{return null;}};
 const localToday=()=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Podgorica",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=k=>p.find(x=>x.type===k).value;return get("year")+"-"+get("month")+"-"+get("day");};
-export default function PromotionRegister({creators}){
+export default function PromotionRegister({creators,onNavigationGuard}){
  const [creatorId,setCreatorId]=useState(creators[0]?.id||"");
  const [rows,setRows]=useState(null);
  const [revision,setRevision]=useState(0);
@@ -49,8 +49,14 @@ export default function PromotionRegister({creators}){
   window.addEventListener("beforeunload",warn);
   return()=>window.removeEventListener("beforeunload",warn);
  },[dirty,busy]);
+ useEffect(()=>{
+  if(!onNavigationGuard)return;
+  const guard=()=>!lock.current&&(!dirty||window.confirm("Discard unsaved promotion activity changes?"));
+  onNavigationGuard(guard);
+  return()=>onNavigationGuard(null);
+ },[dirty,onNavigationGuard]);
  const canLeave=()=>!lock.current&&(!dirty||window.confirm("Discard unsaved promotion activity changes?"));
- const selectCreator=id=>{if(!canLeave())return;setNotice("");setRows(null);setCreatorId(id);};
+ const selectCreator=id=>{if(id===creatorId||!canLeave())return;setNotice("");setRows(null);setCreatorId(id);};
  const selectActivity=row=>{if(!canLeave())return;setEditing(row);setDraft(toDraft(row));setError("");setNotice("");};
  const edit=(k,v)=>{setDraft(d=>({...d,[k]:v,...(k==="status"&&v!=="completed"?{completed_on:""}:{})}));setError("");setNotice("");};
  const save=async e=>{
