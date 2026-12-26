@@ -1,0 +1,39 @@
+name: Storefront Build & SEO
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "playnice-site/**"
+      - ".github/workflows/storefront-build-seo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storefront-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storefront:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: playnice-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: playnice-site/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run unit tests, production build and SEO generation
+        env:
+          CI: "true"
+        run: npm run build
+      - name: Verify generated SEO artifacts
+        run: node scripts/check-storefront-build.cjs

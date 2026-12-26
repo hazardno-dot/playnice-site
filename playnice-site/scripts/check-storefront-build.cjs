@@ -1,0 +1,30 @@
+const fs=require("node:fs");
+const path=require("node:path");
+const assert=require("node:assert/strict");
+const root=path.resolve(__dirname,"../build");
+const read=name=>fs.readFileSync(path.join(root,name),"utf8");
+const html=read("index.html");
+assert.match(html,/<div\s+id=["']root["']/);
+assert.match(html,/static\/js\//);
+const sitemap=read("sitemap.xml");
+assert.match(sitemap,/<urlset\b/);
+assert.match(sitemap,/<loc>https:\/\/www\.playniceshop\.me\/shop<\/loc>/);
+assert.doesNotMatch(sitemap,/<loc>[^<]*\/global-voices(?:\/|<)/);
+const locations=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+assert.equal(new Set(locations).size,locations.length);
+for(const location of locations){
+ const url=new URL(location);
+ assert.equal(url.origin,"https://www.playniceshop.me");
+ const file=url.pathname==="/"? "index.html":url.pathname.slice(1)+".html";
+ const page=read(file);
+ assert.ok(page.includes(location),"Missing expected URL in "+file);
+ if(file!=="index.html")assert.equal((page.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi)||[]).length,1,"Canonical count: "+file);
+}
+const {integrateShell}=require("../server/global-voices/seo-shell");
+const {renderHtml,model,parseRoute}=require("../server/global-voices/seo-document");
+const fallback=integrateShell(html,renderHtml(model(parseRoute(""))));
+assert.match(fallback,/data-pn-seo-fallback/);
+assert.match(fallback,/noindex, follow/);
+assert.match(fallback,/static\/js\//);
+assert.equal((fallback.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi)||[]).length,1);
+console.log("PASS: storefront build, "+locations.length+" sitemap URLs, static HTML and actual CRA SEO shell integration.");
