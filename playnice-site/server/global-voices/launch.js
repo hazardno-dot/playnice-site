@@ -27,7 +27,7 @@ function allows(s,action,req){
 function closed(action,req,res){
  res.setHeader("Cache-Control","private, no-store, max-age=0");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method==="GET"){
-  if(action==="profiles")return res.status(200).json({creators:[]});
+  if(action==="profiles")return res.status(200).json({creators:[],enabled:false,portraitsEnabled:false});
   if(action==="connections")return res.status(200).json({placement:req.query?.product!==undefined?"pdp":"portrait",connections:[],truncated:false});
   if(action==="articles")return res.status(200).json({articles:[],enabled:false,truncated:false});
   if(action==="analytics")return res.status(200).json({enabled:false});

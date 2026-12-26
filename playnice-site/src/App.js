@@ -348,7 +348,7 @@ const getInitialShopState = () => {
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
-  const { profiles: gvProfiles, loadState: gvLoadState, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
+  const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -5630,7 +5630,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         )}
 
         {!isMobileProductPageActive && view === "global-voices" && (
-          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} profiles={gvProfiles} loadState={gvLoadState} onRetry={gvRetry} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
+          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} profiles={gvProfiles} loadState={gvLoadState} portraitsEnabled={gvPortraitsEnabled} onRetry={gvRetry} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
         )}
 
         {!isMobileProductPageActive && view === "exhibition" && (

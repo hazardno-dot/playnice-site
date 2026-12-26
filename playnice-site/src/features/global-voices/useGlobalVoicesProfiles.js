@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 
 const EMPTY = Object.freeze([]);
-const initial = {key:null,profiles:EMPTY,loadState:"loading"};
+const initial = {key:null,profiles:EMPTY,loadState:"loading",portraitsEnabled:false};
 
 export function useGlobalVoicesProfiles(enabled, slug) {
   const [snapshot,setSnapshot] = useState(initial);
@@ -21,7 +21,7 @@ export function useGlobalVoicesProfiles(enabled, slug) {
         const data=await response.json();
         if(!Array.isArray(data.creators))throw new Error("Invalid response");
         const profiles=data.creators.filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string"&&typeof c.focus?.en==="string"&&typeof c.focus?.sr==="string"&&typeof c.bio?.en==="string"&&typeof c.bio?.sr==="string");
-        if(active)setSnapshot({key,profiles,loadState:"ready"});
+        if(active)setSnapshot({key,profiles,loadState:data.enabled===false?"disabled":"ready",portraitsEnabled:data.portraitsEnabled===true});
       }catch{
         if(active)setSnapshot({key,profiles:EMPTY,loadState:"error"});
       }finally{clearTimeout(timer);}
@@ -29,5 +29,5 @@ export function useGlobalVoicesProfiles(enabled, slug) {
     return()=>{active=false;clearTimeout(timer);controller.abort();};
   },[enabled,key,slug]);
   const current = enabled && snapshot.key===key ? snapshot : initial;
-  return {profiles:current.profiles,loadState:current.loadState,retry};
+  return {profiles:current.profiles,loadState:current.loadState,portraitsEnabled:current.portraitsEnabled,retry};
 }

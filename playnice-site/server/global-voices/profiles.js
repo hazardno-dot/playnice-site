@@ -8,7 +8,7 @@ const safeUrl = value => { try { return new URL(value).protocol === "https:" ? v
 const text = value => typeof value === "string" ? value : "";
 const bilingual = value => ({en:text(value?.en),sr:text(value?.sr)});
 const links = value => Array.isArray(value) ? value.filter(item=>safeUrl(item?.url)).map(item=>({label:text(item.label),url:safeUrl(item.url)})) : [];
-module.exports = async function handler(req,res) {
+module.exports = async function handler(req,res,state) {
   res.setHeader("Cache-Control","no-store, max-age=0");
   res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({error:"Method not allowed"});}
@@ -22,7 +22,7 @@ module.exports = async function handler(req,res) {
     const rows=await response.json();
     if(!Array.isArray(rows))throw new Error("Invalid response");
     const creators=rows.filter(row=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(row.id||"")&&row.name&&row.profile).map(row=>({id:row.id,name:text(row.name),initials:text(row.profile.initials),focus:bilingual(row.profile.focus),bio:bilingual(row.profile.bio),url:safeUrl(row.profile.url),channels:links(row.profile.channels),sources:links(row.profile.sources)}));
-    return res.status(200).json({creators});
+    return res.status(200).json({creators,enabled:true,portraitsEnabled:state?.portraits_enabled===true});
   }catch{return res.status(503).json({error:"Global Voices unavailable"});}
   finally{clearTimeout(timer);}
 };

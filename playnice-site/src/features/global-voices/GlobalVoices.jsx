@@ -30,7 +30,7 @@ function VotingNotice({voting,language}) {
   return <p className="gv-vote-notice" role="status">{voting.error==="rate_limited"?(language==="sr"?"Previše zahteva. Pokušajte ponovo za minut.":"Too many requests. Try again in a minute."):(language==="sr"?"Glasanje trenutno nije dostupno. Pokušajte ponovo.":"Voting is temporarily unavailable. Please try again.")}</p>;
 }
 
-export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate, profiles = [], loadState = "loading", onRetry }) {
+export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate, profiles = [], loadState = "loading", portraitsEnabled = false, onRetry }) {
   const language = lang === "sr" ? "sr" : "en";
   const t = copy[language];
   const [query, setQuery] = useState("");
@@ -53,6 +53,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
     return()=>{if(owned)tag.remove();else if(before===null)tag.removeAttribute("content");else tag.content=before;};
   },[artRoute?.slug,creatorSlug]);
   if (artRoute) return <ArtReader key={artRoute.slug+":"+artRoute.requestedLanguage} language={language} {...artRoute}/>;
+  if(loadState==="disabled")return <section className="global-voices"><h1>{language==="sr"?"Sadržaj nije dostupan.":"Content unavailable."}</h1><a href="/">{language==="sr"?"Nazad na PlayNice":"Back to PlayNice"}</a></section>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>
@@ -98,7 +99,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         <div className="gv-grid">
           {creators.map(c => <article className="gv-card" key={c.id}>
             <span className="gv-initials" aria-hidden="true">{c.initials}</span>
-            <h3><a className="gv-profile-trigger" href={`/global-voices/${c.id}`} onClick={event => navigate(event, c.id)}>{c.name}</a></h3>
+            <h3>{portraitsEnabled?<a className="gv-profile-trigger" href={`/global-voices/${c.id}`} onClick={event => navigate(event, c.id)}>{c.name}</a>:c.name}</h3>
             <p>{c.focus[language]}</p>
             <Appreciation creator={c} voting={voting} language={language}/>
             {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>}
@@ -107,8 +108,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         <VotingNotice voting={voting} language={language}/>
         {status || (!creators.length && <p role="status">{profiles.length ? t.empty : language === "sr" ? "Novi portreti stižu uskoro." : "New portraits are coming soon."}</p>)}
       </div>
-      <ArtCollection language={language}/>
-      <CreatorSuggestionForm language={language}/>
+      {loadState==="ready"&&portraitsEnabled&&<ArtCollection language={language}/>}
+      {loadState==="ready"&&<CreatorSuggestionForm language={language}/>}
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
       <p className="gv-disclaimer">{t.disclaimer}</p>
     </section>

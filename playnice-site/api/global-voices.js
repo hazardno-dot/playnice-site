@@ -19,5 +19,5 @@ module.exports=async function handler(req,res){
  }
  const state=await readLaunch();
  if(!allows(state,action,req))return closed(action,req,res);
- return handlers[action](req,res);
+ return handlers[action](req,res,state);
 };
