@@ -1,15 +1,36 @@
 import React, { useMemo, useState } from "react";
 import "./GlobalVoices.css";
+import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
 
 const copy = {
   en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
   sr: { eyebrow: "Nezavisna parfemska zajednica", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", profile: "Profil kreatora", close: "Nazad na Global Voices", journey: "Profesionalni put", sources: "Urednički izvori", missing: "Kreator nije pronađen.", focus: "Parfemski fokus", channels: "Zvanični linkovi", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
 };
 
+function Appreciation({creator, voting, language}) {
+  const entry = voting.totals[creator.id];
+  const sr = language === "sr";
+  if (voting.status !== "ready" || !entry) return null;
+  const active = entry.active;
+  const label = sr ? (active ? "Podržano" : "Podrži") : (active ? "Appreciated" : "Appreciate");
+  return <div className="gv-appreciation">
+    <button className="gv-vote-button" type="button" aria-pressed={active} aria-label={label + " — " + creator.name} disabled={voting.pending !== null} onClick={()=>voting.toggle(creator.id,!active)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill={active?"currentColor":"none"} stroke="currentColor" strokeWidth="1.6"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l8.9 8.5 8.8-8.5a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+      <span>{voting.pending === creator.id ? (sr?"Čuvanje…":"Saving…") : label}</span>
+    </button>
+    <span className="gv-vote-count" aria-live="polite">{new Intl.NumberFormat(sr?"sr-Latn":"en").format(entry.votes)} {sr?"glasova":entry.votes===1?"vote":"votes"}</span>
+  </div>;
+}
+function VotingNotice({voting,language}) {
+  if (!voting.error) return null;
+  return <p className="gv-vote-notice" role="status">{voting.error==="rate_limited"?(language==="sr"?"Previše zahteva. Pokušajte ponovo za minut.":"Too many requests. Try again in a minute."):(language==="sr"?"Glasanje trenutno nije dostupno. Pokušajte ponovo.":"Voting is temporarily unavailable. Please try again.")}</p>;
+}
+
 export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate, profiles = [], loadState = "loading", onRetry }) {
   const language = lang === "sr" ? "sr" : "en";
   const t = copy[language];
   const [query, setQuery] = useState("");
+  const voting = useGlobalVoicesVotes(loadState === "ready" && profiles.length > 0);
   const selectedCreator = profiles.find(c => c.id === creatorSlug);
   const navigate = (event, slug) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !onNavigate) return;
@@ -29,6 +50,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
           <h1 id="gv-portrait-title">{selectedCreator.name}</h1>
           <p className="gv-portrait-focus">{selectedCreator.focus[language]}</p>
           <div className="gv-channel-list" aria-label={t.channels}>{(selectedCreator.channels || [{ label: t.visit, url: selectedCreator.url }]).map(channel => <a key={channel.url} href={channel.url} target="_blank" rel="noopener noreferrer">{channel.label} ↗</a>)}</div>
+          <Appreciation creator={selectedCreator} voting={voting} language={language}/>
+          <VotingNotice voting={voting} language={language}/>
         </header>
         <article className="gv-portrait-story">
           <p className="gv-eyebrow">{t.profile}</p>
@@ -62,9 +85,11 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
             <span className="gv-initials" aria-hidden="true">{c.initials}</span>
             <h3><a className="gv-profile-trigger" href={`/global-voices/${c.id}`} onClick={event => navigate(event, c.id)}>{c.name}</a></h3>
             <p>{c.focus[language]}</p>
+            <Appreciation creator={c} voting={voting} language={language}/>
             {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>}
           </article>)}
         </div>
+        <VotingNotice voting={voting} language={language}/>
         {status || (!creators.length && <p role="status">{profiles.length ? t.empty : language === "sr" ? "Novi portreti stižu uskoro." : "New portraits are coming soon."}</p>)}
       </div>
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
