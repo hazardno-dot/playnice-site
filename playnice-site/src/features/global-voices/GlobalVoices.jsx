@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import { globalVoices } from "./globalVoices";
 import "./GlobalVoices.css";
 
 const copy = {
@@ -7,21 +6,23 @@ const copy = {
   sr: { eyebrow: "Nezavisna parfemska zajednica", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", profile: "Profil kreatora", close: "Nazad na Global Voices", journey: "Profesionalni put", sources: "Urednički izvori", missing: "Kreator nije pronađen.", focus: "Parfemski fokus", channels: "Zvanični linkovi", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
 };
 
-export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate }) {
+export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate, profiles = [], loadState = "loading", onRetry }) {
   const language = lang === "sr" ? "sr" : "en";
   const t = copy[language];
   const [query, setQuery] = useState("");
-  const selectedCreator = globalVoices.find(c => c.id === creatorSlug);
+  const selectedCreator = profiles.find(c => c.id === creatorSlug);
   const navigate = (event, slug) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !onNavigate) return;
     event.preventDefault();
     onNavigate(slug);
   };
-  const creators = useMemo(() => globalVoices.filter(c => (c.name + " " + c.focus[language]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [language, query]);
+  const creators = useMemo(() => profiles.filter(c => (c.name + " " + c.focus[language]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [language, query, profiles]);
+  const statusMessage = loadState === "loading" ? (language === "sr" ? "Učitavanje kreatora…" : "Loading creators…") : loadState === "error" ? (language === "sr" ? "Global Voices trenutno nije dostupan." : "Global Voices is temporarily unavailable.") : "";
+  const status = statusMessage && <div role="status"><p>{statusMessage}</p>{loadState === "error" && <button type="button" onClick={onRetry}>{language === "sr" ? "Pokušaj ponovo" : "Try again"}</button>}</div>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>
-      {selectedCreator ? <>
+      {statusMessage ? <><h1 id="gv-portrait-title">Global Voices.</h1>{status}</> : selectedCreator ? <>
         <header className="gv-portrait-hero">
           <p className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</p>
           <span className="gv-initials" aria-hidden="true">{selectedCreator.initials}</span>
@@ -61,10 +62,10 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
             <span className="gv-initials" aria-hidden="true">{c.initials}</span>
             <h3><a className="gv-profile-trigger" href={`/global-voices/${c.id}`} onClick={event => navigate(event, c.id)}>{c.name}</a></h3>
             <p>{c.focus[language]}</p>
-            <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>
+            {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>}
           </article>)}
         </div>
-        {!creators.length && <p role="status">{t.empty}</p>}
+        {status || (!creators.length && <p role="status">{profiles.length ? t.empty : language === "sr" ? "Novi portreti stižu uskoro." : "New portraits are coming soon."}</p>)}
       </div>
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
       <p className="gv-disclaimer">{t.disclaimer}</p>
