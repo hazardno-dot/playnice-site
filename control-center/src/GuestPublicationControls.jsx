@@ -4,7 +4,7 @@ const fields="article_id,language,version_id,publication_event_id,translation_ev
 export default function GuestPublicationControls({version,rights,disabled,onChanged}){
  const [row,setRow]=useState(undefined),[launch,setLaunch]=useState(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[until,setUntil]=useState(""),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
  const lock=useRef(false);
- useEffect(()=>{let live=true;setRow(undefined);setLaunch(null);setError("");setConfirmed(false);setUntil("");Promise.all([supabase.from("gv_guest_publications").select(fields).eq("article_id",version.article_id).eq("language",version.language).maybeSingle(),supabase.from("gv_guest_launch").select("enabled").eq("singleton",true).single()]).then(([p,l])=>{if(!live)return;if(p.error||l.error){setError(p.error?.message||l.error?.message);return;}setRow(p.data);setLaunch(l.data.enabled);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[version.id,version.updated_at,revision]);
+ useEffect(()=>{let live=true;setRow(undefined);setLaunch(null);setError("");setConfirmed(false);setUntil("");Promise.all([supabase.from("gv_guest_publications").select(fields).eq("article_id",version.article_id).eq("language",version.language).maybeSingle(),supabase.from("gv_launch_control").select("master_enabled,portraits_enabled,guest_enabled").eq("singleton",true).single()]).then(([p,l])=>{if(!live)return;if(p.error||l.error){setError(p.error?.message||l.error?.message);return;}setRow(p.data);if(!l.data||!["master_enabled","portraits_enabled","guest_enabled"].every(k=>typeof l.data[k]==="boolean")){setError("Invalid launch configuration.");return;}setLaunch(l.data.master_enabled&&l.data.portraits_enabled&&l.data.guest_enabled);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[version.id,version.updated_at,revision]);
  const grant=rights?.checks?.find(c=>c.right_type==="article_publication"&&c.status==="granted");
  const translation=rights?.checks?.find(c=>c.right_type==="article_translation"&&c.status==="granted");
  const eligible=rights?.version_id===version.id&&rights.rights_recorded&&rights.source_not_withdrawn&&version.editorial_status==="ready"&&grant?.event_id&&(version.kind==="original"||translation?.event_id);
@@ -23,7 +23,7 @@ export default function GuestPublicationControls({version,rights,disabled,onChan
    setRow(data);setConfirmed(false);setUntil("");setNotice(withdraw?"Selection withdrawn.":"Version selected. Public eligibility is checked on every read.");onChanged?.();
   }catch(e){setError(e.message||"Selection failed.");}finally{lock.current=false;setBusy(false);}
  };
- return <section className="cc-gv-permissions"><h3>Publication selection</h3><p>Launch: {launch===null?"Unknown":launch?"Enabled":"Off"}. Selection is not proof of current public visibility.</p>
+ return <section className="cc-gv-permissions"><h3>Publication selection</h3><p>Central launch eligibility: {launch===null?"Unknown":launch?"Enabled":"Off"}. Selection is not proof of current public visibility.</p>
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  <button type="button" disabled={busy||disabled} onClick={()=>setRevision(n=>n+1)}>Refresh selection</button>
  {row!==undefined&&launch!==null&&<><p>{row?.active?(row.version_id===version.id?"This version is selected.":"Another version is selected for this language."):"No active selection."}{row?.active?" Review expiry: "+row.reviewed_until:""}</p>
