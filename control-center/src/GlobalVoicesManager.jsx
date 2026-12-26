@@ -33,11 +33,35 @@ function CreatorEditor({creator,onSaved}) {
     <label>Name<input required value={draft.name} onChange={e=>{setSaved(false);setDraft(d=>({...d,name:e.target.value}));}} /></label>
     <div className="cc-gv-editor-grid"><label>Editorial status<select value={draft.editorial_status} onChange={e=>setDraft(d=>({...d,editorial_status:e.target.value}))}>{EDITORIAL.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label><label>Creator relationship<select value={draft.relationship_status} onChange={e=>setDraft(d=>({...d,relationship_status:e.target.value}))}>{RELATIONSHIP.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label></div>
     {["en","sr"].map(lang=><fieldset key={lang}><legend>{lang.toUpperCase()}</legend><label>Fragrance focus<input required value={draft.editorial_payload.focus?.[lang]||""} onChange={e=>edit("focus",lang,e.target.value)}/></label><label>Professional biography<textarea required rows={9} value={draft.editorial_payload.bio?.[lang]||""} onChange={e=>edit("bio",lang,e.target.value)}/></label></fieldset>)}
-    <p>Editorial status is stored independently of creator relationship. The public site is not yet connected to this register.</p>
+    <p>Editorial status is stored independently of creator relationship. Saving Published exposes the editorial profile through the public projection.</p>
     {error&&<p role="alert">{error}</p>}{saved&&<p role="status">Saved.</p>}
     <button type="submit" disabled={busy}>{busy?"Saving…":"Save profile"}</button>
   </form>;
 }
+function VotingAnalytics() {
+  const [data,setData]=useState(null);
+  const [error,setError]=useState("");
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let active=true;setData(null);setError("");
+    (async()=>{try{
+      const {data,error}=await supabase.rpc("gv_admin_vote_analytics");
+      if(error)throw error;
+      if(!Array.isArray(data?.creators))throw new Error("Invalid analytics response.");
+      if(active)setData(data);
+    }catch(e){if(active)setError(e.message||"Voting analytics unavailable.");}})();
+    return()=>{active=false;};
+  },[revision]);
+  return <article className="cc-gv-detail cc-gv-voting">
+    <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · COMMUNITY</small><h2>Community Voting</h2></div><button type="button" onClick={()=>setRevision(n=>n+1)}>Refresh</button></div>
+    {error?<p role="alert">{error}</p>:!data?<p role="status">Loading voting analytics…</p>:<>
+      <div className="cc-gv-kpis">{[["Active votes",data.total_votes],["Unique browsers",data.unique_voters],["Active votes cast today",data.votes_today],["Public profiles",data.active_profiles]].map(([key,value])=><div key={key}><small>{key}</small><strong>{value}</strong></div>)}</div>
+      <p>Active votes only. Today uses Montenegro local time. Withdrawn votes are not included; browser identifiers are not verified people.</p>
+      <div className="cc-gv-voting-table"><table><thead><tr><th>Creator</th><th>Editorial status</th><th>Visibility</th><th>Votes</th><th>Today</th></tr></thead><tbody>{data.creators.map(c=><tr key={c.id}><td>{c.name}</td><td>{label(c.editorial_status)}</td><td>{c.is_public?"Public":"Private"}</td><td>{c.votes}</td><td>{c.votes_today}</td></tr>)}</tbody></table></div>
+    </>}
+  </article>;
+}
+
 export default function GlobalVoicesManager() {
   const [query,setQuery]=useState("");
   const [selectedId,setSelectedId]=useState(globalVoices[0]?.id);
@@ -58,9 +82,9 @@ export default function GlobalVoicesManager() {
   const onSaved=row=>setRows(old=>old.map(r=>r.id===row.id?row:r));
   return <section className="cc-gv">
     <div className="cc-gv-kpis">{[["Creators",creators.length],["Ready",rows?rows.filter(r=>r.editorial_status==="ready").length:"—"],["Marked published",rows?rows.filter(r=>r.editorial_status==="published").length:"—"],["Guest articles","—"]].map(([key,value])=><div key={key}><small>{key}</small><strong>{value}</strong></div>)}</div>
-    <div className="cc-gv-notice"><strong>{loading?"Checking database…":rows?"Database connected · Editorial workspace":"Branch preview · Read only"}</strong><p>{rows?"Changes are stored in the internal register only. Public publishing is not connected.":error||"Checking internal profile access."}</p>{!loading&&!rows&&<button type="button" onClick={()=>setReload(n=>n+1)}>Retry connection</button>}</div>
+    <div className="cc-gv-notice"><strong>{loading?"Checking database…":rows?"Database connected · Editorial workspace":"Branch preview · Read only"}</strong><p>{rows?"Published profiles synchronize to the public projection. Other statuses remain private.":error||"Checking internal profile access."}</p>{!loading&&!rows&&<button type="button" onClick={()=>setReload(n=>n+1)}>Retry connection</button>}</div>
     <nav className="cc-gv-tabs" aria-label="Global Voices sections">{SECTIONS.map(item=><button key={item} type="button" aria-pressed={section===item} onClick={()=>setSection(item)}>{item}</button>)}</nav>
-    <div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
+    {section==="Community Voting"?<VotingAnalytics/>:<div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
     <article className="cc-gv-detail">{creator?<>
       <div className="cc-gv-heading"><span className="cc-gv-monogram">{creator.initials}</span><div><small>GLOBAL VOICES · INDEPENDENT</small><h2>{creator.name}</h2><code>/global-voices/{creator.id}</code></div></div>
       {section==="Creators"?<>
@@ -69,6 +93,6 @@ export default function GlobalVoicesManager() {
       <h3>Rights register</h3><p>Rights apply to individual assets and uses, not to editorial inclusion or voting.</p>
       {historyError?<p role="alert">{historyError}</p>:history===null?<p>{rows?"Loading…":"Database not connected."}</p>:<div className="cc-gv-permissions">{RIGHTS.map(right=>{const entries=history.filter(h=>h.right_type===right);const current=entries.filter((h,i)=>entries.findIndex(x=>x.asset_key===h.asset_key)===i);return <div key={right}><strong>{label(right)}</strong><span>{current.length?current.map(h=>h.asset_key+": "+label(h.status)).join(" · "):"No recorded rights"}</span></div>})}</div>}
       </>:<><h3>{section}</h3><p>This workflow is not connected yet. No records or actions are available.</p></>}
-    </>:<p>Select a creator.</p>}</article></div>
+    </>:<p>Select a creator.</p>}</article></div>}
   </section>;
 }
