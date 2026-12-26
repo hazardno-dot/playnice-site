@@ -19,6 +19,10 @@ revoke all on public.gv_votes,public.gv_vote_limits from public,anon,authenticat
 grant select on public.gv_votes to authenticated;
 create policy gv_votes_admin_read on public.gv_votes for select to authenticated
 using (exists(select 1 from public.admin_users a where a.user_id=(select auth.uid())));
+-- PostgreSQL requires UPDATE privilege on at least one column for FOR SHARE.
+-- Only the trusted server role gets this narrow grant, never browser roles.
+grant select on public.gv_public_profiles to service_role;
+grant update (id) on public.gv_public_profiles to service_role;
 grant select,insert,delete on public.gv_votes to service_role;
 grant select,insert,update,delete on public.gv_vote_limits to service_role;
 -- Service-role only RPC, invoker privileges. Public API must authenticate its own requests.
@@ -30,9 +34,9 @@ begin
     or p_voter is null or p_voter !~ '^[0-9a-f]{64}$' or p_active is null then
     return jsonb_build_object('status','invalid');
   end if;
-  -- Lock canonical row to serialize with publication/withdrawal.
-  perform 1 from public.gv_creators where id=p_creator and editorial_status='published' for share;
-  if not found or not exists(select 1 from public.gv_public_profiles where id=p_creator) then
+  -- Lock public projection row to serialize with withdrawal. No private creator read.
+  perform 1 from public.gv_public_profiles where id=p_creator for share;
+  if not found then
     return jsonb_build_object('status','unavailable');
   end if;
   insert into public.gv_vote_limits(voter_hash,window_start,attempts)
