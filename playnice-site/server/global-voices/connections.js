@@ -14,12 +14,6 @@ module.exports=async function handler(req,res){
  const hasCreator=creator!==undefined,hasProduct=product!==undefined;
  if(hasCreator===hasProduct||(hasCreator&&!slug(creator,100))||(hasProduct&&!slug(product,160)))return res.status(400).json({error:"Specify one valid creator or product slug"});
  const placement=hasCreator?"portrait":"pdp";
- // Temporary visual QA: fail closed outside Vercel Preview on the feature branch.
- // Never writes to Supabase and never impersonates actual creators.
- if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feature/global-voices-v1"&&hasProduct&&product==="sospiro-il-padrino"&&req.query?.gvDemo==="1"){
-  return res.status(200).json({placement,connections:[],truncated:false,previewDemo:true});
- }
-
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),4000);
  try{
   const headers={apikey:SUPABASE_ANON_KEY};
