@@ -10,6 +10,7 @@ const {sitemap}=require("../server/global-voices/sitemap");
 const handlers=Object.freeze({profiles,vote,suggest,connections,analytics,articles});
 module.exports=async function handler(req,res){
  const action=req.query?.gvAction??"profiles";
+ res.setHeader("X-Robots-Tag","noindex");
  if(action==="sitemap")return sitemap(req,res,await readLaunch());
  if(typeof action!=="string"||!Object.prototype.hasOwnProperty.call(handlers,action)){
   res.setHeader("Cache-Control","no-store");return res.status(404).json({error:"Unknown Global Voices route"});
