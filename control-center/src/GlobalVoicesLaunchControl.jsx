@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import {supabase} from "./supabase";
 import "./global-voices-launch.css";
+import GlobalVoicesPublishingSeo from "./GlobalVoicesPublishingSeo";
 const options=[
  ["master_enabled","Master Launch Control","Overrides every public feature.",[]],
  ["directory_enabled","Global Voices Directory","Public creator directory.",[]],
@@ -52,6 +53,6 @@ export default function GlobalVoicesLaunchControl({onNavigationGuard}){
  <div className="cc-gv-launch-actions"><button type="button" disabled={busy||!dirty} onClick={()=>save(false)}>{busy?"Saving…":"Save launch settings"}</button><button type="button" disabled={busy||!dirty} onClick={()=>{setDraft(fromRow(row));setError("");setNotice("");}}>Discard changes</button></div>
  <p><small>Last saved: {new Date(row.updated_at).toLocaleString("en-GB",{timeZone:"Europe/Podgorica"})} · Europe/Podgorica</small></p>
  </>}
- <hr/><h3>Publishing &amp; SEO</h3><p>Permanent article URLs, canonical tags and sitemap controls are not configured in this panel yet.</p>
+ <hr/><GlobalVoicesPublishingSeo launch={row}/>
  </article>;
 }
