@@ -5,11 +5,12 @@ import "./global-voices-manager.css";
 import CreatorSuggestionsManager from "./CreatorSuggestionsManager";
 import FragranceConnectionsManager from "./FragranceConnectionsManager";
 import CreatorPerformanceDashboard from "./CreatorPerformanceDashboard";
+import PromotionRegister from "./PromotionRegister";
 
 const RIGHTS = ["photography","video","article_publication","article_translation","commercial_usage"];
 const EDITORIAL = ["draft","under_review","ready","published","hidden","archived"];
 const RELATIONSHIP = ["not_contacted","contacted","replied","connected","contributor"];
-const SECTIONS = ["Creators","Rights & Permissions","Outreach","Community Voting","Creator Suggestions","Fragrance Connections","Creator Performance","Share Your Art","Publishing & SEO"];
+const SECTIONS = ["Creators","Rights & Permissions","Outreach","Community Voting","Creator Suggestions","Fragrance Connections","Creator Performance","Promotion Register","Share Your Art","Publishing & SEO"];
 const label = s => String(s || "").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const https = url => { try { return new URL(url).protocol === "https:"; } catch { return false; } };
 const links = (items = []) => items.filter(item=>https(item.url)).map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.label} ↗</a></li>);
@@ -87,7 +88,7 @@ export default function GlobalVoicesManager() {
     <div className="cc-gv-kpis">{[["Creators",creators.length],["Ready",rows?rows.filter(r=>r.editorial_status==="ready").length:"—"],["Marked published",rows?rows.filter(r=>r.editorial_status==="published").length:"—"],["Guest articles","—"]].map(([key,value])=><div key={key}><small>{key}</small><strong>{value}</strong></div>)}</div>
     <div className="cc-gv-notice"><strong>{loading?"Checking database…":rows?"Database connected · Editorial workspace":"Branch preview · Read only"}</strong><p>{rows?"Published profiles synchronize to the public projection. Other statuses remain private.":error||"Checking internal profile access."}</p>{!loading&&!rows&&<button type="button" onClick={()=>setReload(n=>n+1)}>Retry connection</button>}</div>
     <nav className="cc-gv-tabs" aria-label="Global Voices sections">{SECTIONS.map(item=><button key={item} type="button" aria-pressed={section===item} onClick={()=>setSection(item)}>{item}</button>)}</nav>
-    {section==="Community Voting"?<VotingAnalytics/>:section==="Creator Suggestions"?<CreatorSuggestionsManager/>:section==="Creator Performance"?<CreatorPerformanceDashboard creators={creators}/>:<div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
+    {section==="Community Voting"?<VotingAnalytics/>:section==="Creator Suggestions"?<CreatorSuggestionsManager/>:section==="Creator Performance"?<CreatorPerformanceDashboard creators={creators}/>:section==="Promotion Register"?(rows?<PromotionRegister creators={creators}/>:<article className="cc-gv-detail"><p>Connect to the database to manage promotion activities.</p></article>):<div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
     <article className="cc-gv-detail">{creator?<>
       <div className="cc-gv-heading"><span className="cc-gv-monogram">{creator.initials}</span><div><small>GLOBAL VOICES · INDEPENDENT</small><h2>{creator.name}</h2><code>/global-voices/{creator.id}</code></div></div>
       {section==="Creators"?<>

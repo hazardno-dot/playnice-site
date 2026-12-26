@@ -77,3 +77,12 @@
 .cc-gv-performance-details td small{display:block;color:#a9b8ae;margin-top:4px}
 .cc-gv-performance [role=alert]{color:#ffb8ad}
 @media(max-width:760px){.cc-gv-performance-filters{grid-template-columns:1fr}.cc-gv-performance .cc-gv-kpis strong{font-size:24px}}
+
+/* Private promotion register */
+.cc-gv-register{display:grid;gap:12px}
+.cc-gv-register .cc-gv-voting-heading,.cc-gv-register .cc-gv-kpis,.cc-gv-register .cc-gv-performance-filters{margin:0}
+.cc-gv-register .cc-gv-voting-heading h3,.cc-gv-register form h3{margin:0}
+.cc-gv-register [role=alert]{color:#ffb8ad}
+.cc-gv-register .cc-gv-editor textarea{min-height:100px}
+.cc-gv-register button:disabled{opacity:.5;cursor:not-allowed}
+.cc-gv-register fieldset>small{color:#a9b8ae;font-size:12px}
