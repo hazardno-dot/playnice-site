@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { globalVoices } from "@shop/features/global-voices/globalVoices.js";
 import { supabase } from "./supabase";
 import "./global-voices-manager.css";
+import CreatorSuggestionsManager from "./CreatorSuggestionsManager";
 
 const RIGHTS = ["photography","video","article_publication","article_translation","commercial_usage"];
 const EDITORIAL = ["draft","under_review","ready","published","hidden","archived"];
@@ -84,7 +85,7 @@ export default function GlobalVoicesManager() {
     <div className="cc-gv-kpis">{[["Creators",creators.length],["Ready",rows?rows.filter(r=>r.editorial_status==="ready").length:"—"],["Marked published",rows?rows.filter(r=>r.editorial_status==="published").length:"—"],["Guest articles","—"]].map(([key,value])=><div key={key}><small>{key}</small><strong>{value}</strong></div>)}</div>
     <div className="cc-gv-notice"><strong>{loading?"Checking database…":rows?"Database connected · Editorial workspace":"Branch preview · Read only"}</strong><p>{rows?"Published profiles synchronize to the public projection. Other statuses remain private.":error||"Checking internal profile access."}</p>{!loading&&!rows&&<button type="button" onClick={()=>setReload(n=>n+1)}>Retry connection</button>}</div>
     <nav className="cc-gv-tabs" aria-label="Global Voices sections">{SECTIONS.map(item=><button key={item} type="button" aria-pressed={section===item} onClick={()=>setSection(item)}>{item}</button>)}</nav>
-    {section==="Community Voting"?<VotingAnalytics/>:<div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
+    {section==="Community Voting"?<VotingAnalytics/>:section==="Creator Suggestions"?<CreatorSuggestionsManager/>:<div className="cc-gv-layout"><aside className="cc-gv-list"><label>Find a creator<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search creators…"/></label>{visible.map(c=><button type="button" key={c.id} aria-pressed={creatorId===c.id} onClick={()=>setSelectedId(c.id)}><span className="cc-gv-monogram">{c.initials}</span><span><strong>{c.name}</strong><small>{rows?label(c.editorial_status):"Branch preview"}</small></span></button>)}{!visible.length&&<p>No matching creators.</p>}</aside>
     <article className="cc-gv-detail">{creator?<>
       <div className="cc-gv-heading"><span className="cc-gv-monogram">{creator.initials}</span><div><small>GLOBAL VOICES · INDEPENDENT</small><h2>{creator.name}</h2><code>/global-voices/{creator.id}</code></div></div>
       {section==="Creators"?<>
