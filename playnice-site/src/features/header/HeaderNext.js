@@ -54,6 +54,8 @@ function HeaderNext({
   onJournal,
   onCommunity,
   onExhibition,
+  onGlobalVoices,
+  discoverModalActive = false,
   onCart,
   onWishlist,
   onLanguage,
@@ -79,6 +81,9 @@ function HeaderNext({
   const [lensStyle, setLensStyle] = useState({ opacity: 0 });
   const [lensMoving, setLensMoving] = useState(false);
   const [discoverOpen, setDiscoverOpen] = useState(false);
+  const [discoverSection, setDiscoverSection] = useState("");
+  useEffect(() => { if (view !== "home") setDiscoverSection(""); }, [view]);
+  useEffect(() => { const reset = () => setDiscoverSection(""); window.addEventListener("popstate", reset); return () => window.removeEventListener("popstate", reset); }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const atmosphereAvailable = typeof window !== "undefined" && (
     ["playniceshop.me", "www.playniceshop.me"].includes(window.location.hostname.toLowerCase()) ||
@@ -170,13 +175,16 @@ function HeaderNext({
       { key: "how", label: copy.how, action: onHowItWorks },
       { key: "sets", label: copy.sets, action: onDiscoverySets },
       { key: "why", label: copy.why, action: onWhyPlayNice },
-      { key: "scent", label: copy.scent, action: onScentRequest }
+      { key: "scent", label: copy.scent, action: onScentRequest },
+      { key: "global-voices", label: "Global Voices", action: onGlobalVoices }
     ],
-    [copy, onDiscoverySets, onHowItWorks, onScentRequest, onWhyPlayNice]
+    [copy, onDiscoverySets, onHowItWorks, onScentRequest, onWhyPlayNice, onGlobalVoices]
   );
 
   const activeKey =
-    view === "shop"
+    view === "global-voices" || discoverModalActive || (view === "home" && discoverSection)
+      ? "discover"
+      : view === "shop"
       ? "shop"
       : view === "journal"
       ? "journal"
@@ -189,7 +197,7 @@ function HeaderNext({
     const rail = railRef.current;
     const item = itemRefs.current[key];
 
-    if (!rail || !item) return;
+    if (!rail || !item || key === "discover") { setLensStyle({ opacity: 0 }); return; }
 
     const railBox = rail.getBoundingClientRect();
     const itemBox = item.getBoundingClientRect();
@@ -348,7 +356,9 @@ function HeaderNext({
     previousWishlistCountRef.current = wishlistCount;
   }, [wishlistCount]);
 
-  const runAction = (action) => {
+  const runAction = (action, key) => {
+    setHoveredKey("");
+    setDiscoverSection(key === "sets" || key === "scent" ? key : "");
     setDiscoverOpen(false);
     setMobileOpen(false);
     action?.();
@@ -364,7 +374,7 @@ function HeaderNext({
         item.isNew ? "has-new" : ""
       } ${item.hasUnread ? "has-unread-journal" : ""}`}
       type="button"
-      onClick={() => runAction(item.action)}
+      onClick={() => runAction(item.action, item.key)}
       onPointerEnter={mobile ? undefined : () => {
         setHoveredKey(item.key);
         positionLens(item.key);
@@ -430,7 +440,7 @@ function HeaderNext({
               ref={(node) => {
                 itemRefs.current.discover = node;
               }}
-              className="header-next-discover-trigger"
+              className={`header-next-discover-trigger ${activeKey === "discover" ? "is-active" : ""}`}
               type="button"
               aria-expanded={discoverOpen}
               aria-controls="header-next-discover-panel"
@@ -451,7 +461,7 @@ function HeaderNext({
                   type="button"
                   className={item.key === "scent" ? "header-next-discover-scent" : undefined}
                   style={{ "--discover-index": index }}
-                  onClick={() => runAction(item.action)}
+                  onClick={() => runAction(item.action, item.key)}
                 >
                   <span className="header-next-discover-label">
                     {item.label}
@@ -596,7 +606,7 @@ function HeaderNext({
           ))}
         </div>
 
-        <div className="header-next-mobile-discover">
+        <div className={`header-next-mobile-discover ${activeKey === "discover" ? "is-active" : ""}`}>
           <p>{copy.discover}</p>
           <div>
             {discoverItems.map((item, index) => (
@@ -604,7 +614,7 @@ function HeaderNext({
                 key={item.key}
                 type="button"
                 style={{ "--mobile-index": index + primaryItems.length }}
-                onClick={() => runAction(item.action)}
+                onClick={() => runAction(item.action, item.key)}
               >
                 {item.label}
               </button>

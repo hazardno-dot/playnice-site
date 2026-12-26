@@ -3,6 +3,26 @@
   "ignoreCommand": "node ../scripts/vercel-ignore-build.mjs storefront",
   "rewrites": [
     {
+      "source": "/api/global-voices-articles",
+      "destination": "/api/global-voices?gvAction=articles"
+    },
+    {
+      "source": "/api/global-voices-analytics",
+      "destination": "/api/global-voices?gvAction=analytics"
+    },
+    {
+      "source": "/api/global-voices-vote",
+      "destination": "/api/global-voices?gvAction=vote"
+    },
+    {
+      "source": "/api/global-voices-suggest",
+      "destination": "/api/global-voices?gvAction=suggest"
+    },
+    {
+      "source": "/api/global-voices-connections",
+      "destination": "/api/global-voices?gvAction=connections"
+    },
+    {
       "source": "/.well-known/ard.json",
       "destination": "/ard-manifest.json"
     },

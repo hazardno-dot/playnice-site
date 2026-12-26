@@ -49,7 +49,9 @@ import {
   getJournalSeoDescription,
   getJournalStructuredData,
 } from "./app/seo/journalSeo";
+import { useGlobalVoicesProfiles } from "./features/global-voices/useGlobalVoicesProfiles";
 import { getAppSeoMetadata } from "./app/seo/appSeo";
+import {readArtRoute} from "./features/global-voices/artRoutes";
 import {
   getScentRequestMatchResult as matchScentRequest,
   normalizeScentName,
@@ -157,6 +159,7 @@ import {
   getHeroManifestos,
 } from "./features/home/homeContentDerivations";
 
+const GlobalVoices = React.lazy(() => import("./features/global-voices/GlobalVoices"));
 const Exhibition = React.lazy(() => import("./features/exhibition/Exhibition"));
 const JournalArticlePage = React.lazy(() => import("./features/journal/JournalArticlePage"));
 const JournalPage = React.lazy(() => import("./features/journal/JournalPage"));
@@ -344,6 +347,8 @@ const getInitialShopState = () => {
   ========================================= */
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
+  const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
+  const { profiles: gvProfiles, loadState: gvLoadState, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -1581,6 +1586,7 @@ if (journalArticleFromUrl) {
 }
 
     const nextView = getInitialView();
+    setCreatorSlug(window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || "");
 
     if (nextView === "shop") {
       const restoredShopState = getInitialShopState();
@@ -2558,6 +2564,7 @@ const routeForView = (nextView) => {
   if (nextView === "shop") return "/shop";
   if (nextView === "journal") return "/journal";
   if (nextView === "exhibition") return "/exhibition";
+  if (nextView === "global-voices") return "/global-voices";
   return "/";
 };
 
@@ -2578,9 +2585,11 @@ const switchView = (nextView, options = {}) => {
     setHasUserPickedSize(false);
     setNoteMapOpen(false);
   }
-  const nextPath = routeForView(nextView);
+  const nextCreatorSlug = nextView === "global-voices" ? (options.creatorSlug || "") : "";
+  const nextPath = routeForView(nextView) + (nextCreatorSlug ? `/${nextCreatorSlug}` : "");
+  setCreatorSlug(nextCreatorSlug);
   const isSameView = view === nextView;
-  const hasRouteChanged = window.location.pathname !== nextPath;
+  const hasRouteChanged = window.location.pathname !== nextPath || (nextView === "global-voices" && !!window.location.search);
 
   if (nextView !== "shop") {
     setHeroCollectionFilter(null);
@@ -2598,7 +2607,7 @@ const switchView = (nextView, options = {}) => {
     trackMeta("PageView");
   }
 
-  if (scrollTop && !isSameView) {
+  if (scrollTop && (!isSameView || hasRouteChanged)) {
     requestAnimationFrame(() => {
       smoothScrollToTop();
     });
@@ -4291,6 +4300,7 @@ useEffect(() => {
   if (view === "journal" && !selectedProduct) {
     return;
   }
+  if (view === "global-voices" && readArtRoute()) return;
 
   const {
     title: seoTitle,
@@ -4301,6 +4311,7 @@ useEffect(() => {
     twitterCard,
   } = getAppSeoMetadata({
     view,
+    creator: view === "global-voices" ? gvProfiles.find(c => c.id === creatorSlug) : null,
     selectedProduct,
     lang,
     siteBaseUrl: SITE_BASE_URL,
@@ -4353,7 +4364,7 @@ useEffect(() => {
   setMeta('meta[name="twitter:description"]', "content", seoDescription);
   setMeta('meta[name="twitter:image"]', "content", seoImage);
   setMeta('meta[name="twitter:card"]', "content", twitterCard);
-}, [view, selectedProduct, lang]);
+}, [view, selectedProduct, lang, creatorSlug, gvProfiles]);
 
 /* =========================================
    HERO_MANIFESTOS
@@ -5210,7 +5221,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
     }`}
   >
 
-  {shouldShowSideRails && (
+  {view !== "global-voices" && shouldShowSideRails && (
   <aside
     className="side-ad-rails"
     aria-label={
@@ -5314,6 +5325,8 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       onJournal={handleJournalOpen}
       onCommunity={() => goToHomeSection(".community-requests-section")}
       onExhibition={() => switchView("exhibition")}
+      onGlobalVoices={() => switchView("global-voices")}
+      discoverModalActive={howItWorksOpen || storyOpen}
       onCart={toggleCartOverlay}
       onWishlist={() => setPrivateSelectionOpen(true)}
       onLanguage={() => setLang(lang === "sr" ? "en" : "sr")}
@@ -5429,7 +5442,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   </header>
   )}
 
-  {view !== "exhibition" && (
+  {view !== "exhibition" && view !== "global-voices" && (
     <div
       className={`announcement-bar announcement-bar-system ${
       cart.length === 0
@@ -5614,6 +5627,10 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
             }}
           />
         </React.Suspense>
+        )}
+
+        {!isMobileProductPageActive && view === "global-voices" && (
+          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} profiles={gvProfiles} loadState={gvLoadState} onRetry={gvRetry} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
         )}
 
         {!isMobileProductPageActive && view === "exhibition" && (
@@ -6674,7 +6691,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   </article>
 </section>
 
-            {shouldShowMobileSponsoredAd && (
+            {view !== "global-voices" && shouldShowMobileSponsoredAd && (
   <section
     className="mobile-sponsored-ad-wrap"
     aria-label={lang === "sr" ? "Sponzorisani partner" : "Sponsored partner"}
@@ -7872,12 +7889,12 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
 </>
 )}
 
-{view !== "exhibition" && view !== "journal" && (
+{view !== "exhibition" && view !== "journal" && view !== "global-voices" && (
   <>
     <div className="section-divider"></div>
 
 <footer className="site-footer">
-  <div className="footer-benefits">
+  {view !== "global-voices" && <div className="footer-benefits">
     <div className="footer-benefit">
       <i className="fa-solid fa-spray-can-sparkles"></i>
       <strong>{lang === "sr" ? "Dekanti" : "Decants"}</strong>
@@ -7901,7 +7918,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       <strong>{lang === "sr" ? "Plaćanje" : "Payment"}</strong>
       <span>{lang === "sr" ? "Pouzećem" : "Cash on delivery"}</span>
     </div>
-  </div>
+  </div>}
 
   <div className="site-footer-inner">
     <div className="footer-brand">

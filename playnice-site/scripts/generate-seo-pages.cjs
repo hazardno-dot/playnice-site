@@ -172,6 +172,15 @@ for (const [index, article] of articles.entries()) {
   if (seo.getJournalSeoUrl(article) !== HOST + articlePaths[index]) throw new Error("SEO build: journal canonical mismatch");
   writeLanding(articlePaths[index], seo.getJournalSeoTitle(article,"sr"), description, image, "article", fallback, seo.getJournalStructuredData(article,"sr"));
 }
+// Global Voices remains preview-only until explicit editorial consent and launch approval.
+const voiceContext = {};
+vm.runInNewContext(loadSeoModule("src/features/global-voices/globalVoices.js").code + "\n;globalThis.voices = globalVoices;", voiceContext, {timeout:5000});
+const voices = Array.from(voiceContext.voices || []);
+const voiceIds = new Set();
+for (const creator of voices) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(creator.id) || voiceIds.has(creator.id) || !creator.name || !creator.bio?.en || !creator.bio?.sr) throw new Error("SEO build: invalid Global Voices creator " + creator.id);
+  voiceIds.add(creator.id);
+}
 const urls = ["/", "/shop", "/journal", ...products.map(p => `/product/${p.slug}`), ...articlePaths];
 if (new Set(urls).size !== urls.length) throw new Error("SEO build: duplicate sitemap URL");
 const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',

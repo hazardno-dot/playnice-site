@@ -1,6 +1,7 @@
 import ProductImageZoom from "../../features/product-media/ProductImageZoom";
 import { productDisplayImage, fallbackProductImage } from "../../features/product-media/signatureMedia";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+const ProductVoices = React.lazy(() => import("../../features/global-voices/ProductVoices"));
 import { getProductPurchaseSelection } from "../../features/commerce/commerceDerivations";
 import TheNoteMap from "../../features/note-map/TheNoteMap";
 import { products } from "../../data/products";
@@ -725,6 +726,10 @@ export default function MobileProductPage({
           </p>
         </details>
       </section>
+
+      <React.Suspense fallback={null}>
+        <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
+      </React.Suspense>
 
       {recommendations.length ? (
         <section className="mobile-product-page__recommendations">
