@@ -3,6 +3,7 @@ import { globalVoices } from "@shop/features/global-voices/globalVoices.js";
 import { supabase } from "./supabase";
 import "./global-voices-manager.css";
 import CreatorSuggestionsManager from "./CreatorSuggestionsManager";
+import FragranceConnectionsManager from "./FragranceConnectionsManager";
 
 const RIGHTS = ["photography","video","article_publication","article_translation","commercial_usage"];
 const EDITORIAL = ["draft","under_review","ready","published","hidden","archived"];
@@ -90,7 +91,7 @@ export default function GlobalVoicesManager() {
       <div className="cc-gv-heading"><span className="cc-gv-monogram">{creator.initials}</span><div><small>GLOBAL VOICES · INDEPENDENT</small><h2>{creator.name}</h2><code>/global-voices/{creator.id}</code></div></div>
       {section==="Creators"?<>
       {rows?<CreatorEditor key={creator.id+creator.updated_at} creator={creator} onSaved={onSaved}/>:<><div className="cc-gv-tabs" aria-label="Biography language">{["en","sr"].map(lang=><button key={lang} type="button" aria-pressed={language===lang} onClick={()=>setLanguage(lang)}>{lang.toUpperCase()}</button>)}</div><h3>Fragrance focus</h3><p>{creator.focus?.[language]}</p><h3>Professional journey</h3>{(creator.bio?.[language]||"").split(/\n\s*\n/).filter(Boolean).map((p,i)=><p key={i}>{p}</p>)}</>}
-      <h3>Official channels</h3><ul>{links(creator.channels||[{label:"Channel",url:creator.url}])}</ul><h3>Editorial sources</h3><ul>{links(creator.sources)}</ul></>:section==="Rights & Permissions"?<>
+      <h3>Official channels</h3><ul>{links(creator.channels||[{label:"Channel",url:creator.url}])}</ul><h3>Editorial sources</h3><ul>{links(creator.sources)}</ul></>:section==="Fragrance Connections"?(rows?<FragranceConnectionsManager key={creator.id} creator={creator}/>:<p>Connect to the database to manage fragrance connections.</p>):section==="Rights & Permissions"?<>
       <h3>Rights register</h3><p>Rights apply to individual assets and uses, not to editorial inclusion or voting.</p>
       {historyError?<p role="alert">{historyError}</p>:history===null?<p>{rows?"Loading…":"Database not connected."}</p>:<div className="cc-gv-permissions">{RIGHTS.map(right=>{const entries=history.filter(h=>h.right_type===right);const current=entries.filter((h,i)=>entries.findIndex(x=>x.asset_key===h.asset_key)===i);return <div key={right}><strong>{label(right)}</strong><span>{current.length?current.map(h=>h.asset_key+": "+label(h.status)).join(" · "):"No recorded rights"}</span></div>})}</div>}
       </>:<><h3>{section}</h3><p>This workflow is not connected yet. No records or actions are available.</p></>}
