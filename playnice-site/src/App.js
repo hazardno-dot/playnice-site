@@ -4297,6 +4297,14 @@ useEffect(() => {
    SEO title/meta useEffect
 ========================================= */
   useEffect(() => {
+  // One owner for robots across SPA navigation, including server noindex entrypoints.
+  let robots = document.head.querySelector('meta[name="robots"]');
+  if (!robots) {
+    robots = document.createElement("meta");
+    robots.name = "robots";
+    document.head.appendChild(robots);
+  }
+  robots.content = view === "global-voices" ? "noindex, follow" : "index, follow";
   if (view === "journal" && !selectedProduct) {
     return;
   }

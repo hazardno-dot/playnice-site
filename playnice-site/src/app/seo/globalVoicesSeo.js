@@ -13,15 +13,12 @@ export function useArticleSeo(article,variants,base,routeKey){
  useEffect(()=>{
   const seo=articleSeo(article,variants,base);
   const head=document.head;
-  const snapshots=[];
   const owned=[];
   const set=(selector,tag,attrs,valueAttr,value)=>{
    let node=head.querySelector(selector);
-   if(!node){node=document.createElement(tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);head.appendChild(node);owned.push(node);}
-   else snapshots.push([node,valueAttr,node.getAttribute(valueAttr)]);
+   if(!node){node=document.createElement(tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);head.appendChild(node);}
    node.setAttribute(valueAttr,value);
   };
-  const oldTitle=document.title;
   if(seo){
    document.title=seo.title;
    set('link[rel="canonical"]',"link",{rel:"canonical"},"href",seo.canonical);
@@ -31,7 +28,13 @@ export function useArticleSeo(article,variants,base,routeKey){
    for(const alternate of seo.alternates){const node=document.createElement("link");node.rel="alternate";node.hreflang=alternate.language;node.href=alternate.url;head.appendChild(node);owned.push(node);}
    const node=document.createElement("script");node.type="application/ld+json";node.textContent=JSON.stringify(seo.schema);head.appendChild(node);owned.push(node);
   }
-  set('meta[name="robots"]',"meta",{name:"robots"},"content",seo&&GV_INDEXING_READY?"index,follow":"noindex,follow");
-  return()=>{for(const node of owned)node.remove();for(const [node,attr,old] of snapshots){if(old===null)node.removeAttribute(attr);else node.setAttribute(attr,old);}document.title=oldTitle;};
+  else {
+   document.title="Share Your Art | PlayNice";
+   set('meta[name="description"]',"meta",{name:"description"},"content","Article unavailable or loading.");
+   set('link[rel="canonical"]',"link",{rel:"canonical"},"href",base+artUrl(...routeKey.split(":")));
+   for(const [key,value] of Object.entries({title:"Share Your Art | PlayNice",description:"Article unavailable or loading.",url:base+artUrl(...routeKey.split(":")),type:"website"}))set('meta[property="og:'+key+'"]',"meta",{property:"og:"+key},"content",value);
+   for(const [key,value] of Object.entries({title:"Share Your Art | PlayNice",description:"Article unavailable or loading."}))set('meta[name="twitter:'+key+'"]',"meta",{name:"twitter:"+key},"content",value);
+  }
+  return()=>{for(const node of owned)node.remove();};
  },[article,variants,base,routeKey]);
 }
