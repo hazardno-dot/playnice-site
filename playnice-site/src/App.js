@@ -4300,6 +4300,7 @@ useEffect(() => {
   if (view === "journal" && !selectedProduct) {
     return;
   }
+  if (view === "global-voices" && readArtRoute()) return;
 
   const {
     title: seoTitle,

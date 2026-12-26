@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./GlobalVoices.css";
 import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
 import CreatorSuggestionForm from "./CreatorSuggestionForm";
@@ -45,6 +45,13 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
   const statusMessage = loadState === "loading" ? (language === "sr" ? "Učitavanje kreatora…" : "Loading creators…") : loadState === "error" ? (language === "sr" ? "Global Voices trenutno nije dostupan." : "Global Voices is temporarily unavailable.") : "";
   const status = statusMessage && <div role="status"><p>{statusMessage}</p>{loadState === "error" && <button type="button" onClick={onRetry}>{language === "sr" ? "Pokušaj ponovo" : "Try again"}</button>}</div>;
   const artRoute = readArtRoute();
+  useEffect(()=>{
+    if(artRoute)return;
+    const head=document.head;let tag=head.querySelector('meta[name="robots"]');const owned=!tag;const before=tag?.getAttribute("content");
+    if(!tag){tag=document.createElement("meta");tag.name="robots";head.appendChild(tag);}
+    tag.content="noindex,follow";
+    return()=>{if(owned)tag.remove();else if(before===null)tag.removeAttribute("content");else tag.content=before;};
+  },[artRoute?.slug,creatorSlug]);
   if (artRoute) return <ArtReader key={artRoute.slug+":"+artRoute.requestedLanguage} language={language} {...artRoute}/>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">

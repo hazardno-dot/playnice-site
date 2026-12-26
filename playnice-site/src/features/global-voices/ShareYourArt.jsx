@@ -1,6 +1,7 @@
-import React,{useEffect,useState} from "react";
+import React,{useEffect,useState,useMemo} from "react";
 import "./ShareYourArt.css";
 import {artUrl as url} from "./artRoutes";
+import {useArticleSeo} from "../../app/seo/globalVoicesSeo";
 const slugOk=s=>typeof s==="string"&&s.length<=140&&/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 const langOk=s=>typeof s==="string"&&s.length<=20&&/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/.test(s);
 const valid=(r,detail)=>r&&slugOk(r.slug)&&slugOk(r.creator_id)&&langOk(r.language)&&["original","translation"].includes(r.kind)&&typeof r.title==="string"&&typeof r.author_name==="string"&&typeof r.summary==="string"&&(!detail||typeof r.body_text==="string");
@@ -25,8 +26,9 @@ export function ArtCollection({language,creatorId}){
 }
 export function ArtReader({language,slug,requestedLanguage}){
  const sr=language==="sr";const {data,retry}=useArticles("slug="+encodeURIComponent(slug));
- const rows=data?.enabled?data.articles.filter(a=>a.slug===slug):[];
+ const rows=useMemo(()=>data?.enabled?data.articles.filter(a=>a.slug===slug):[],[data,slug]);
  const article=requestedLanguage?rows.find(a=>a.language===requestedLanguage):rows.find(a=>a.language===language)||rows.find(a=>a.kind==="original")||rows[0];
+ useArticleSeo(article,rows,"https://www.playniceshop.me",slug+":"+requestedLanguage);
  return <section className="global-voices gv-art-reader"><a className="gv-back" href="/global-voices">← {sr?"Nazad na Global Voices":"Back to Global Voices"}</a>
  {!data?<p role="status">{sr?"Učitavanje teksta…":"Loading article…"}</p>:data.error?<div role="status"><p>{sr?"Tekst trenutno nije dostupan.":"Article temporarily unavailable."}</p><button type="button" onClick={retry}>{sr?"Pokušaj ponovo":"Try again"}</button></div>:!article?<h1>{sr?"Tekst nije dostupan.":"Article unavailable."}</h1>:<>
  <header className="gv-art-header"><p className="gv-eyebrow">PLAYNICE · SHARE YOUR ART</p><h1 lang={article.language}>{article.title}</h1><p className="gv-art-byline"><a href={"/global-voices/"+article.creator_id}>{article.author_name}</a></p><p>{languageName(article.language,sr)} · {article.kind==="original"?"Original":sr?"Prevod":"Translation"}</p>{article.kind==="translation"&&<p>{sr?"Izvorni jezik":"Original language"}: {languageName(article.source_language,sr)} · {sr?"Prevod":"Translation"}: {article.translator_credit}</p>}
