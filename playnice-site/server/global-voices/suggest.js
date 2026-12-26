@@ -1,3 +1,4 @@
+const {validateJsonBody}=require("./request-validation");
 const {createHmac,randomBytes,timingSafeEqual}=require("node:crypto");
 const COOKIE="__Host-pn_gvs";
 const tokenPattern=/^[a-f0-9]{64}$/;
@@ -32,7 +33,7 @@ module.exports=async function handler(req,res){
  if(process.env.GV_SUGGESTIONS_ENABLED!=="true"||secret.length<32||!key)return res.status(503).json({status:"unavailable"});
  if(req.method==="GET")return res.status(200).json({status:"ok"});
  if(String(req.headers.origin||"")!=="https://"+String(req.headers.host||"")||!req.headers.host||!/^application\/json(?:\s*;|$)/i.test(String(req.headers["content-type"]||"")))return res.status(403).json({status:"invalid"});
- if(Number(req.headers["content-length"]||0)>4096)return res.status(413).json({status:"invalid"});
+ const invalid=validateJsonBody(req,4096,["name","reason","channelUrl","requestId","language"]);if(invalid)return res.status(invalid).json({status:"invalid"});
  const input=req.body;
  if(!input||typeof input!=="object"||Array.isArray(input))return res.status(400).json({status:"invalid"});
  const name=typeof input.name==="string"?input.name.trim():"";

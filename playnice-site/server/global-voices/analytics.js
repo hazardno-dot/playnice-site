@@ -1,3 +1,4 @@
+const {validateJsonBody}=require("./request-validation");
 const {createHmac}=require("node:crypto");
 const {isIP}=require("node:net");
 // Production-only analytics intake. No browser identifiers or raw IP storage.
@@ -16,7 +17,7 @@ module.exports=async function handler(req,res){
  const host=String(headers.host||"");
  if(!["www.playniceshop.me","playniceshop.me"].includes(host)||headers.origin!=="https://"+host)return res.status(403).json({status:"invalid"});
  if(!/^application\/json(?:\s*;|$)/i.test(String(headers["content-type"]||"")))return res.status(415).json({status:"invalid"});
- if(Number(headers["content-length"]||0)>1024)return res.status(413).json({status:"invalid"});
+ const invalid=validateJsonBody(req,1024,["eventId","connectionId","placement","kind"]);if(invalid)return res.status(invalid).json({status:"invalid"});
  const input=req.body;
  if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).length!==4||!["eventId","connectionId","placement","kind"].every(k=>Object.prototype.hasOwnProperty.call(input,k)))return res.status(400).json({status:"invalid"});
  if(typeof input.eventId!=="string"||!uuid.test(input.eventId)||typeof input.connectionId!=="string"||!connectionUuid.test(input.connectionId)||!["portrait","pdp"].includes(input.placement)||!["impression","click"].includes(input.kind))return res.status(400).json({status:"invalid"});

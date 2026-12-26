@@ -1,3 +1,4 @@
+const {validateJsonBody}=require("./request-validation");
 const {createHmac,randomBytes,timingSafeEqual}=require("node:crypto");
 const COOKIE="__Host-pn_gv";
 const tokenPattern=/^[a-f0-9]{64}$/;
@@ -21,7 +22,8 @@ module.exports=async function handler(req,res){
   if(req.method==="POST"){
     const origin=String(req.headers.origin||"");
     const host=String(req.headers.host||"");
-    if(!host||origin!=="https://"+host||!String(req.headers["content-type"]||"").toLowerCase().startsWith("application/json"))return res.status(403).json({status:"invalid"});
+    if(!host||origin!=="https://"+host||!/^application\/json(?:\s*;|$)/i.test(String(req.headers["content-type"]||"")))return res.status(403).json({status:"invalid"});
+    const invalid=validateJsonBody(req,1024,["creatorId","active"]);if(invalid)return res.status(invalid).json({status:"invalid"});
     const input=req.body;
     if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.creatorId!=="string"||input.creatorId.length>100||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(input.creatorId)||typeof input.active!=="boolean")return res.status(400).json({status:"invalid"});
     if(!token){
