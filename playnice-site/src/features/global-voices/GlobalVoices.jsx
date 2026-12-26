@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import "./GlobalVoices.css";
 import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
 import CreatorSuggestionForm from "./CreatorSuggestionForm";
+import FragranceConnections from "./FragranceConnections";
 
 const copy = {
   en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
@@ -60,6 +61,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
           {(selectedCreator.bio?.[language] || selectedCreator.focus[language]).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           {selectedCreator.sources?.length > 0 && <details className="gv-portrait-sources"><summary>{t.sources}</summary><ul>{selectedCreator.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></li>)}</ul></details>}
         </article>
+        <FragranceConnections key={selectedCreator.id} creatorId={selectedCreator.id} language={language}/>
       </> : <h1 id="gv-portrait-title">{t.missing}</h1>}
       <div className="gv-closing"><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
       <p className="gv-disclaimer">{t.disclaimer}</p>
