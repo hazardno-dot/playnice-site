@@ -44,3 +44,23 @@
 .cc-gv-suggestion-pagination button{min-height:44px;padding:8px 14px;border:1px solid #48534c;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .cc-gv-suggestion-pagination button:disabled{opacity:.4;cursor:default}
 @media(max-width:760px){.cc-gv-suggestion-layout{grid-template-columns:1fr}.cc-gv-suggestion-list{max-height:320px}.cc-gv-review{padding:4px}}
+
+/* Fragrance connections and promotion management */
+.cc-gv-connections{min-width:0;display:grid;gap:14px}
+.cc-gv-connection-kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.cc-gv-connection-kpis strong{font-size:25px}
+.cc-gv-promotion,.cc-gv-connection-form{border:1px solid rgba(214,183,123,.2);border-radius:12px;padding:16px;background:rgba(214,183,123,.035)}
+.cc-gv-promotion h3,.cc-gv-connection-form h3,.cc-gv-connections .cc-gv-voting-heading h3{margin:0}
+.cc-gv-connections .cc-gv-voting-heading,.cc-gv-connections .cc-gv-suggestion-toolbar{margin:0}
+.cc-gv-connections .cc-gv-suggestion-toolbar input{box-sizing:border-box;min-height:44px;width:100%;min-width:0;border:1px solid #48534c;background:#09110d;color:#e7eee9;border-radius:10px;padding:8px 12px;font:inherit}
+.cc-gv-connection-list{display:grid;gap:8px;max-height:380px;overflow:auto;min-width:0}
+.cc-gv-connection-list button{display:grid;gap:5px;text-align:left;min-height:44px;padding:12px;border:1px solid #394139;border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit;overflow-wrap:anywhere}
+.cc-gv-connection-list button[aria-pressed=true]{border-color:#aa925d;background:rgba(189,159,101,.1)}
+.cc-gv-connection-list span,.cc-gv-connection-list small{font-size:12px;color:#a9b8ae}
+.cc-gv-placement{display:grid;gap:10px}
+.cc-gv-placement label{display:flex;align-items:center;gap:10px;min-height:44px}
+.cc-gv-placement input[type=checkbox]{width:18px;min-height:18px;height:18px;accent-color:#d6b77b}
+.cc-gv-promotion textarea{min-height:90px}
+.cc-gv-connections [role=alert]{color:#ffb8ad}
+.cc-gv-connections button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:760px){.cc-gv-promotion,.cc-gv-connection-form{padding:12px}.cc-gv-connections .cc-gv-suggestion-toolbar label{width:100%;flex-wrap:wrap}.cc-gv-connection-kpis strong{font-size:22px}}
