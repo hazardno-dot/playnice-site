@@ -74,3 +74,18 @@
 .gv-portrait-sources a,.gv-channel-list a { color:var(--gv-gold); }
 .gv-channel-list a { display:inline-flex; align-items:center; min-height:44px; }
 .gv-back:focus-visible,.gv-portrait-sources summary:focus-visible { outline:2px solid var(--gv-gold); outline-offset:4px; }
+
+/* Community appreciation: scoped to Global Voices. */
+.gv-appreciation { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px 12px; min-width:0; }
+.gv-card .gv-appreciation { width:100%; margin:4px 0; }
+.gv-portrait-hero .gv-appreciation { margin:24px auto 0; }
+.gv-vote-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 12px; max-width:100%; border:1px solid rgba(214,183,123,.42); border-radius:30px; background:transparent; color:var(--gv-gold); font:inherit; font-size:.78rem; cursor:pointer; }
+.gv-vote-button svg { flex:none; width:18px; height:18px; }
+.gv-vote-button[aria-pressed="true"] { background:rgba(214,183,123,.13); border-color:var(--gv-gold); }
+.gv-vote-button:disabled { opacity:.65; cursor:wait; }
+.gv-vote-button:focus-visible { outline:2px solid var(--gv-gold); outline-offset:3px; }
+.gv-vote-count,.gv-vote-notice { color:var(--gv-muted); font-size:.75rem; line-height:1.5; }
+.gv-vote-count { font-variant-numeric:tabular-nums; }
+.gv-vote-notice { text-align:center; margin:12px 0 0; }
+@media (hover:hover) { .gv-vote-button:not(:disabled):hover { background:rgba(214,183,123,.10); } }
+@media (max-width:640px) { .gv-card .gv-appreciation { flex-direction:column; gap:4px; } .gv-card .gv-vote-button { padding:0 9px; } }
