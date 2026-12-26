@@ -3,7 +3,8 @@ const profiles=require("../server/global-voices/profiles");
 const vote=require("../server/global-voices/vote");
 const suggest=require("../server/global-voices/suggest");
 const connections=require("../server/global-voices/connections");
-const handlers=Object.freeze({profiles,vote,suggest,connections});
+const analytics=require("../server/global-voices/analytics");
+const handlers=Object.freeze({profiles,vote,suggest,connections,analytics});
 module.exports=async function handler(req,res){
  const action=req.query?.gvAction??"profiles";
  if(typeof action!=="string"||!Object.prototype.hasOwnProperty.call(handlers,action)){
