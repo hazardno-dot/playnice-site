@@ -150,5 +150,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/global-voices.js": {
+      "includeFiles": "build/index.html"
+    }
+  }
 }

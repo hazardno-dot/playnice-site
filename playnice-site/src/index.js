@@ -72,6 +72,7 @@ const ensureDesktopCardCopyFont = () => {
 const renderApp = () => {
   initLocationEvents();
 
+  document.head.querySelectorAll("[data-gv-server-seo]").forEach(node=>node.remove());
   const root = ReactDOM.createRoot(document.getElementById("root"));
 
   root.render(

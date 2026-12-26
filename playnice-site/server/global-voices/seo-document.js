@@ -1,5 +1,6 @@
 // Server HTML, with the same public projection and launch guards as the JSON API.
 // No private tables, user-supplied origins, or raw HTML from editorial content.
+const {integrateShell,readShell}=require("./seo-shell");
 const HOST="https://www.playniceshop.me";
 const BASE=(process.env.SUPABASE_URL||"https://fsujznyfdrstinqexxgs.supabase.co").replace(/\/$/,"");
 const ANON=process.env.SUPABASE_ANON_KEY||"sb_publishable_XzvxcEV7Cye44oF4bRWxtQ_VUq9gcNN";
@@ -44,7 +45,7 @@ async function seoDocument(req,res,state){
  res.setHeader("Cache-Control","no-store, max-age=0");res.setHeader("X-Robots-Tag","noindex, follow");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Type","text/html; charset=utf-8");
  if(!["GET","HEAD"].includes(req.method)){res.setHeader("Allow","GET, HEAD");return res.status(405).end();}
  const route=parseRoute(req.query?.gvPath);
- const send=(status,m)=>{res.status(status);return req.method==="HEAD"?res.end():res.send(renderHtml(m));};
+ const send=(status,m)=>{let html=renderHtml(m);if(req.query?.gvShell==="1"){try{html=integrateShell(readShell(),html);}catch{res.status(503);return req.method==="HEAD"?res.end():res.send(renderHtml({title:"Global Voices | PlayNice",description:"Temporarily unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Temporarily unavailable.</h1>"}));}}res.status(status);return req.method==="HEAD"?res.end():res.send(html);};
  const unavailable=status=>send(status,{title:"Global Voices | PlayNice",description:"Content unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Content unavailable.</h1>"});
  if(!route)return unavailable(404);if(!state)return unavailable(503);
  if(!state.master_enabled||!(route.kind==="directory"?state.directory_enabled:state.portraits_enabled))return unavailable(404);
