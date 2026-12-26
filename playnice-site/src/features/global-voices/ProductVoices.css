@@ -15,3 +15,7 @@
 .pn-product-voices a:focus-visible,.pn-product-voices button:focus-visible{outline:2px solid #d6b77b;outline-offset:3px}
 .pn-product-voices .pn-pv-more{min-height:44px;margin-top:12px;padding:8px 18px;border:1px solid rgba(214,183,123,.4);border-radius:30px;background:transparent;color:#d6b77b;font:inherit;font-size:.85rem;cursor:pointer}
 .pn-product-voices .pn-pv-note{margin-top:12px}
+
+.pn-product-voices .pn-pv-demo-banner{padding:8px 12px;margin:0 0 14px;border:1px dashed #d6b77b;border-radius:8px;color:#d6b77b;font-size:.75rem;line-height:1.5}
+.pn-product-voices .pn-pv-demo-link{display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere;font-size:.88rem;line-height:1.5}
+.pn-product-voices .pn-pv-demo-link.pn-pv-source{color:#d6b77b}

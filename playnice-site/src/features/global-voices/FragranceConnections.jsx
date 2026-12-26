@@ -18,10 +18,10 @@ function safeUrl(value){
   return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:"";
  }catch{return "";}
 }
-export function useFragranceConnections(placement,slug){
+export function useFragranceConnections(placement,slug,requestDemo=false){
  const [snapshot,setSnapshot]=useState(initial);
  const [revision,setRevision]=useState(0);
- const key=slug&&(placement==="portrait"||placement==="pdp")?JSON.stringify([placement,slug,revision]):null;
+ const key=slug&&(placement==="portrait"||placement==="pdp")?JSON.stringify([placement,slug,revision,requestDemo]):null;
  useEffect(()=>{
   if(!key){setSnapshot(initial);return;}
   let active=true;
@@ -30,6 +30,7 @@ export function useFragranceConnections(placement,slug){
   setSnapshot({key,rows:EMPTY,truncated:false,state:"loading"});
   (async()=>{try{
    const query=new URLSearchParams({[placement==="portrait"?"creator":"product"]:slug});
+   if(requestDemo)query.set("gvDemo","1");
    const response=await fetch("/api/global-voices-connections?"+query,{signal:controller.signal,cache:"no-store",credentials:"same-origin"});
    if(!response.ok)throw Error("Unavailable");
    const payload=await response.json();
@@ -39,12 +40,12 @@ export function useFragranceConnections(placement,slug){
     if(!row||typeof row.id!=="string"||seen.has(row.id)||!catalog.has(row.productSlug)||!safeUrl(row.url)||typeof row.title!=="string"||!row.title.trim()||typeof row.creatorName!=="string"||typeof row.creatorId!=="string"||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(row.creatorId)||!Object.prototype.hasOwnProperty.call(platformNames,row.platform)||!Object.prototype.hasOwnProperty.call(typeNames.en,row.contentType)||!["editorial","reciprocal"].includes(row.placementType)||!(placement==="portrait"?row.creatorId===slug:row.productSlug===slug))return false;
     seen.add(row.id);return true;
    }).map(row=>({...row,url:safeUrl(row.url)}));
-   if(active)setSnapshot({key,rows,truncated:payload.truncated===true,state:"ready"});
+   if(active)setSnapshot({key,rows,truncated:payload.truncated===true,previewDemo:requestDemo&&placement==="pdp"&&slug==="sospiro-il-padrino"&&payload.previewDemo===true,state:"ready"});
   }catch{if(active)setSnapshot({key,rows:EMPTY,truncated:false,state:"error"});}
   finally{clearTimeout(timeout);}
   })();
   return()=>{active=false;clearTimeout(timeout);controller.abort();};
- },[key,placement,slug]);
+ },[key,placement,slug,requestDemo]);
  const current=key&&snapshot.key===key?snapshot:initial;
  return {...current,retry:()=>setRevision(n=>n+1)};
 }
