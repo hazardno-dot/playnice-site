@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import "./GlobalVoices.css";
 import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
+import CreatorSuggestionForm from "./CreatorSuggestionForm";
 
 const copy = {
   en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
@@ -92,6 +93,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         <VotingNotice voting={voting} language={language}/>
         {status || (!creators.length && <p role="status">{profiles.length ? t.empty : language === "sr" ? "Novi portreti stižu uskoro." : "New portraits are coming soon."}</p>)}
       </div>
+      <CreatorSuggestionForm language={language}/>
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
       <p className="gv-disclaimer">{t.disclaimer}</p>
     </section>
