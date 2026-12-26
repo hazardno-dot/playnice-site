@@ -89,3 +89,23 @@
 .gv-vote-notice { text-align:center; margin:12px 0 0; }
 @media (hover:hover) { .gv-vote-button:not(:disabled):hover { background:rgba(214,183,123,.10); } }
 @media (max-width:640px) { .gv-card .gv-appreciation { flex-direction:column; gap:4px; } .gv-card .gv-vote-button { padding:0 9px; } }
+
+/* Community suggestions: independent from the creator directory. */
+.gv-suggestion { max-width:740px; margin:clamp(36px,6vw,72px) auto 0; padding:clamp(20px,4vw,44px); box-sizing:border-box; border:1px solid rgba(214,183,123,.28); border-radius:16px; background:radial-gradient(ellipse at 50% 0%,rgba(214,183,123,.08),transparent 65%),rgba(16,16,15,.72); }
+.gv-suggestion-intro { text-align:center; margin-bottom:26px; }
+.gv-suggestion-intro h2 { font:400 clamp(1.8rem,4vw,3rem)/1.15 Georgia,"Times New Roman",serif; margin:12px 0; letter-spacing:-.035em; }
+.gv-suggestion-intro > p:not(.gv-eyebrow) { color:var(--gv-muted); line-height:1.65; font-size:.93rem; max-width:46ch; margin:0 auto; }
+.gv-suggestion-form { display:grid; gap:16px; }
+.gv-suggestion-form label { display:grid; gap:7px; color:var(--gv-ink); font-size:.85rem; line-height:1.5; }
+.gv-suggestion-form input,.gv-suggestion-form textarea { box-sizing:border-box; width:100%; min-width:0; min-height:44px; background:rgba(16,16,15,.65); border:1px solid rgba(214,183,123,.34); border-radius:9px; padding:11px 13px; color:var(--gv-ink); font:inherit; font-size:16px; line-height:1.5; }
+.gv-suggestion-form textarea { resize:vertical; min-height:90px; }
+.gv-suggestion-form input::placeholder { color:var(--gv-muted); opacity:.85; }
+.gv-suggestion-limit { text-align:right; color:var(--gv-muted); font-size:.75rem; }
+.gv-suggestion-privacy { margin:0; color:var(--gv-muted); font-size:.78rem; line-height:1.65; }
+.gv-suggestion-form button,.gv-suggestion-confirm button { min-height:44px; border:1px solid var(--gv-gold); border-radius:30px; padding:10px 20px; font:inherit; font-size:.88rem; font-weight:600; background:var(--gv-gold); color:#14120e; cursor:pointer; }
+.gv-suggestion-form button:disabled { opacity:.6; cursor:wait; }
+.gv-suggestion-form input:focus-visible,.gv-suggestion-form textarea:focus-visible,.gv-suggestion button:focus-visible { outline:2px solid var(--gv-gold); outline-offset:3px; }
+.gv-suggestion-error { color:#ffb8ad; font-size:.85rem; line-height:1.5; margin:0; }
+.gv-suggestion-confirm { text-align:center; color:var(--gv-gold); padding:16px 0; }
+.gv-suggestion-confirm p { line-height:1.6; margin:0 0 20px; }
+@media(max-width:640px){.gv-suggestion { padding:20px 14px; }.gv-suggestion-form { gap:13px; }}
