@@ -86,3 +86,16 @@
 .cc-gv-register .cc-gv-editor textarea{min-height:100px}
 .cc-gv-register button:disabled{opacity:.5;cursor:not-allowed}
 .cc-gv-register fieldset>small{color:#a9b8ae;font-size:12px}
+
+/* Outreach Lite: private relationship overview and compact editor. */
+.cc-gv-outreach{display:grid;gap:14px}
+.cc-gv-outreach .cc-gv-voting-heading,.cc-gv-outreach .cc-gv-kpis{margin:0}
+.cc-gv-outreach-layout{display:grid;grid-template-columns:minmax(210px,.85fr) minmax(0,1.4fr);gap:16px;align-items:start}
+.cc-gv-outreach-layout .cc-gv-connection-list{max-height:560px}
+.cc-gv-outreach form h3{margin:0}
+.cc-gv-outreach .cc-gv-editor textarea{min-height:90px}
+.cc-gv-outreach [role=alert]{color:#ffb8ad}
+.cc-gv-outreach .cc-gv-outreach-due{color:#e6ce98;font-weight:600}
+.cc-gv-outreach button:disabled{opacity:.5;cursor:not-allowed}
+.cc-gv-outreach fieldset>small{color:#a9b8ae;font-size:12px}
+@media(max-width:760px){.cc-gv-outreach-layout{grid-template-columns:1fr}.cc-gv-outreach-layout .cc-gv-connection-list{max-height:320px}}
