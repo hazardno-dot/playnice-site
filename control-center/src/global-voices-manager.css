@@ -99,3 +99,15 @@
 .cc-gv-outreach button:disabled{opacity:.5;cursor:not-allowed}
 .cc-gv-outreach fieldset>small{color:#a9b8ae;font-size:12px}
 @media(max-width:760px){.cc-gv-outreach-layout{grid-template-columns:1fr}.cc-gv-outreach-layout .cc-gv-connection-list{max-height:320px}}
+
+/* Private rights register */
+.cc-gv-rights{display:grid;gap:14px}
+.cc-gv-rights .cc-gv-voting-heading,.cc-gv-rights .cc-gv-kpis{margin:0}
+.cc-gv-rights h3{margin:0}
+.cc-gv-rights .cc-gv-editor textarea{min-height:100px}
+.cc-gv-rights [role=alert]{color:#ffb8ad}
+.cc-gv-rights button:disabled{opacity:.5;cursor:not-allowed}
+.cc-gv-rights-history{display:grid;gap:8px;max-height:550px;overflow:auto}
+.cc-gv-rights-history section{display:grid;gap:6px;border:1px solid #394139;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.cc-gv-rights-history small{color:#a9b8ae;font-size:12px}
+.cc-gv-rights-history p{white-space:pre-wrap;margin:0}
