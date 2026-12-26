@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState,useRef} from "react";
-import {TrackedConnection,useVoicesAnalytics} from "./voicesAnalytics";
+import {TrackedConnection,useVoicesAnalytics,trackVoicesOutbound} from "./voicesAnalytics";
 import {products} from "../../data/products";
 import "./FragranceConnections.css";
 
@@ -75,7 +75,7 @@ export default function FragranceConnections({creatorId,language="en"}){
     <h3>{product.name}</h3>
     <ul>{links.map(row=><TrackedConnection key={row.id} connectionId={row.id} placement="portrait" enabled={analyticsEnabled} seen={seenImpressions}>
       <span className="gv-connection-meta">{platformNames[row.platform]} · {typeNames[lang][row.contentType]}{row.language?" · "+row.language.toUpperCase():""}</span>
-      <a className="gv-connection-source" href={row.url} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"} aria-label={t.source+" — "+row.title}>{row.title} <span aria-hidden="true">↗</span></a>
+      <a className="gv-connection-source" href={row.url} onClick={event=>trackVoicesOutbound(event,row.id,"portrait",analyticsEnabled)} onAuxClick={event=>trackVoicesOutbound(event,row.id,"portrait",analyticsEnabled)} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"} aria-label={t.source+" — "+row.title}>{row.title} <span aria-hidden="true">↗</span></a>
       {row.placementType==="reciprocal"&&<span className="gv-connection-disclosure">{t.disclosure}</span>}
     </TrackedConnection>)}</ul>
     <a className="gv-connection-product" href={"/product/"+product.slug}>{t.product} <span aria-hidden="true">→</span></a>

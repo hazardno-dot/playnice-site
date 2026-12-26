@@ -22,12 +22,20 @@ export function useVoicesAnalytics(enabled){
  },[enabled]);
  return enabled&&allowed&&isProductionHost();
 }
-function sendImpression(connectionId,placement){
+function sendEvent(connectionId,placement,kind){
  if(!isProductionHost()||!uuid.test(connectionId)||!["portrait","pdp"].includes(placement)||!window.crypto?.randomUUID)return;
  const eventId=window.crypto.randomUUID();
- const body=JSON.stringify({eventId,connectionId,placement,kind:"impression"});
+ const body=JSON.stringify({eventId,connectionId,placement,kind});
  // Best effort, no blocking UI and no repeat requests with new identifiers.
  void fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",keepalive:true,body}).catch(()=>{});
+}
+// Count only actual user activation of original source links.
+export function trackVoicesOutbound(event,connectionId,placement,enabled){
+ if(!enabled||!event?.nativeEvent?.isTrusted||event.defaultPrevented)return;
+ if(event.type==="click"&&event.button!==0)return;
+ if(event.type==="auxclick"&&event.button!==1)return;
+ if(event.type!=="click"&&event.type!=="auxclick")return;
+ try{sendEvent(connectionId,placement,"click");}catch{/* Navigation is never blocked by analytics. */}
 }
 export function TrackedConnection({connectionId,placement,enabled,seen,children}){
  const ref=useRef(null);
@@ -48,7 +56,7 @@ export function TrackedConnection({connectionId,placement,enabled,seen,children}
     if(!active||ratio<.5||document.visibilityState!=="visible"||seen.current.has(key))return;
     seen.current.add(key);
     observer?.disconnect();
-    sendImpression(connectionId,placement);
+    sendEvent(connectionId,placement,"impression");
    },1000);
   };
   observer=new IntersectionObserver(entries=>{
