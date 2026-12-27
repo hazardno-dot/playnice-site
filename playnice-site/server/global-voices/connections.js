@@ -3,6 +3,7 @@ const SUPABASE_ANON_KEY=process.env.SUPABASE_ANON_KEY||"sb_publishable_XzvxcEV7C
 const slug=(value,max)=>typeof value==="string"&&value.length<=max&&/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
 const uuid=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const safeUrl=value=>{try{if(typeof value!=="string"||value.length>700)return "";const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:"";}catch{return "";}};
+const {originalSource}=require("../../src/features/global-voices/reviewSource.cjs");
 const platforms=["youtube","instagram","tiktok","website","other"];
 const types=["review","mention","comparison","interview","article"];
 const fields="id,creator_id,product_slug,title,source_url,platform,content_type,content_language,status,show_portrait,show_pdp,placement_type";
@@ -25,7 +26,7 @@ module.exports=async function handler(req,res){
   if(!response.ok)throw Error("Connections unavailable");
   const rows=await response.json();
   if(!Array.isArray(rows))throw Error("Invalid response");
-  const valid=rows.filter(row=>row&&uuid(row.id)&&slug(row.creator_id,100)&&slug(row.product_slug,160)&&row.status==="published"&&(hasCreator?row.creator_id===creator&&row.show_portrait===true:row.product_slug===product&&row.show_pdp===true)&&safeUrl(row.source_url)&&typeof row.title==="string"&&row.title.trim()&&row.title.length<=180&&platforms.includes(row.platform)&&types.includes(row.content_type)&&typeof row.content_language==="string"&&/^[a-zA-Z0-9-]{2,12}$/.test(row.content_language)&&["editorial","reciprocal"].includes(row.placement_type)).slice(0,100);
+  const valid=rows.filter(row=>row&&uuid(row.id)&&slug(row.creator_id,100)&&slug(row.product_slug,160)&&row.status==="published"&&(hasCreator?row.creator_id===creator&&row.show_portrait===true:row.product_slug===product&&row.show_pdp===true)&&originalSource(row.source_url,row.platform)&&typeof row.title==="string"&&row.title.trim()&&row.title.length<=180&&platforms.includes(row.platform)&&types.includes(row.content_type)&&typeof row.content_language==="string"&&/^[a-zA-Z0-9-]{2,12}$/.test(row.content_language)&&["editorial","reciprocal"].includes(row.placement_type)).slice(0,100);
   if(!valid.length)return res.status(200).json({placement,connections:[],truncated:rows.length>100});
   const ids=[...new Set(valid.map(row=>row.creator_id))];
   const profileQuery=new URLSearchParams({select:"id,name",id:"in.("+ids.join(",")+")"});

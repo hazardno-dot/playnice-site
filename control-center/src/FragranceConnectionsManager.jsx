@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {products} from "@shop/data/products/index.js";
 import {supabase} from "./supabase";
+import {originalSource} from "@shop/features/global-voices/reviewSource.cjs";
 
 const connectionFields="id,creator_id,product_slug,title,source_url,platform,content_type,content_language,status,show_portrait,show_pdp,placement_type,updated_at";
 const policyFields="creator_id,collaboration_status,pdp_product_limit,admin_note,updated_at";
@@ -71,7 +72,7 @@ export default function FragranceConnectionsManager({creator}){
  });};
  const saveConnection=e=>{e.preventDefault();if(!snapshot)return;run(async()=>{
   if(!productBySlug.has(draft.product_slug))throw Error("Select a fragrance from the current catalog.");
-  const url=safeUrl(draft.source_url.trim());if(!url||url.length>700||!draft.title.trim())throw Error("Enter a title and a valid HTTPS source URL.");
+  const url=originalSource(draft.source_url.trim(),draft.platform);if(!url||url.length>700||!draft.title.trim())throw Error("Enter a title and an original HTTPS content URL matching the selected platform (not a profile or short redirect).");
   if(!draft.show_portrait&&!draft.show_pdp)throw Error("Select at least one placement.");
   if(draft.show_pdp&&!availablePdp)throw Error("Save an enabled promotion policy first.");
   if(draft.placement_type==="reciprocal"&&savedMode!=="agreed")throw Error("Reciprocal placement requires an agreed collaboration.");
@@ -89,7 +90,7 @@ export default function FragranceConnectionsManager({creator}){
   {!snapshot?<p role="status">{error?"Unable to load. Use Refresh to retry.":"Loading connections…"}</p>:<>
    <div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
    <form className="cc-gv-editor cc-gv-promotion" onSubmit={savePolicy}>
-    <h3>Promotion management</h3><p>Independent editorial inclusion does not require a reciprocal agreement. PDP placement requires a saved pilot or collaboration policy.</p>
+    <h3>Promotion management</h3><p>Independent editorial inclusion does not require a reciprocal agreement. Pilot is an internal editorial allocation, not a creator agreement. PDP placement requires a saved pilot or collaboration policy.</p>
     <fieldset disabled={busy}><div className="cc-gv-editor-grid"><label>Collaboration status<select value={policy.collaboration_status} onChange={e=>changePolicy("collaboration_status",e.target.value)}>{choices(modes)}</select></label><label>PDP product limit<input type="number" min={0} max={500} step={1} required value={policy.pdp_product_limit} onChange={e=>changePolicy("pdp_product_limit",e.target.value)}/></label></div>
      <label>Internal collaboration note<textarea rows={3} maxLength={2000} value={policy.admin_note} onChange={e=>changePolicy("admin_note",e.target.value)}/></label>
      <p>Reserved products include draft and hidden connections. To pause, remove PDP allocations and reciprocal classifications first.</p>
