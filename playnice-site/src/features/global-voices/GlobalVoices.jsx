@@ -8,10 +8,20 @@ import {ArtCollection,ArtReader} from "./ShareYourArt";
 import {readArtRoute} from "./artRoutes";
 
 const copy = {
-  en: { eyebrow: "An independent fragrance community", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
-  sr: { eyebrow: "Nezavisna parfemska zajednica", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", profile: "Profil kreatora", close: "Nazad na Global Voices", journey: "Profesionalni put", sources: "Urednički izvori", missing: "Kreator nije pronađen.", focus: "Parfemski fokus", channels: "Zvanični linkovi", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
+  en: { eyebrow: "An independent editorial initiative by PlayNice", intro: "Different voices. One shared passion.", description: "Discover the people who share our curiosity about fragrance, wherever in the world they call home.", explore: "Explore the voices", search: "Find a creator", visit: "Explore channel", profile: "Creator profile", close: "Back to Global Voices", journey: "Professional journey", sources: "Editorial sources", missing: "Creator not found.", focus: "Fragrance focus", channels: "Official links", empty: "No creators match your search.", together: "Let's grow together.", closing: "Fragrance has no borders. Neither does curiosity.", disclaimer: "PlayNice Global Voices is an independent editorial and community initiative. Inclusion does not imply affiliation, endorsement or partnership unless explicitly stated. Third-party content and trademarks belong to their respective rights holders." },
+  sr: { eyebrow: "Nezavisna urednička inicijativa PlayNicea", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", profile: "Profil kreatora", close: "Nazad na Global Voices", journey: "Profesionalni put", sources: "Urednički izvori", missing: "Kreator nije pronađen.", focus: "Parfemski fokus", channels: "Zvanični linkovi", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
 };
 
+function CreatorMonogram({initials}) {
+  return <span className="gv-initials gv-monogram" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" focusable="false">
+      <g stroke="currentColor" strokeWidth=".55" opacity=".65">
+        <circle cx="50" cy="50" r="46"/><ellipse cx="50" cy="50" rx="23" ry="46"/><ellipse cx="50" cy="50" rx="38" ry="46"/><ellipse cx="50" cy="50" rx="46" ry="21"/><ellipse cx="50" cy="50" rx="46" ry="37"/><path d="M4 50H96M50 4V96"/>
+      </g>
+      <text x="50" y="63" fill="currentColor" textAnchor="middle" fontFamily="Georgia, serif" fontSize="38">{initials}</text>
+    </svg>
+  </span>;
+}
 function EditorialSection({content, label, id}) {
   return <section className="gv-editorial-section" aria-labelledby={id}>
     <p className="gv-eyebrow">{label}</p>
@@ -62,7 +72,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
       {statusMessage ? <><h1 id="gv-portrait-title">Global Voices.</h1>{status}</> : selectedCreator ? <>
         <header className="gv-portrait-hero">
           <p className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</p>
-          <span className="gv-initials" aria-hidden="true">{selectedCreator.initials}</span>
+          <CreatorMonogram initials={selectedCreator.initials}/>
           <h1 id="gv-portrait-title">{selectedCreator.name}</h1>
           {selectedCreator.editorialTitle?.[language]&&<p className="gv-editorial-title">{selectedCreator.editorialTitle[language]}</p>}<p className="gv-portrait-focus">{selectedCreator.focus[language]}</p>
           <div className="gv-channel-list" aria-label={t.channels}>{(selectedCreator.channels || [{ label: t.visit, url: selectedCreator.url }]).map(channel => <a key={channel.url} href={channel.url} target="_blank" rel="noopener noreferrer">{channel.label} ↗</a>)}</div>
@@ -71,7 +81,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         </header>
         <article className="gv-portrait-story">
           <p className="gv-eyebrow">{t.profile}</p>
-          <h2>{selectedCreator.editorialTitle?.[language]||t.journey}</h2>{selectedCreator.openingThought?.[language]&&<blockquote className="gv-opening-thought">{selectedCreator.openingThought[language]}</blockquote>}
+          <h2>{t.journey}</h2>{selectedCreator.openingThought?.[language]&&<blockquote className="gv-opening-thought">{selectedCreator.openingThought[language]}</blockquote>}
           {(selectedCreator.bio?.[language] || selectedCreator.focus[language]).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           {selectedCreator.sources?.length > 0 && <details className="gv-portrait-sources"><summary>{t.sources}</summary><ul>{selectedCreator.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></li>)}</ul></details>}
         </article>
@@ -101,7 +111,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         </div>
         <div className="gv-grid">
           {creators.map(c => <article className="gv-card" key={c.id}>
-            <span className="gv-initials" aria-hidden="true">{c.initials}</span>
+            <CreatorMonogram initials={c.initials}/>
             <h3>{portraitsEnabled?<a className="gv-profile-trigger" href={`/global-voices/${c.id}`} onClick={event => navigate(event, c.id)}>{c.name}</a>:c.name}</h3>
             {c.editorialTitle?.[language]&&<p className="gv-editorial-title">{c.editorialTitle[language]}</p>}<p>{c.focus[language]}</p>
             <Appreciation creator={c} voting={voting} language={language}/>
