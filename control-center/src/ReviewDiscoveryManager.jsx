@@ -21,12 +21,15 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
  const [matchesOnly,setMatchesOnly]=useState(true),[productFilter,setProductFilter]=useState(""),[creatorFilter,setCreatorFilter]=useState(""),[category,setCategory]=useState("initial"),[depth,setDepth]=useState(3);
  const [mode,setMode]=useState("creator");
  const [workspace,setWorkspace]=useState("voices");
+ const [globalWorking,setGlobalWorking]=useState(false);
+ const globalLock=useRef(false);
+ const globalWorkingChange=React.useCallback(value=>{globalLock.current=value;setGlobalWorking(value);},[]);
  const lock=useRef(false),stop=useRef(false),mounted=useRef(false);
  function chooseMode(next){setMode(next);setCreatorFilter("");setProductFilter("");setMatchesOnly(true);}
  function chooseCreator(id){setMode("creator");setCreatorFilter(id);setProductFilter("");setMatchesOnly(true);}
 
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop.current=true;};},[]);
- useEffect(()=>{if(!onNavigationGuard)return;onNavigationGuard(()=>!lock.current&&(!editorGuard.current||editorGuard.current()));return()=>onNavigationGuard(null);},[onNavigationGuard]);
+ useEffect(()=>{if(!onNavigationGuard)return;onNavigationGuard(()=>!lock.current&&!globalLock.current&&(!editorGuard.current||editorGuard.current()));return()=>onNavigationGuard(null);},[onNavigationGuard]);
  useEffect(()=>{if(!cacheReady)return;const timer=setInterval(()=>{const expired=Object.values(scans).some(s=>s.oldestFetchedAt&&Date.now()-s.oldestFetchedAt>=21*86400000);if(expired){stop.current=true;setCacheReady(false);setScans({});setRows(null);setError("Cache expired. Resolve channels again.");}},60000);return()=>clearInterval(timer);},[cacheReady,scans]);
  const matched=useMemo(()=>Object.values(scans).flatMap(s=>s.items.map(v=>({...v,creatorId:s.channel.creatorId,creatorName:s.channel.name,matches:matchVideo(v,catalogIndex)}))),[scans]);
  const visible=useMemo(()=>matched.filter(v=>(!creatorFilter||v.creatorId===creatorFilter)&&(!matchesOnly||v.matches.some(m=>(category!=="initial"||["Niche","Designer"].includes(m.category))&&(!productFilter||m.slug===productFilter)))&&(!productFilter||v.matches.some(m=>m.slug===productFilter))),[matched,matchesOnly,creatorFilter,category,productFilter]);
@@ -54,11 +57,11 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
  const formatDuration=value=>{const m=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value||"");if(!m)return value||"—";const h=Number(m[1]||0),min=Number(m[2]||0),sec=Number(m[3]||0);return (h?h+":"+String(min).padStart(2,"0"):String(min))+":"+String(sec).padStart(2,"0");};
  const total=matched.length,matchedCount=matched.filter(v=>v.matches.some(m=>category!=="initial"||["Niche","Designer"].includes(m.category))).length;
  return <article className="cc-gv-detail cc-gv-discovery">
- <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · PRIVATE EDITORIAL TOOLS</small><h2>Review Discovery</h2></div><button type="button" disabled={busy} onClick={run}>{busy?"Working…":"Resolve creator channels"}</button></div>
+ <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · PRIVATE EDITORIAL TOOLS</small><h2>Review Discovery</h2></div><button type="button" disabled={busy||globalWorking} onClick={run}>{busy?"Working…":"Resolve creator channels"}</button></div>
  <p>Curated public sources only. Metadata evidence is not editorial verification. Scan results can be restored from the private cache for up to 21 days. Scanning never creates or publishes editorial connections.</p>
  {error&&<p role="alert">{error}</p>}
- <div className="cc-gv-discovery-modes">{[["voices","Global Voices Discovery","Curated creator archives"],["global","YouTube Global Search","Search any public channel"]].map(([id,title,desc])=><button key={id} type="button" aria-pressed={workspace===id} disabled={busy} onClick={()=>{if(editorGuard.current&&!editorGuard.current())return;setProposal(null);setWorkspace(id);}}><strong>{title}</strong><span>{desc}</span></button>)}</div>
- {workspace==="global"&&<GlobalYouTubeSearch catalog={catalogIndex} request={request} busy={busy} knownChannels={resolved}/>}
+ <div className="cc-gv-discovery-modes">{[["voices","Global Voices Discovery","Curated creator archives"],["global","YouTube Global Search","Search any public channel"]].map(([id,title,desc])=><button key={id} type="button" aria-pressed={workspace===id} disabled={busy||globalWorking} onClick={()=>{if(editorGuard.current&&!editorGuard.current())return;setProposal(null);setWorkspace(id);}}><strong>{title}</strong><span>{desc}</span></button>)}</div>
+ {workspace==="global"&&<GlobalYouTubeSearch catalog={catalogIndex} request={request} busy={busy} knownChannels={resolved} onWorkingChange={globalWorkingChange}/>}
  {workspace==="voices"&&rows&&<>
  <div className="cc-gv-kpis cc-gv-discovery-kpis">{[["Creators",rows.length],["Resolved channels",resolved.length],["Needs attention",rows.length-resolved.length],["Scope videos scanned",scopedVideos.length],["Scope candidate videos",scopedCandidates]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
  <section className="cc-gv-discovery-search" aria-label="Discovery search">

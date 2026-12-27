@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {encodeCursor,decodeCursor} from "../lib/review-discovery-global-cursor.mjs";
+const ctx={query:"Sospiro Il Padrino",userId:"fixture"},key="secret",now=1000;
+assert.deepEqual(decodeCursor(null,ctx,key,now),{cursor:null,page:1});
+const token=encodeCursor({...ctx,cursor:"NEXT",page:1},key,now);
+assert.deepEqual(decodeCursor(token,ctx,key,now),{cursor:"NEXT",page:2});
+assert.throws(()=>decodeCursor(token,{...ctx,query:"other"},key,now),RangeError);
+assert.throws(()=>decodeCursor(token,{...ctx,userId:"other"},key,now),RangeError);
+assert.throws(()=>decodeCursor(token+"x",ctx,key,now),RangeError);
+assert.throws(()=>decodeCursor(token,ctx,key,now+900001),RangeError);
+assert.equal(encodeCursor({...ctx,cursor:"NEXT",page:5},key,now),null);
+assert.throws(()=>decodeCursor("NEXT",ctx,key,now),RangeError);
+console.log("PASS: signed query/user-bound expiring continuation, five-page chain cap");

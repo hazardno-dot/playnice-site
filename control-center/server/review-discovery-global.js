@@ -1,3 +1,4 @@
+import {encodeCursor,decodeCursor} from "../lib/review-discovery-global-cursor.mjs";
 import {globalSearch} from "../lib/review-discovery-global.mjs";
 export function createHandler({fetcher=globalThis.fetch,env=process.env}={}) {
  return async function handler(req,res) {
@@ -22,8 +23,11 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}) {
    if(!Array.isArray(admins)||!admins.some(a=>a.user_id===user.id))return send(403,{error:"Admin authorization failed."});
    const key=env.YOUTUBE_DATA_API_KEY;
    if(!key)return send(503,{error:"YouTube integration is not configured."});
-   const result=await globalSearch(fetcher,key,{query:req.body?.query,cursor:req.body?.cursor??null});
-   return send(200,{ok:true,mode:"global_search_only",...result});
+   const query=typeof req.body?.query==="string"?req.body.query.trim():"";
+   const context={query,userId:user.id};
+   const {cursor,page}=decodeCursor(req.body?.cursor,context,key);
+   const result=await globalSearch(fetcher,key,{query,cursor});
+   return send(200,{ok:true,mode:"global_search_only",items:result.items,nextPageToken:encodeCursor({...context,cursor:result.nextPageToken,page},key),page});
   }catch(e){if(e instanceof RangeError)return send(400,{error:"Invalid search query or page token."});return send(502,{error:"YouTube search unavailable. Check API quota or retry later.",...(e.upstreamStatus?{upstreamStatus:e.upstreamStatus}:{})});}
  };
 }
