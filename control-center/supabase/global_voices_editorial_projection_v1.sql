@@ -1,4 +1,8 @@
--- Draft for review; do not apply before QA. No data updates or publication.
+-- Editorial projection v1: already applied to playnice-control-center by a guarded direct SQL transaction.
+-- Verified 2026-12-27: deployed function body exactly matches this file; SECURITY DEFINER,
+-- empty search_path, EXECUTE revoked from PUBLIC, anon and authenticated.
+-- This is a canonical schema record, not a pending production migration. Do not replay on the live project.
+-- Direct SQL execution did not create a Supabase migration-history entry. See GLOBAL_VOICES_EDITORIAL_PROJECTION_V1.md.
 begin;
 create or replace function gv_internal.sync_public_profile() returns trigger
 language plpgsql security definer set search_path = '' as $$
