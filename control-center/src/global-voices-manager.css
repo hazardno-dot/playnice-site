@@ -171,14 +171,17 @@
 
 .cc-gv-discovery-coverage{border-top:1px solid #394139;margin-top:14px;padding-top:12px}.cc-gv-discovery-coverage h3{margin:0 0 8px}.cc-gv-discovery-coverage-row{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr minmax(90px,1fr);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #29342c;font-size:13px}.cc-gv-discovery-coverage-row progress{width:100%;accent-color:#d6b77b}@media(max-width:760px){.cc-gv-discovery-coverage-row{grid-template-columns:1fr 1fr}}
 
-/* Final discovery polish: native modal preserves focus and blocks background interaction. */
+/* Final discovery polish: compact inline draft and search controls. */
 .cc-gv-discovery .cc-gv-discovery-workspaces{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cc-gv-discovery-controls input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;background:#09110d;color:#e7eee9;border:1px solid #48534c;border-radius:10px;padding:8px 12px;font:inherit}
 .cc-gv-discovery-controls input::placeholder{color:#94a59a}
 .cc-gv-discovery-next{display:flex;justify-content:center;margin-top:16px}
-.cc-gv-discovery-dialog{box-sizing:border-box;width:min(740px,calc(100% - 32px));max-height:calc(100dvh - 40px);overflow:auto;background:#0c1410;color:#e7eee9;border:1px solid #48534c;border-radius:16px;padding:16px;margin:auto}
-.cc-gv-discovery-dialog::backdrop{background:rgba(0,0,0,.72)}
-.cc-gv-discovery-dialog>.cc-gv-editor,.cc-gv-discovery-dialog .cc-gv-connection-form{margin:0;padding:12px}
-.cc-gv-discovery-dialog .cc-gv-connection-form fieldset{gap:10px}
-.cc-gv-discovery-dialog .cc-gv-placement{gap:8px}
-@media(max-width:760px){.cc-gv-discovery .cc-gv-discovery-workspaces{grid-template-columns:1fr}.cc-gv-discovery-dialog{padding:8px}}
+@media(max-width:760px){.cc-gv-discovery .cc-gv-discovery-workspaces{grid-template-columns:1fr}}
+
+.cc-gv-discovery-inline-draft{scroll-margin-top:160px;border:1px solid #48534c;border-radius:12px;padding:16px;background:#0c1410;min-width:0}
+.cc-gv-discovery-inline-draft>.cc-gv-voting-heading{margin-bottom:8px}
+.cc-gv-discovery-inline-draft .cc-gv-connection-form{margin:0;padding:12px}
+.cc-gv-discovery-inline-draft .cc-gv-connection-form fieldset{gap:10px}
+.cc-gv-discovery-inline-draft .cc-gv-placement{gap:8px}
+.cc-gv-discovery-inline-draft:focus-visible{outline:2px solid #c7a76b;outline-offset:3px}
+@media(max-width:760px){.cc-gv-discovery-inline-draft{padding:10px;scroll-margin-top:120px}}
