@@ -352,6 +352,10 @@ export default function DesktopProductPage({
               ) : null}
             </div>
 
+            <React.Suspense fallback={null}>
+              <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
+            </React.Suspense>
+
             {product.noteMap ? (
               <button
                 type="button"
@@ -572,9 +576,6 @@ export default function DesktopProductPage({
           ) : null}
         </section>
 
-        <React.Suspense fallback={null}>
-          <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
-        </React.Suspense>
 
         {recommendations.length ? (
           <section className="desktop-product-page__recommendations">

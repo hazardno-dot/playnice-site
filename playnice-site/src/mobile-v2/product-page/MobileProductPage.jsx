@@ -479,6 +479,9 @@ export default function MobileProductPage({
             />
           ) : null}
         </div>
+        <React.Suspense fallback={null}>
+          <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
+        </React.Suspense>
       </section>
 
       <section className="mobile-product-page__story">
@@ -727,9 +730,6 @@ export default function MobileProductPage({
         </details>
       </section>
 
-      <React.Suspense fallback={null}>
-        <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
-      </React.Suspense>
 
       {recommendations.length ? (
         <section className="mobile-product-page__recommendations">
