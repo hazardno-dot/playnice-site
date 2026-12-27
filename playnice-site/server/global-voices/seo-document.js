@@ -26,7 +26,7 @@ function model(route,profiles=[],articles=[],portraitsEnabled=true){
  }
  if(route.kind==="portrait"){
   const p=profiles.find(p=>p.id===route.creator);if(!p||typeof p.name!=="string"||typeof p.profile?.bio?.en!=="string")return null;
-  return {title:p.name+" | Global Voices | PlayNice",description:description(p.profile.focus?.en||p.profile.bio.en),path:route.path,language:"en",type:"website",body:"<h1>"+esc(p.name)+"</h1>"+paragraphs(p.profile.bio.en),schema:{"@context":"https://schema.org","@type":"ProfilePage",mainEntity:{"@type":"Person",name:p.name},url:HOST+route.path}};
+  return {title:p.name+" | Global Voices | PlayNice",description:description(p.profile.focus?.en||p.profile.bio.en),path:route.path,language:"en",type:"website",body:"<h1>"+esc(p.name)+"</h1>"+(p.profile.editorialTitle?.en?"<h2>"+esc(p.profile.editorialTitle.en)+"</h2>":"")+(p.profile.openingThought?.en?"<blockquote>"+esc(p.profile.openingThought.en)+"</blockquote>":"")+paragraphs(p.profile.bio.en),schema:{"@context":"https://schema.org","@type":"ProfilePage",mainEntity:{"@type":"Person",name:p.name},url:HOST+route.path}};
  }
  const a=articles.find(a=>a.slug===route.slug&&a.language===route.language);if(!a||typeof a.body_text!=="string"||typeof a.title!=="string"||!slug(a.creator_id,100))return null;
  const alternates=articles.filter(v=>v.slug===a.slug&&lang(v.language)).map(v=>({language:v.language,path:"/global-voices/art/"+v.slug+"/"+v.language}));
