@@ -109,3 +109,8 @@
 .gv-suggestion-confirm { text-align:center; color:var(--gv-gold); padding:16px 0; }
 .gv-suggestion-confirm p { line-height:1.6; margin:0 0 20px; }
 @media(max-width:640px){.gv-suggestion { padding:20px 14px; }.gv-suggestion-form { gap:13px; }}
+
+/* Editorial identity: compatible with legacy profiles. */
+.global-voices .gv-editorial-title { color:#C7AD79; font-family:Georgia,"Times New Roman",serif; font-style:italic; font-weight:400; overflow-wrap:anywhere; }
+.gv-portrait-hero .gv-editorial-title { font-size:clamp(1.3rem,3vw,2rem); margin:14px auto; }
+.gv-opening-thought { border-inline-start:1px solid #B69A64; margin:0 0 28px; padding:0 0 0 18px; font:italic 1.2rem/1.65 Georgia,"Times New Roman",serif; color:#C7AD79; }
