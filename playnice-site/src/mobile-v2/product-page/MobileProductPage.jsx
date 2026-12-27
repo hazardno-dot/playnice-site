@@ -427,7 +427,7 @@ export default function MobileProductPage({
           onTouchEnd={handleSignatureTouchEnd}
           onTouchCancel={handleSignatureTouchCancel}
           onClickCapture={(event) => {
-            if (event.target.closest?.('[data-product-image-zoom], .pn-image-zoom-overlay')) return;
+            if (event.target.closest?.('[data-product-image-zoom], .pn-image-zoom-overlay, .pn-pv-avatar')) return;
             if (suppressSignatureClickRef.current && event.detail !== 0) {
               suppressSignatureClickRef.current = false;
               event.preventDefault();
@@ -478,10 +478,10 @@ export default function MobileProductPage({
               onToggle={() => setNoteMapOpen((current) => !current)}
             />
           ) : null}
+          {!noteMapOpen && <React.Suspense fallback={null}>
+            <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
+          </React.Suspense>}
         </div>
-        <React.Suspense fallback={null}>
-          <ProductVoices key={product.slug} productSlug={product.slug} language={lang}/>
-        </React.Suspense>
       </section>
 
       <section className="mobile-product-page__story">

@@ -22,7 +22,7 @@ export default function ProductVoices({productSlug,language="en"}){
   <ul>{rows.slice(0,3).map(row=>{
    const description=row.creatorName+" — "+platformNames[row.platform]+" · "+types[lang][row.contentType];
    return <TrackedConnection key={row.id} connectionId={row.id} placement="pdp" enabled={analyticsEnabled} seen={seenImpressions}>
-    <a className="pn-pv-avatar" href={row.url} title={description} aria-label={description+" — "+row.title} onClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} onAuxClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"}>
+    <a className="pn-pv-avatar" onTouchStart={event=>event.stopPropagation()} onTouchMove={event=>event.stopPropagation()} onTouchEnd={event=>event.stopPropagation()} onTouchCancel={event=>event.stopPropagation()} href={row.url} title={description} aria-label={description+" — "+row.title} onClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} onAuxClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"}>
      <span className="pn-pv-monogram" aria-hidden="true">{monogram(row)}</span><span className="pn-pv-platform" data-platform={row.platform} aria-hidden="true"><PlatformIcon platform={row.platform}/></span>
     </a>
     {row.placementType==="reciprocal"&&<small className="pn-pv-disclosure">{sr?"Uzajamna promocija":"Reciprocal promotion"}</small>}
