@@ -151,3 +151,20 @@
 .cc-gv-discovery-candidates>article details p{white-space:pre-wrap}
 @media(max-width:1050px){.cc-gv-discovery>.cc-gv-discovery-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.cc-gv-discovery>.cc-gv-discovery-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-gv-discovery>.cc-gv-discovery-kpis>div:last-child{grid-column:1/-1}.cc-gv-discovery-modes{grid-template-columns:1fr}.cc-gv-discovery-controls label{flex-basis:100%}.cc-gv-discovery-actions button{width:100%}.cc-gv-discovery-search,.cc-gv-discovery-registry{padding:12px}}
+
+/* Compact discovery results; preserve the existing search workspace. */
+.cc-gv-discovery-results .cc-gv-suggestion-toolbar label:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:9px;width:auto;min-width:0;white-space:nowrap}
+.cc-gv-discovery-results .cc-gv-suggestion-toolbar input[type=checkbox]{appearance:auto;box-sizing:border-box;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px;flex:0 0 18px;margin:0;padding:0;accent-color:#c7a76b}
+.cc-gv-discovery-compact{display:grid;gap:6px;max-height:none;overflow:visible}
+.cc-gv-discovery-compact>article{padding:10px 14px;gap:5px}
+.cc-gv-discovery-video-head,.cc-gv-discovery-match{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cc-gv-discovery-video-head>div,.cc-gv-discovery-match>div{min-width:0;display:grid;gap:3px}
+.cc-gv-discovery-video-head strong{font-size:14px;line-height:1.4}
+.cc-gv-discovery-video-head small,.cc-gv-discovery-match small{font-size:12px;color:#a9b8ae}
+.cc-gv-discovery-video-head a{flex-shrink:0;font-size:13px}
+.cc-gv-discovery-match{border-top:1px solid rgba(255,255,255,.06);padding-top:5px}
+.cc-gv-discovery-match strong{font-size:13px;color:#e6ce98}
+.cc-gv-discovery .cc-gv-discovery-match button{min-height:36px;padding:6px 12px;font-size:12px;flex-shrink:0}
+.cc-gv-discovery-compact details{font-size:12px}
+.cc-gv-discovery-compact details p{margin-top:6px;max-height:240px;overflow:auto}
+@media(max-width:760px){.cc-gv-discovery-video-head,.cc-gv-discovery-match{align-items:flex-start;flex-wrap:wrap}.cc-gv-discovery .cc-gv-discovery-match button{min-height:44px}}
