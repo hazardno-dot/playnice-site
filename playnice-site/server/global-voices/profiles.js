@@ -21,7 +21,7 @@ module.exports = async function handler(req,res,state) {
     if(!response.ok)throw new Error("Unavailable");
     const rows=await response.json();
     if(!Array.isArray(rows))throw new Error("Invalid response");
-    const creators=rows.filter(row=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(row.id||"")&&row.name&&row.profile).map(row=>({id:row.id,name:text(row.name),initials:text(row.profile.initials),focus:bilingual(row.profile.focus),bio:bilingual(row.profile.bio),url:safeUrl(row.profile.url),channels:links(row.profile.channels),sources:links(row.profile.sources)}));
+    const creators=rows.filter(row=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(row.id||"")&&row.name&&row.profile).map(row=>({id:row.id,name:text(row.name),initials:text(row.profile.initials),focus:bilingual(row.profile.focus),editorialTitle:bilingual(row.profile.editorialTitle),openingThought:bilingual(row.profile.openingThought),bio:bilingual(row.profile.bio),url:safeUrl(row.profile.url),channels:links(row.profile.channels),sources:links(row.profile.sources)}));
     return res.status(200).json({creators,enabled:true,portraitsEnabled:state?.portraits_enabled===true});
   }catch{return res.status(503).json({error:"Global Voices unavailable"});}
   finally{clearTimeout(timer);}
