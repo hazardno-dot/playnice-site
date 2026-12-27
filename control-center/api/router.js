@@ -1,7 +1,6 @@
 const ROUTES = {
   "review-discovery-videos": () => import("../server/review-discovery-videos.js"),
   "review-discovery-channels": () => import("../server/review-discovery-channels.js"),
-  "review-discovery-pilot": () => import("../server/review-discovery-pilot.js"),
   "bulk-signature-apply": () => import("../server/bulk-signature-apply.js"),
   "attach-product-media-to-apply": () => import("../server/attach-product-media-to-apply.js"),
   "commerce-shipping": () => import("../server/commerce-shipping.js"),

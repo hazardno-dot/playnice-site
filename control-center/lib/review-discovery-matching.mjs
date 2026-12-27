@@ -24,8 +24,10 @@ function evidence(text,entry){
  for(const term of entry.forms){
   const i=(" "+text+" ").indexOf(" "+term+" ");if(i<0)continue;
   const next=text.slice(i+term.length).trim().split(" ")[0];
+  const explicit=next==="edp"?"eau de parfum":next==="edt"?"eau de toilette":next==="edc"?"eau de cologne":null;
+  if(explicit&&!entry.full.includes(explicit))continue;
   // A longer explicit version must not silently collapse into the base product.
-  if(term!==entry.full&&versionWords.has(next)&&!entry.full.startsWith(term+" "+next))continue;
+  if(term!==entry.full&&versionWords.has(next)&&!entry.full.includes(term+" "+next)&&!(explicit&&entry.full.includes(term+" "+explicit)))continue;
   if(!best||term.length>best.length)best=term;
  }
  return best;

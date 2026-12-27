@@ -21,3 +21,7 @@ assert.equal(m("My favourites","Sospiro Vibrato")[0].evidence,"description_brand
 assert.equal(m("Hidden Perfume").length,0);
 assert.ok(m("Sospiro Vibrato Review").every(x=>x.requiresEditorialReview));
 console.log("PASS: catalog evidence, accent normalization, version separation, hidden exclusion, editorial gate");
+
+assert.ok(!matchVideo({title:"Wulong Cha X review"},index.filter(x=>x.slug!=="wulong-x")).some(x=>x.slug==="nishane-wulong-cha"));
+assert.ok(!m("Sospiro Vibrato EDT").some(x=>x.slug==="sospiro-vibrato"));
+assert.ok(m("Sospiro Vibrato EDP").some(x=>x.slug==="sospiro-vibrato"));

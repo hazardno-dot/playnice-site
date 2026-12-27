@@ -11,7 +11,7 @@ export const CHANNELS=Object.freeze([
  {creatorId:"curlyfragrance",name:"CurlyFragrance",id:"UCcwPIKNTMO5S-Vd7z-RrIhg",source:"https://www.youtube.com/channel/UCcwPIKNTMO5S-Vd7z-RrIhg"}
 ].map(Object.freeze));
 const validId=x=>typeof x==="string"&&/^UC[A-Za-z0-9_-]{22}$/.test(x);
-const validPlaylist=x=>typeof x==="string"&&/^UU[A-Za-z0-9_-]{22}$/.test(x);
+const validPlaylist=(x,id)=>typeof x==="string"&&x==="UU"+id.slice(2);
 export async function resolveChannels(fetcher,key){
  const query=async params=>{
   const u=new URL("https://www.googleapis.com/youtube/v3/channels");
@@ -33,7 +33,7 @@ export async function resolveChannels(fetcher,key){
   if(a&&b&&a.id!==b[0].id)return {...base,status:"source_conflict"};
   const item=a||b?.[0];
   const uploads=item?.contentDetails?.relatedPlaylists?.uploads;
-  if(!validId(item?.id)||!validPlaylist(uploads))return {...base,status:"invalid_metadata"};
+  if(!validId(item?.id)||!validPlaylist(uploads,item.id))return {...base,status:"invalid_metadata"};
   return {...base,status:"resolved",channelId:item.id,channelTitle:item.snippet?.title||"",uploadsPlaylistId:uploads,reviewRequired:true};
  });
  const counts=new Map();for(const r of rows)if(r.channelId)counts.set(r.channelId,(counts.get(r.channelId)||0)+1);
