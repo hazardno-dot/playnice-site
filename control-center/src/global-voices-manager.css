@@ -114,3 +114,10 @@
 
 /* Share Your Art private article workspace */
 .cc-gv-guest{display:grid;gap:14px}.cc-gv-guest .cc-gv-kpis,.cc-gv-guest .cc-gv-voting-heading{margin:0}.cc-gv-guest h3{margin:0;overflow-wrap:anywhere}.cc-gv-guest [role=alert]{color:#ffb8ad}.cc-gv-guest .cc-gv-editor textarea{min-height:90px}.cc-gv-guest .cc-gv-editor .cc-gv-guest-text{min-height:320px}.cc-gv-guest-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;max-height:580px;overflow:auto;border:1px solid #394139;border-radius:10px;padding:16px}.cc-gv-guest button:disabled{opacity:.5;cursor:not-allowed}.cc-gv-guest fieldset>small{color:#a9b8ae}
+
+/* Global Voices portrait workspace: compact introduction, generous reading area. */
+.cc-gv-portrait-editor textarea.cc-gv-opening-thought{min-height:88px;height:88px}
+.cc-gv-portrait-editor textarea.cc-gv-editorial-portrait{min-height:340px}
+@media(min-width:761px){.cc-gv-layout>.cc-gv-creator-navigation{position:sticky;top:calc(var(--cc-sticky-header-height, 112px) + 12px);max-height:calc(100dvh - var(--cc-sticky-header-height, 112px) - 28px);overflow-y:auto;overscroll-behavior:contain}}
+/* Keep one visible and accessible publishing label in the GV header. */
+.topbar-actions>.read-only-badge.cc-gv-publishing-badge::after{content:none}
