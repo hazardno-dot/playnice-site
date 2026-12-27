@@ -18,7 +18,8 @@ const policyPayload=p=>({collaboration_status:p.collaboration_status,pdp_product
 const connectionPayload=c=>Object.fromEntries(Object.keys(defaults).map(k=>[k,c[k]]));
 const safeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:null;}catch{return null;}};
 const choices=values=>values.map(x=><option key={x} value={x}>{label(x)}</option>);
-export default function FragranceConnectionsManager({creator}){
+export default function FragranceConnectionsManager({creator,initialDraft=null,onNavigationGuard,discoveryMode=false}){
+ const pendingDraft=useRef(initialDraft);
  const [snapshot,setSnapshot]=useState(null);
  const [revision,setRevision]=useState(0);
  const [error,setError]=useState("");
@@ -44,13 +45,14 @@ export default function FragranceConnectionsManager({creator}){
     const batch=q.data||[];all.push(...batch);if(batch.length<500)break;start+=500;
     if(!live)return;
    }
-   if(live){setSnapshot({policy:p.data,connections:all});setPolicy(p.data?policyPayload(p.data):policyDefaults);setDraft(defaults);setEditing(null);}
+   if(live){setSnapshot({policy:p.data,connections:all});setPolicy(p.data?policyPayload(p.data):policyDefaults);setDraft(pendingDraft.current?{...defaults,...pendingDraft.current}:defaults);pendingDraft.current=null;setEditing(null);}
   }catch(e){if(live)setError(e.message||"Unable to load connections.");}})();
   return()=>{live=false;};
  },[creator.id,revision]);
  const policyDirty=!!snapshot&&JSON.stringify(policy)!==JSON.stringify(snapshot.policy?policyPayload(snapshot.policy):policyDefaults);
  const draftDirty=!!snapshot&&JSON.stringify(draft)!==JSON.stringify(editing?connectionPayload(editing):defaults);
  useEffect(()=>{if(!policyDirty&&!draftDirty)return;const warn=e=>{e.preventDefault();e.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[policyDirty,draftDirty]);
+ useEffect(()=>{if(!onNavigationGuard)return;onNavigationGuard(()=>!lock.current&&(!(policyDirty||draftDirty)||window.confirm("Discard unsaved connection or promotion changes?")));return()=>onNavigationGuard(null);},[onNavigationGuard,policyDirty,draftDirty]);
  const allocated=useMemo(()=>new Set((snapshot?.connections||[]).filter(c=>c.show_pdp).map(c=>c.product_slug)),[snapshot]);
  const savedMode=snapshot?.policy?.collaboration_status||"independent";
  const savedLimit=snapshot?.policy?.pdp_product_limit??10;
@@ -80,9 +82,12 @@ export default function FragranceConnectionsManager({creator}){
   if(draft.placement_type==="reciprocal"&&savedMode!=="agreed")throw Error("Reciprocal placement requires an agreed collaboration.");
   const priority=Number(draft.editorial_priority);
   if(draft.editorial_priority===""||!Number.isInteger(priority)||priority<1||priority>100)throw Error("Editorial priority must be a whole number from 1 to 100.");
+  if(discoveryMode&&draft.status!=="draft")throw Error("Discovery imports must remain draft. Publish separately in Fragrance Connections.");
+  if(!/^[a-z]{2,12}$/i.test(draft.content_language.trim()))throw Error("Confirm the content language before saving.");
   if(draft.status==="published"&&!draft.verified_at)throw Error("Verify the original content before publishing.");
   if(draft.status==="published"&&!window.confirm("Confirm that the original content, fragrance match and placement disclosure have been verified. Publish this connection?"))return;
   const payload={...draft,editorial_priority:priority,title:draft.title.trim(),source_url:url,content_language:draft.content_language.trim().toLowerCase()};
+  if(!editing&&snapshot.connections.some(c=>c.product_slug===payload.product_slug&&c.platform===payload.platform&&originalSource(c.source_url,c.platform)===url))throw Error("This connection already exists. Edit the existing record.");
   const q=editing?supabase.from("gv_fragrance_connections").update(payload).eq("id",editing.id).eq("updated_at",editing.updated_at):supabase.from("gv_fragrance_connections").insert({...payload,creator_id:creator.id});
   const {data,error}=await q.select(connectionFields).maybeSingle();if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
   if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");}
@@ -91,6 +96,7 @@ export default function FragranceConnectionsManager({creator}){
  const selectConnection=c=>{if(busy||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):defaults);setNotice("");setError("");};
  return <div className="cc-gv-connections">
   <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>
+  {discoveryMode&&<p role="status">Discovery candidate. Confirm language, content type and exact fragrance. Save as draft only; publishing remains in Fragrance Connections.</p>}
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {!snapshot?<p role="status">{error?"Unable to load. Use Refresh to retry.":"Loading connections…"}</p>:<>
    <div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
@@ -111,7 +117,7 @@ export default function FragranceConnectionsManager({creator}){
     <label>Original content title<input required maxLength={180} value={draft.title} onChange={e=>edit("title",e.target.value)}/></label>
     <label>Original source URL<input required type="url" maxLength={700} value={draft.source_url} onChange={e=>edit("source_url",e.target.value)}/></label>
     {safeUrl(draft.source_url)&&<a href={safeUrl(draft.source_url)} target="_blank" rel="noopener noreferrer">Open original content for verification ↗</a>}
-    <div className="cc-gv-editor-grid"><label>Platform<select value={draft.platform} onChange={e=>edit("platform",e.target.value)}>{choices(platforms)}</select></label><label>Content type<select value={draft.content_type} onChange={e=>edit("content_type",e.target.value)}>{choices(types)}</select></label><label>Content language<input required minLength={2} maxLength={12} value={draft.content_language} onChange={e=>edit("content_language",e.target.value)}/></label><label>Editorial status<select value={draft.status} onChange={e=>edit("status",e.target.value)}>{choices(statuses)}</select></label></div>
+    <div className="cc-gv-editor-grid"><label>Platform<select value={draft.platform} onChange={e=>edit("platform",e.target.value)}>{choices(platforms)}</select></label><label>Content type<select value={draft.content_type} onChange={e=>edit("content_type",e.target.value)}>{choices(types)}</select></label><label>Content language<input required minLength={2} maxLength={12} value={draft.content_language} onChange={e=>edit("content_language",e.target.value)}/></label><label>Editorial status<select value={draft.status} onChange={e=>edit("status",e.target.value)}>{choices(discoveryMode?["draft"]:statuses)}</select></label></div>
     <div className="cc-gv-editor-grid"><label>Editorial priority (1 = highest)<input type="number" min={1} max={100} step={1} required value={draft.editorial_priority} onChange={e=>edit("editorial_priority",e.target.value)}/></label><div><small>Editorial verification</small><p>{draft.verified_at?new Date(draft.verified_at).toLocaleString("en-GB",{timeZone:"Europe/Podgorica"}):"Not verified"}</p><button type="button" onClick={verify}>Confirm source verification</button></div></div>
     <p>Changing content or classification resets verification. Verification does not grant commercial usage rights.</p>
     <div className="cc-gv-placement"><label><input type="checkbox" checked={draft.show_portrait} onChange={e=>edit("show_portrait",e.target.checked)}/>Show on creator portrait</label><label><input type="checkbox" checked={draft.show_pdp} disabled={!availablePdp&&!draft.show_pdp} onChange={e=>edit("show_pdp",e.target.checked)}/>Show on product detail page</label></div>
