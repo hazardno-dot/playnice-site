@@ -6,7 +6,7 @@ export const CHANNELS=Object.freeze([
  {creatorId:"noel-deyzel",name:"Noel Deyzel",handle:"@noeldeyzelfragrances",source:"https://www.youtube.com/@noeldeyzelfragrances"},
  {creatorId:"hamza-saab",name:"Hamza Saab",id:"UCmCiNRRSXNR38_i3l6HqW0Q",handle:"@HamzaSaab",source:"https://www.youtube.com/@HamzaSaab"},
  {creatorId:"ag-fragrances",name:"AG Fragrances",id:"UCNrJ8eqhHZAlTEENgGEUx7g",handle:"@aromagicbyaa",source:"https://www.youtube.com/@aromagicbyaa"},
- {creatorId:"the-tanya-sway",name:"The Tanya Sway",source:"https://linktr.ee/tanyasway"},
+ {creatorId:"the-tanya-sway",name:"The Tanya Sway",handle:"@thetanyasway",source:"https://www.youtube.com/@thetanyasway"},
  {creatorId:"gents-scents",name:"Gents Scents",handle:"@GentsScents",source:"https://www.youtube.com/@GentsScents"},
  {creatorId:"curlyfragrance",name:"CurlyFragrance",id:"UCcwPIKNTMO5S-Vd7z-RrIhg",source:"https://www.youtube.com/channel/UCcwPIKNTMO5S-Vd7z-RrIhg"}
 ].map(Object.freeze));
@@ -15,7 +15,7 @@ const validPlaylist=x=>typeof x==="string"&&/^UU[A-Za-z0-9_-]{22}$/.test(x);
 export async function resolveChannels(fetcher,key){
  const query=async params=>{
   const u=new URL("https://www.googleapis.com/youtube/v3/channels");
-  u.search=new URLSearchParams({part:"snippet,contentDetails",fields:"items(id,snippet(title,customUrl),contentDetails(relatedPlaylists(uploads)) )".replace(") )","))"),...params}).toString();
+  u.search=new URLSearchParams({part:"snippet,contentDetails",fields:"items(id,snippet(title,customUrl),contentDetails(relatedPlaylists(uploads)))",...params}).toString();
   const r=await fetcher(u.toString(),{headers:{"X-Goog-Api-Key":key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(7000)});
   if(!r.ok)throw Error("Channel lookup failed");
   const d=await r.json();if(!Array.isArray(d?.items))throw Error("Invalid channel response");return d.items;
