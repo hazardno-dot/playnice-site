@@ -1,6 +1,7 @@
 // Server HTML, with the same public projection and launch guards as the JSON API.
 // No private tables, user-supplied origins, or raw HTML from editorial content.
 const {integrateShell,readShell}=require("./seo-shell");
+const editorialCopy=require("../../src/features/global-voices/editorialCopy.json");
 const HOST="https://www.playniceshop.me";
 const BASE=(process.env.SUPABASE_URL||"https://fsujznyfdrstinqexxgs.supabase.co").replace(/\/$/,"");
 const ANON=process.env.SUPABASE_ANON_KEY||"sb_publishable_XzvxcEV7Cye44oF4bRWxtQ_VUq9gcNN";
@@ -20,9 +21,10 @@ function parseRoute(path){
 const paragraphs=s=>String(s||"").split(/\n\s*\n/).filter(p=>p.trim()).map(p=>"<p>"+esc(p)+"</p>").join("");
 const link=(path,label)=>'<a href="'+esc(path)+'">'+esc(label)+'</a>';
 const description=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,300);
+const editorialSection=(content,label)=>"<section><h2>"+esc(label)+"</h2><h3>"+esc(content.title)+"</h3>"+(content.subtitle?"<p>"+esc(content.subtitle)+"</p>":"")+paragraphs(content.body)+"</section>";
 function model(route,profiles=[],articles=[],portraitsEnabled=true){
  if(route.kind==="directory"){
-  return {title:"Global Voices | PlayNice",description:"Different voices. One shared passion. Born in Montenegro. Built for the world.",path:route.path,language:"en",type:"website",body:"<h1>Global Voices.</h1><p>Different voices. One shared passion.</p><ul>"+profiles.filter(p=>slug(p.id,100)).map(p=>"<li>"+(portraitsEnabled?link("/global-voices/"+p.id,p.name):esc(p.name))+"</li>").join("")+"</ul>"};
+  return {title:"Global Voices | PlayNice",description:"Different voices. One shared passion. Born in Montenegro. Built for the world.",path:route.path,language:"en",type:"website",body:"<h1>Global Voices.</h1><p>Different voices. One shared passion.</p>"+editorialSection(editorialCopy.en.manifesto,"The Manifesto")+"<ul>"+profiles.filter(p=>slug(p.id,100)).map(p=>"<li>"+(portraitsEnabled?link("/global-voices/"+p.id,p.name):esc(p.name))+"</li>").join("")+"</ul>"+editorialSection(editorialCopy.en.share,"Share Your Art")};
  }
  if(route.kind==="portrait"){
   const p=profiles.find(p=>p.id===route.creator);if(!p||typeof p.name!=="string"||typeof p.profile?.bio?.en!=="string")return null;
