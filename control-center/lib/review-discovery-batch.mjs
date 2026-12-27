@@ -1,12 +1,13 @@
 // Bounded foreground scan; resume from each creator's last successful cursor.
 export async function scanBatch({ids,depth,initial={},fetchPage,shouldStop=()=>false,onPage=()=>{}}){
  if(![0,1,3,5].includes(depth)||!Array.isArray(ids)||ids.length>9||new Set(ids).size!==ids.length)throw Error("Invalid scan scope.");
- const state={...initial},errors=[];const cap=depth===0?100:ids.length*depth;const progress={pages:0,maxPages:cap,current:null,stopped:false,limitReached:false};
+ const state={...initial},errors=[];const cap=depth===0?100:ids.length*depth;const progress={pages:0,maxPages:cap,current:null,stopped:false,limitReached:false,archiveComplete:false,failed:false};
+ const finish=()=>{progress.archiveComplete=ids.length>0&&ids.every(id=>state[id]?.complete);progress.failed=errors.length>0;progress.limitReached=!progress.archiveComplete&&depth===0&&progress.pages>=cap;return {state,progress,errors};};
  for(let round=0;round<(depth===0?100:depth);round++){
   if(ids.every(id=>state[id]?.complete||errors.some(e=>e.startsWith(id+":"))))break;
   for(const id of ids){
-   if(shouldStop()){progress.stopped=true;return {state,progress,errors};}
-   if(progress.pages>=cap){progress.limitReached=true;return {state,progress,errors};}
+   if(shouldStop()){progress.stopped=true;return finish();}
+   if(progress.pages>=cap)return finish();
    if(state[id]?.complete||errors.some(e=>e.startsWith(id+":")))continue;
    const old=state[id],cursor=old?.nextPageToken||null;progress.current=id;progress.pages++;
    try{
@@ -19,5 +20,5 @@ export async function scanBatch({ids,depth,initial={},fetchPage,shouldStop=()=>f
    onPage(state,{...progress});
   }
  }
- progress.limitReached=depth===0&&progress.pages>=cap&&ids.some(id=>!state[id]?.complete);progress.stopped=shouldStop();return {state,progress,errors};
+ progress.stopped=shouldStop();return finish();
 }
