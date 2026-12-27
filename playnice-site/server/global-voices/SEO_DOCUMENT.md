@@ -1,0 +1,3 @@
+# Server SEO document — isolated QA endpoint
+The renderer returns full readable HTML from the approved public projections, with canonical, Article/ProfilePage JSON-LD, alternates, and 404/503 handling. It uses the existing API function: /api/global-voices?gvAction=seo-document&gvPath=art/story/en (or creator slug; omit gvPath for directory).
+It is deliberately NOT wired to the public SPA routes yet. The built CRA shell and asset manifest need to be integrated without replacing interactive navigation, and the canonical/robots behavior must be verified in preview. Do not advertise this diagnostic route in sitemap or robots.txt. All responses remain noindex and no-store. No user-agent branching.

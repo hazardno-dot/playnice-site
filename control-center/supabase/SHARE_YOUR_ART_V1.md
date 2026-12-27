@@ -1,0 +1,10 @@
+# Share Your Art — v1 editorial foundation
+Private by default. Creator contributions are optional, on any lawful editorial subject; no perfume requirement. No public submission form or automatic translation in v1. Receive the text through the existing communication channel; confirm author attribution and actual rights before publishing.
+
+- Article = stable creator and URL slug; versions = immutable plain text, title, summary, language, exact original version reference for translations and translator credit.
+- A correction creates a new version; an existing permission cannot silently authorize changed text. Save status separately (draft / under review / ready / withdrawn). Ready does not mean published or permission granted.
+- Each version has a rights register key `guest-version:<uuid>`. Original publication requires article_publication; translated publication requires article_publication and article_translation for the translated version and confirmed source authority. Scope must cover actual use and language; review expiry and restrictions explicitly.
+- No public access or publication state in the foundation migration. Later launch control and public projection must fail closed, check latest recorded effective permission events, hide withdrawn or revoked versions, require explicit editorial approval, and avoid exposing private evidence. Do not infer permission from contact or public creator profile.
+- Plain text rendered as escaped text paragraphs, not raw HTML. English and Serbian UI can coexist with any supported source language; do not mislabel untranslated text.
+- CC workflow: select creator, create article, record original revision, optionally record translation linked to exact source revision, record rights, review, then separately publish. No creator account, mailing or file upload in v1.
+- Before launch: transactional RLS and FK tests, permission revocation and version change tests, public route/SEO, explicit launch flags, preview/browser QA. Define retention and actual withdrawal procedure before public use.

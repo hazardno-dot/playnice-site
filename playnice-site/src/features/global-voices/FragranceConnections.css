@@ -1,0 +1,20 @@
+/* Global Voices original editorial content */
+.gv-connections{max-width:920px;margin:32px auto 0;padding:clamp(24px,5vw,48px) 0;border-top:1px solid rgba(214,183,123,.25)}
+.gv-connections h2{font:400 clamp(1.8rem,4vw,2.8rem)/1.2 Georgia,"Times New Roman",serif;margin:12px 0;letter-spacing:-.025em}
+.gv-connections-intro{color:var(--gv-muted);line-height:1.65;margin:0 0 24px;font-size:.95rem}
+.gv-connections-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gv-connection-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px;border:1px solid rgba(214,183,123,.22);border-radius:12px;background:rgba(16,16,15,.65)}
+.gv-connection-card h3{font:400 1.15rem/1.4 Georgia,"Times New Roman",serif;margin:0;overflow-wrap:anywhere}
+.gv-connection-card ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.gv-connection-card li{display:grid;gap:4px;padding-top:10px;border-top:1px solid rgba(214,183,123,.15)}
+.gv-connection-meta,.gv-connection-disclosure,.gv-connections-note{font-size:.75rem;line-height:1.5;color:var(--gv-muted)}
+.gv-connection-source,.gv-connection-product{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--gv-gold);text-decoration:none;line-height:1.5;overflow-wrap:anywhere}
+.gv-connection-source{font-size:.88rem}
+.gv-connection-product{margin-top:auto;font-size:.8rem;font-weight:600;border-top:1px solid rgba(214,183,123,.18)}
+.gv-connection-source:hover,.gv-connection-product:hover{text-decoration:underline}
+.gv-connection-disclosure{color:var(--gv-gold);padding-bottom:4px}
+.gv-connections-more,.gv-connections-unavailable button{border:1px solid rgba(214,183,123,.45);border-radius:30px;min-height:44px;padding:8px 20px;background:transparent;color:var(--gv-gold);font:inherit;font-size:.85rem;cursor:pointer}
+.gv-connections-more{display:block;margin:20px auto 0}
+.gv-connections-unavailable{text-align:center;font-size:.8rem;color:var(--gv-muted);margin:20px auto}
+.gv-connections a:focus-visible,.gv-connections button:focus-visible,.gv-connections-unavailable button:focus-visible{outline:2px solid var(--gv-gold);outline-offset:3px}
+@media(max-width:640px){.gv-connections-grid{grid-template-columns:1fr}.gv-connection-card{padding:15px}}
