@@ -45,7 +45,7 @@ export default function GlobalVoicesLaunchControl({onNavigationGuard}){
  return <article className="cc-gv-detail cc-gv-launch">
  <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · PUBLISHING &amp; SEO</small><h2>Launch Control</h2></div><button type="button" disabled={busy||loading} onClick={refresh}>Refresh</button></div>
  <p>Manage saved public feature flags independently of deployment. Master OFF overrides feature flags without resetting them. A saved ON flag alone does not prove live availability.</p>
- {!activationReady&&<div className="cc-gv-launch-warning" role="status"><strong>Activation interlocked</strong><p>Enabling is unavailable until database enforcement, guest publication integration and preview QA are approved. Existing settings can be switched off.</p></div>}
+ {!activationReady&&<div className="cc-gv-launch-warning" role="status"><strong>Activation interlocked</strong><p>Production integration is complete, but activation remains interlocked pending formal launch approval, enabled-state QA and confirmation of database enforcement and guest publication safeguards. Existing settings can be switched off.</p></div>}
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  {loading?<p role="status">Loading launch configuration…</p>:!row||!draft?<p>Configuration unavailable. Do not infer public availability. Refresh to retry.</p>:<>
  <div className="cc-gv-launch-master"><div><small>SAVED MASTER FLAG</small><strong>{row.master_enabled?"ON":"OFF"}</strong><span>{row.master_enabled?"Feature gates evaluated individually":"All central public gates disabled"}</span></div><button type="button" disabled={busy||!row.master_enabled} onClick={()=>save(true)}>Emergency Master OFF</button></div>
