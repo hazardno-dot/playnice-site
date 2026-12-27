@@ -15,7 +15,7 @@ export async function scanBatch({ids,depth,initial={},fetchPage,shouldStop=()=>f
     if(!j.channel||j.channel.creatorId!==id||!Array.isArray(j.items))throw Error("Invalid channel page.");
     if(old&&old.channel.channelId!==j.channel.channelId)throw Error("Channel identity changed; refresh registry.");
     if(j.nextPageToken&&j.nextPageToken===cursor)throw Error("Repeated cursor.");
-    state[id]={channel:j.channel,items:[...new Map([...(old?.items||[]),...j.items].map(v=>[v.id,v])).values()],nextPageToken:j.nextPageToken||null,complete:!j.nextPageToken};
+    state[id]={channel:j.channel,items:[...new Map([...(old?.items||[]),...j.items].map(v=>[v.id,v])).values()],nextPageToken:j.nextPageToken||null,complete:!j.nextPageToken,oldestFetchedAt:old?.oldestFetchedAt||Date.now()};
    }catch(e){errors.push(id+": "+(e.message||"Scan failed."));}
    onPage(state,{...progress});
   }

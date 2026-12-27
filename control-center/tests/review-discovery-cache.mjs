@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";import {restoreCache,ROOT_CURSOR} from "../lib/review-discovery-cache.mjs";
+const now=Date.now(),channel={creatorId:"eau-derica",channelId:"UCfixture",status:"resolved"};
+const page=(cursor,next,id,age=0)=>({creator_id:channel.creatorId,cursor_key:cursor,fetched_at:new Date(now-age).toISOString(),payload:{channel,items:[{id}],nextPageToken:next}});
+const root=page(ROOT_CURSOR,"next","abcdefghijk"),next=page("next",null,"bcdefghijkl");
+assert.equal(restoreCache([root,next],[channel],now)[channel.creatorId].items.length,2);
+assert.equal(restoreCache([root,next],[channel],now)[channel.creatorId].complete,true);
+assert.equal(restoreCache([next],[channel],now)[channel.creatorId],undefined);
+assert.equal(restoreCache([root,page("next",null,"bcdefghijkl",22*86400000)],[channel],now)[channel.creatorId].complete,false);
+assert.equal(restoreCache([root,next],[{...channel,channelId:"different"}],now)[channel.creatorId],undefined);
+assert.equal(restoreCache([root,page("next",ROOT_CURSOR,"bcdefghijkl")],[channel],now)[channel.creatorId],undefined);
+console.log("PASS: cache restores contiguous fresh pages, rejects gaps, stale pages, changed channels and cycles");
