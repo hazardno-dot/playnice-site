@@ -6,7 +6,7 @@ const safeUrl=value=>{try{if(typeof value!=="string"||value.length>700)return ""
 const {originalSource}=require("../../src/features/global-voices/reviewSource.cjs");
 const platforms=["youtube","instagram","tiktok","website","other"];
 const types=["review","mention","comparison","interview","article"];
-const fields="id,creator_id,product_slug,title,source_url,platform,content_type,content_language,status,show_portrait,show_pdp,placement_type";
+const fields="id,creator_id,product_slug,title,source_url,platform,content_type,content_language,status,show_portrait,show_pdp,placement_type,editorial_priority,verified_at";
 module.exports=async function handler(req,res){
  res.setHeader("Cache-Control","private, no-store, max-age=0");
  res.setHeader("X-Content-Type-Options","nosniff");
@@ -19,14 +19,14 @@ module.exports=async function handler(req,res){
  try{
   const headers={apikey:SUPABASE_ANON_KEY};
   if(!SUPABASE_ANON_KEY.startsWith("sb_publishable_"))headers.Authorization="Bearer "+SUPABASE_ANON_KEY;
-  const q=new URLSearchParams({select:fields,status:"eq.published",order:"id.asc",limit:"101"});
+  const q=new URLSearchParams({select:fields,status:"eq.published",order:"editorial_priority.asc,id.asc",verified_at:"not.is.null",limit:"101"});
   q.set(hasCreator?"creator_id":"product_slug","eq."+(hasCreator?creator:product));
   q.set(hasCreator?"show_portrait":"show_pdp","eq.true");
   const response=await fetch(SUPABASE_URL+"/rest/v1/gv_fragrance_connections?"+q,{headers,signal:controller.signal});
   if(!response.ok)throw Error("Connections unavailable");
   const rows=await response.json();
   if(!Array.isArray(rows))throw Error("Invalid response");
-  const valid=rows.filter(row=>row&&uuid(row.id)&&slug(row.creator_id,100)&&slug(row.product_slug,160)&&row.status==="published"&&(hasCreator?row.creator_id===creator&&row.show_portrait===true:row.product_slug===product&&row.show_pdp===true)&&originalSource(row.source_url,row.platform)&&typeof row.title==="string"&&row.title.trim()&&row.title.length<=180&&platforms.includes(row.platform)&&types.includes(row.content_type)&&typeof row.content_language==="string"&&/^[a-zA-Z0-9-]{2,12}$/.test(row.content_language)&&["editorial","reciprocal"].includes(row.placement_type)).slice(0,100);
+  const valid=rows.filter(row=>row&&uuid(row.id)&&slug(row.creator_id,100)&&slug(row.product_slug,160)&&row.status==="published"&&Number.isInteger(row.editorial_priority)&&row.editorial_priority>=1&&row.editorial_priority<=100&&typeof row.verified_at==="string"&&Number.isFinite(Date.parse(row.verified_at))&&(hasCreator?row.creator_id===creator&&row.show_portrait===true:row.product_slug===product&&row.show_pdp===true)&&originalSource(row.source_url,row.platform)&&typeof row.title==="string"&&row.title.trim()&&row.title.length<=180&&platforms.includes(row.platform)&&types.includes(row.content_type)&&typeof row.content_language==="string"&&/^[a-zA-Z0-9-]{2,12}$/.test(row.content_language)&&["editorial","reciprocal"].includes(row.placement_type)).slice(0,100);
   if(!valid.length)return res.status(200).json({placement,connections:[],truncated:rows.length>100});
   const ids=[...new Set(valid.map(row=>row.creator_id))];
   const profileQuery=new URLSearchParams({select:"id,name",id:"in.("+ids.join(",")+")"});
@@ -36,7 +36,7 @@ module.exports=async function handler(req,res){
   if(!Array.isArray(profiles))throw Error("Invalid profiles");
   const names=new Map(profiles.filter(p=>p&&ids.includes(p.id)&&typeof p.name==="string"&&p.name.trim()).map(p=>[p.id,p.name]));
   const connections=valid.filter(row=>names.has(row.creator_id)).map(row=>({id:row.id,creatorId:row.creator_id,creatorName:names.get(row.creator_id),productSlug:row.product_slug,title:row.title.trim(),url:safeUrl(row.source_url),platform:row.platform,contentType:row.content_type,language:row.content_language,placementType:row.placement_type}));
-  return res.status(200).json({placement,connections,truncated:rows.length>100});
+  return res.status(200).json({placement,connections:placement==="pdp"?connections.slice(0,3):connections,truncated:placement==="portrait"&&rows.length>100});
  }catch{return res.status(503).json({error:"Fragrance Connections unavailable"});}
  finally{clearTimeout(timer);}
 };
