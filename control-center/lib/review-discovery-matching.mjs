@@ -35,7 +35,7 @@ export function matchVideo(video,index){
  const hits=[];
  for(const p of index){
   const t=evidence(title,p),d=evidence(description,p);
-  const shortTitle=contains(title,p.short);
+  const shortTitle=!!p.short&&!!evidence(title,{...p,forms:[p.short]});
   if(t||d||shortTitle)hits.push({slug:p.slug,name:p.name,category:p.category,evidence:t?"title_brand_name":shortTitle?"title_short_name":"description_brand_name",matchedText:t|| (shortTitle?p.short:d),requiresEditorialReview:true});
  }
  // Suppress short-name matches contained in a more specific product name in the same title.
