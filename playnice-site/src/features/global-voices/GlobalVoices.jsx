@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import "./GlobalVoices.css";
+import editorialCopy from "./editorialCopy.json";
 import { useGlobalVoicesVotes } from "./useGlobalVoicesVotes";
 import CreatorSuggestionForm from "./CreatorSuggestionForm";
 import FragranceConnections from "./FragranceConnections";
@@ -11,6 +12,14 @@ const copy = {
   sr: { eyebrow: "Nezavisna parfemska zajednica", intro: "Različiti glasovi. Jedna zajednička strast.", description: "Otkrijte ljude koji dele našu radoznalost prema mirisima, gde god da žive.", explore: "Otkrijte kreatore", search: "Pronađite kreatora", visit: "Istraži kanal", profile: "Profil kreatora", close: "Nazad na Global Voices", journey: "Profesionalni put", sources: "Urednički izvori", missing: "Kreator nije pronađen.", focus: "Parfemski fokus", channels: "Zvanični linkovi", empty: "Nema kreatora koji odgovaraju pretrazi.", together: "Rastimo zajedno.", closing: "Mirisi ne poznaju granice. Ni radoznalost.", disclaimer: "PlayNice Global Voices je nezavisna urednička inicijativa i inicijativa zajednice. Uvrštavanje kreatora ne podrazumeva povezanost, podršku ili partnerstvo, osim kada je to izričito navedeno. Prava na sadržaj i zaštitne znakove trećih strana pripadaju njihovim nosiocima." }
 };
 
+function EditorialSection({content, label, id}) {
+  return <section className="gv-editorial-section" aria-labelledby={id}>
+    <p className="gv-eyebrow">{label}</p>
+    <h2 id={id}>{content.title}</h2>
+    {content.subtitle&&<p className="gv-editorial-title">{content.subtitle}</p>}
+    {content.body.split(/\n\s*\n/).map((paragraph,i)=><p key={i}>{paragraph}</p>)}
+  </section>;
+}
 function Appreciation({creator, voting, language}) {
   const entry = voting.totals[creator.id];
   const sr = language === "sr";
@@ -84,6 +93,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
 </div><p className="gv-manifesto" lang="en">Born in Montenegro.<br /><span>Built for the world.</span></p>
         <p className="gv-description">{t.description}</p>
       </header>
+      {loadState==="ready"&&<EditorialSection content={editorialCopy[language].manifesto} label={language==="sr"?"Naša filozofija":"The Manifesto"} id="gv-manifesto-title"/>}
       <div className="gv-directory">
         <div className="gv-toolbar">
           <h2>{t.explore}</h2>
@@ -101,6 +111,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         <VotingNotice voting={voting} language={language}/>
         {status || (!creators.length && <p role="status">{profiles.length ? t.empty : language === "sr" ? "Novi portreti stižu uskoro." : "New portraits are coming soon."}</p>)}
       </div>
+      {loadState==="ready"&&<EditorialSection content={editorialCopy[language].share} label="Share Your Art" id="gv-share-title"/>}
       {loadState==="ready"&&portraitsEnabled&&<ArtCollection language={language}/>}
       {loadState==="ready"&&<CreatorSuggestionForm language={language}/>}
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
