@@ -46,7 +46,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
     const batch=q.data||[];all.push(...batch);if(batch.length<500)break;start+=500;
     if(!live)return;
    }
-   if(live){setSnapshot({policy:p.data,connections:all});setPolicy(p.data?policyPayload(p.data):policyDefaults);setDraft(pendingDraft.current?{...defaults,...pendingDraft.current}:defaults);pendingDraft.current=null;setEditing(null);}
+   if(live){setSnapshot({policy:p.data,connections:all});setPolicy(p.data?policyPayload(p.data):policyDefaults);setDraft(pendingDraft.current?{...defaults,...pendingDraft.current}:defaults);if(!discoveryMode)pendingDraft.current=null;setEditing(null);}
   }catch(e){if(live)setError(e.message||"Unable to load connections.");}})();
   return()=>{live=false;};
  },[creator.id,revision]);
@@ -96,11 +96,11 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
  const filtered=(snapshot?.connections||[]).filter(c=>(filter==="all"||c.status===filter)&&[c.title,productBySlug.get(c.product_slug)?.name,c.product_slug].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const selectConnection=c=>{if(busy||discoveryMode||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):defaults);setNotice("");setError("");};
  return <div className="cc-gv-connections">
-  <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>
+  {!discoveryMode&&<div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>}
   {discoveryMode&&<p role="status">Discovery candidate. Confirm language, content type and exact fragrance. Save as draft only; publishing remains in Fragrance Connections.</p>}
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-  {!snapshot?<p role="status">{error?"Unable to load. Use Refresh to retry.":"Loading connections…"}</p>:<>
-   <div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+  {!snapshot?<p role="status">{error?"Unable to load connections. Close and retry.":"Loading connections…"}</p>:<>
+   {!discoveryMode&&<><div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
    <form className="cc-gv-editor cc-gv-promotion" onSubmit={savePolicy}>
     <h3>Promotion management</h3><p>Independent editorial inclusion does not require a reciprocal agreement. Pilot is an internal editorial allocation, not a creator agreement. PDP placement requires a saved pilot or collaboration policy.</p>
     <fieldset disabled={busy||discoveryMode}><div className="cc-gv-editor-grid"><label>Collaboration status<select value={policy.collaboration_status} onChange={e=>changePolicy("collaboration_status",e.target.value)}>{choices(modes)}</select></label><label>PDP product limit<input type="number" min={0} max={500} step={1} required value={policy.pdp_product_limit} onChange={e=>changePolicy("pdp_product_limit",e.target.value)}/></label></div>
@@ -111,20 +111,22 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
    <div className="cc-gv-voting-heading"><h3>Original content links</h3><button type="button" disabled={busy||discoveryMode} onClick={()=>selectConnection(null)}>+ New connection</button></div>
    <div className="cc-gv-suggestion-toolbar"><label>Find connection<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Fragrance or title"/></label><label>Status<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option>{choices(statuses)}</select></label></div>
    <div className="cc-gv-connection-list">{filtered.map(c=><button type="button" key={c.id} disabled={busy||discoveryMode} aria-pressed={editing?.id===c.id} onClick={()=>selectConnection(c)}><strong>{productBySlug.get(c.product_slug)?.name||c.product_slug}</strong><span>{c.title}</span><small>{label(c.status)} · {c.show_portrait?"Portrait":""}{c.show_portrait&&c.show_pdp?" + ":""}{c.show_pdp?"PDP":""} · {label(c.placement_type)} · Priority {c.editorial_priority} · {c.verified_at?"Verified":"Unverified"}</small></button>)}{!filtered.length&&<p>No matching connections.</p>}</div>
+   </>}
    <form className="cc-gv-editor cc-gv-connection-form" onSubmit={saveConnection}>
-    <h3>{editing?"Edit connection":"New connection"}</h3>
+    {!discoveryMode&&<h3>{editing?"Edit connection":"New connection"}</h3>}
     <fieldset disabled={busy}>
     <label>Fragrance<select required value={draft.product_slug} onChange={e=>edit("product_slug",e.target.value)}><option value="">Choose from PlayNice catalog</option>{draft.product_slug&&!productBySlug.has(draft.product_slug)&&<option value={draft.product_slug} disabled>{draft.product_slug} (not in catalog)</option>}{catalog.map(p=><option key={p.slug} value={p.slug}>{p.name}</option>)}</select></label>
     <label>Original content title<input required maxLength={180} value={draft.title} onChange={e=>edit("title",e.target.value)}/></label>
-    <label>Original source URL<input required type="url" maxLength={700} value={draft.source_url} onChange={e=>edit("source_url",e.target.value)}/></label>
+    {!discoveryMode&&<label>Original source URL<input required type="url" maxLength={700} value={draft.source_url} onChange={e=>edit("source_url",e.target.value)}/></label>}
     {safeUrl(draft.source_url)&&<a href={safeUrl(draft.source_url)} target="_blank" rel="noopener noreferrer">Open original content for verification ↗</a>}
-    <div className="cc-gv-editor-grid"><label>Platform<select value={draft.platform} onChange={e=>edit("platform",e.target.value)}>{choices(platforms)}</select></label><label>Content type<select value={draft.content_type} onChange={e=>edit("content_type",e.target.value)}>{choices(types)}</select></label><label>Content language<input required minLength={2} maxLength={12} value={draft.content_language} onChange={e=>edit("content_language",e.target.value)}/></label><label>Editorial status<select value={draft.status} onChange={e=>edit("status",e.target.value)}>{choices(discoveryMode?["draft"]:statuses)}</select></label></div>
-    <div className="cc-gv-editor-grid"><label>Editorial priority (1 = highest)<input type="number" min={1} max={100} step={1} required value={draft.editorial_priority} onChange={e=>edit("editorial_priority",e.target.value)}/></label><div><small>Editorial verification</small><p>{draft.verified_at?new Date(draft.verified_at).toLocaleString("en-GB",{timeZone:"Europe/Podgorica"}):"Not verified"}</p><button type="button" onClick={verify}>Confirm source verification</button></div></div>
+    <div className="cc-gv-editor-grid">{!discoveryMode&&<label>Platform<select value={draft.platform} onChange={e=>edit("platform",e.target.value)}>{choices(platforms)}</select></label>}<label>Content type<select value={draft.content_type} onChange={e=>edit("content_type",e.target.value)}>{choices(types)}</select></label><label>Content language<input required minLength={2} maxLength={12} value={draft.content_language} onChange={e=>edit("content_language",e.target.value)}/></label>{!discoveryMode&&<label>Editorial status<select value={draft.status} onChange={e=>edit("status",e.target.value)}>{choices(statuses)}</select></label>}</div>
+    <div className="cc-gv-editor-grid">{!discoveryMode&&<label>Editorial priority (1 = highest)<input type="number" min={1} max={100} step={1} required value={draft.editorial_priority} onChange={e=>edit("editorial_priority",e.target.value)}/></label>}<div><small>Editorial verification</small><p>{draft.verified_at?new Date(draft.verified_at).toLocaleString("en-GB",{timeZone:"Europe/Podgorica"}):"Not verified"}</p><button type="button" onClick={verify}>Confirm source verification</button></div></div>
     <p>Changing content or classification resets verification. Verification does not grant commercial usage rights.</p>
-    <div className="cc-gv-placement"><label><input type="checkbox" checked={draft.show_portrait} onChange={e=>edit("show_portrait",e.target.checked)}/>Show on creator portrait</label><label><input type="checkbox" checked={draft.show_pdp} disabled={discoveryMode||!availablePdp&&!draft.show_pdp} onChange={e=>edit("show_pdp",e.target.checked)}/>Show on product detail page</label></div>
-    <label>Placement classification<select value={draft.placement_type} onChange={e=>edit("placement_type",e.target.value)}><option value="editorial">Independent editorial</option><option value="reciprocal" disabled={discoveryMode||savedMode!=="agreed"}>Reciprocal promotion</option></select></label>
-    <p>Published connections are visible only when the creator profile is also published. Reciprocal placements require a public disclosure.</p>
-    <button type="submit" disabled={busy||!draftDirty}>{busy?"Saving…":"Save connection"}</button>
+    <div className="cc-gv-placement"><label><input type="checkbox" checked={draft.show_portrait} onChange={e=>edit("show_portrait",e.target.checked)}/>Show on creator portrait</label>{!discoveryMode&&<label><input type="checkbox" checked={draft.show_pdp} disabled={discoveryMode||!availablePdp&&!draft.show_pdp} onChange={e=>edit("show_pdp",e.target.checked)}/>Show on product detail page</label>}</div>
+    {!discoveryMode&&<><label>Placement classification<select value={draft.placement_type} onChange={e=>edit("placement_type",e.target.value)}><option value="editorial">Independent editorial</option><option value="reciprocal" disabled={discoveryMode||savedMode!=="agreed"}>Reciprocal promotion</option></select></label>
+    <p>Published connections are visible only when the creator profile is also published. Reciprocal placements require a public disclosure.</p></>}
+    {discoveryMode&&<p>Draft · Independent editorial · Priority 50 · PDP disabled</p>}
+    <button type="submit" disabled={busy||!draftDirty}>{busy?"Saving…":discoveryMode?"Save draft":"Save connection"}</button>
     </fieldset>
    </form>
   </>}
