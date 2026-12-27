@@ -15,7 +15,7 @@ const validPlaylist=(x,id)=>typeof x==="string"&&x==="UU"+id.slice(2);
 export async function resolveChannels(fetcher,key){
  const query=async params=>{
   const u=new URL("https://www.googleapis.com/youtube/v3/channels");
-  u.search=new URLSearchParams({part:"snippet,contentDetails",fields:"items(id,snippet(title,customUrl),contentDetails(relatedPlaylists(uploads)))",...params}).toString();
+  u.search=new URLSearchParams({part:"snippet,contentDetails,statistics",fields:"items(id,snippet(title,customUrl),contentDetails(relatedPlaylists(uploads)),statistics(videoCount))",...params}).toString();
   const r=await fetcher(u.toString(),{headers:{"X-Goog-Api-Key":key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(7000)});
   if(!r.ok)throw Error("Channel lookup failed");
   const d=await r.json();if(!Array.isArray(d?.items))throw Error("Invalid channel response");return d.items;
@@ -34,7 +34,7 @@ export async function resolveChannels(fetcher,key){
   const item=a||b?.[0];
   const uploads=item?.contentDetails?.relatedPlaylists?.uploads;
   if(!validId(item?.id)||!validPlaylist(uploads,item.id))return {...base,status:"invalid_metadata"};
-  return {...base,status:"resolved",channelId:item.id,channelTitle:item.snippet?.title||"",uploadsPlaylistId:uploads,reviewRequired:true};
+  return {...base,status:"resolved",channelId:item.id,channelTitle:item.snippet?.title||"",uploadsPlaylistId:uploads,publicVideoCount:/^\d+$/.test(String(item.statistics?.videoCount??""))&&Number.isSafeInteger(Number(item.statistics.videoCount))?Number(item.statistics.videoCount):null,reviewRequired:true};
  });
  const counts=new Map();for(const r of rows)if(r.channelId)counts.set(r.channelId,(counts.get(r.channelId)||0)+1);
  return rows.map(r=>r.channelId&&counts.get(r.channelId)>1?{creatorId:r.creatorId,name:r.name,source:r.source,ownershipVerified:false,status:"duplicate_channel"}:r);
