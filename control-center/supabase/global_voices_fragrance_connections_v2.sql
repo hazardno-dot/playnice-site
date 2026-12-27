@@ -1,4 +1,5 @@
--- DRAFT: additive V2 schema. Review and apply before deploying V2 consumers.
+-- Applied migration 20261227191453 (global_voices_fragrance_connections_v2).
+-- Historical reference; do not rerun on an already migrated database.
 -- All launch flags must remain OFF. No seed data or flag updates.
 begin;
 do $$
