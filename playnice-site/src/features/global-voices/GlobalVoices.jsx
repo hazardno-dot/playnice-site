@@ -55,14 +55,14 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
           <p className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</p>
           <span className="gv-initials" aria-hidden="true">{selectedCreator.initials}</span>
           <h1 id="gv-portrait-title">{selectedCreator.name}</h1>
-          <p className="gv-portrait-focus">{selectedCreator.focus[language]}</p>
+          {selectedCreator.editorialTitle?.[language]&&<p className="gv-editorial-title">{selectedCreator.editorialTitle[language]}</p>}<p className="gv-portrait-focus">{selectedCreator.focus[language]}</p>
           <div className="gv-channel-list" aria-label={t.channels}>{(selectedCreator.channels || [{ label: t.visit, url: selectedCreator.url }]).map(channel => <a key={channel.url} href={channel.url} target="_blank" rel="noopener noreferrer">{channel.label} ↗</a>)}</div>
           <Appreciation creator={selectedCreator} voting={voting} language={language}/>
           <VotingNotice voting={voting} language={language}/>
         </header>
         <article className="gv-portrait-story">
           <p className="gv-eyebrow">{t.profile}</p>
-          <h2>{t.journey}</h2>
+          <h2>{selectedCreator.editorialTitle?.[language]||t.journey}</h2>{selectedCreator.openingThought?.[language]&&<blockquote className="gv-opening-thought">{selectedCreator.openingThought[language]}</blockquote>}
           {(selectedCreator.bio?.[language] || selectedCreator.focus[language]).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           {selectedCreator.sources?.length > 0 && <details className="gv-portrait-sources"><summary>{t.sources}</summary><ul>{selectedCreator.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></li>)}</ul></details>}
         </article>
@@ -93,7 +93,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
           {creators.map(c => <article className="gv-card" key={c.id}>
             <span className="gv-initials" aria-hidden="true">{c.initials}</span>
             <h3>{portraitsEnabled?<a className="gv-profile-trigger" href={`/global-voices/${c.id}`} onClick={event => navigate(event, c.id)}>{c.name}</a>:c.name}</h3>
-            <p>{c.focus[language]}</p>
+            {c.editorialTitle?.[language]&&<p className="gv-editorial-title">{c.editorialTitle[language]}</p>}<p>{c.focus[language]}</p>
             <Appreciation creator={c} voting={voting} language={language}/>
             {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{t.visit} <span aria-hidden="true">↗</span></a>}
           </article>)}
