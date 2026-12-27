@@ -67,7 +67,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
   const status = statusMessage && <div role="status"><p>{statusMessage}</p>{loadState === "error" && <button type="button" onClick={onRetry}>{language === "sr" ? "Pokušaj ponovo" : "Try again"}</button>}</div>;
   const artRoute = readArtRoute();
   if (artRoute) return <ArtReader key={artRoute.slug+":"+artRoute.requestedLanguage} language={language} {...artRoute}/>;
-  if(loadState==="disabled")return <section className="global-voices"><h1>{language==="sr"?"Sadržaj nije dostupan.":"Content unavailable."}</h1><a href="/">{language==="sr"?"Nazad na PlayNice":"Back to PlayNice"}</a></section>;
+  if(loadState==="disabled")return <section className="global-voices gv-unavailable" aria-labelledby="gv-unavailable-title"><h1 id="gv-unavailable-title">{language==="sr"?"Sadržaj nije dostupan.":"Content unavailable."}</h1><a className="gv-back" href="/">{language==="sr"?"Nazad na PlayNice":"Back to PlayNice"}</a></section>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>

@@ -176,7 +176,7 @@ function HeaderNext({
       { key: "sets", label: copy.sets, action: onDiscoverySets },
       { key: "why", label: copy.why, action: onWhyPlayNice },
       { key: "scent", label: copy.scent, action: onScentRequest },
-      { key: "global-voices", label: "Global Voices", action: onGlobalVoices }
+      ...(typeof onGlobalVoices === "function" ? [{ key: "global-voices", label: "Global Voices", action: onGlobalVoices }] : [])
     ],
     [copy, onDiscoverySets, onHowItWorks, onScentRequest, onWhyPlayNice, onGlobalVoices]
   );

@@ -49,6 +49,7 @@ import {
   getJournalSeoDescription,
   getJournalStructuredData,
 } from "./app/seo/journalSeo";
+import { useGlobalVoicesNavigation } from "./features/global-voices/useGlobalVoicesNavigation";
 import { useGlobalVoicesProfiles } from "./features/global-voices/useGlobalVoicesProfiles";
 import { getAppSeoMetadata } from "./app/seo/appSeo";
 import {readArtRoute} from "./features/global-voices/artRoutes";
@@ -347,6 +348,7 @@ const getInitialShopState = () => {
   ========================================= */
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
+  const gvNavigationEnabled = useGlobalVoicesNavigation();
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
   const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
   const [category, setCategory] = useState(initialShopState.category);
@@ -5333,7 +5335,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       onJournal={handleJournalOpen}
       onCommunity={() => goToHomeSection(".community-requests-section")}
       onExhibition={() => switchView("exhibition")}
-      onGlobalVoices={() => switchView("global-voices")}
+      onGlobalVoices={gvNavigationEnabled ? () => switchView("global-voices") : undefined}
       discoverModalActive={howItWorksOpen || storyOpen}
       onCart={toggleCartOverlay}
       onWishlist={() => setPrivateSelectionOpen(true)}
