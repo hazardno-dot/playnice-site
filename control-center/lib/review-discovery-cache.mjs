@@ -4,15 +4,16 @@ export function restoreCache(rows,channels,now=Date.now()){
  const state={};const ttl=21*86400000;
  for(const channel of channels.filter(c=>c.status==="resolved")){
   const pages=new Map(rows.filter(r=>r.creator_id===channel.creatorId&&Number.isFinite(Date.parse(r.fetched_at))&&Date.parse(r.fetched_at)>now-ttl&&Date.parse(r.fetched_at)<=now+60000).map(r=>[r.cursor_key,r]));
-  let cursor=ROOT_CURSOR;const seen=new Set(),items=new Map();let oldest=null,complete=false;
+  let cursor=ROOT_CURSOR;const seen=new Set(),items=new Map();let oldest=null,complete=false,invalid=false;
   while(pages.has(cursor)&&!seen.has(cursor)){
    const row=pages.get(cursor),p=row.payload;
+   if(p?.nextPageToken===ROOT_CURSOR||seen.has(p?.nextPageToken)||p?.nextPageToken===cursor){invalid=true;break;}
    if(p?.channel?.creatorId!==channel.creatorId||p.channel.channelId!==channel.channelId||!Array.isArray(p.items)||p.items.length>50||!(p.nextPageToken===null||typeof p.nextPageToken==="string"&&/^[A-Za-z0-9_=-]{1,512}$/.test(p.nextPageToken)))break;
    seen.add(cursor);oldest=oldest===null?Date.parse(row.fetched_at):Math.min(oldest,Date.parse(row.fetched_at));
    for(const v of p.items)if(typeof v?.id==="string"&&/^[A-Za-z0-9_-]{11}$/.test(v.id))items.set(v.id,v);
    if(!p.nextPageToken){complete=true;cursor=null;break;}cursor=p.nextPageToken;
   }
-  if(seen.size&&!seen.has(cursor))state[channel.creatorId]={channel,items:[...items.values()],nextPageToken:cursor,complete,oldestFetchedAt:oldest};
+  if(!invalid&&seen.size&&!seen.has(cursor))state[channel.creatorId]={channel,items:[...items.values()],nextPageToken:cursor,complete,oldestFetchedAt:oldest};
  }
  return state;
 }

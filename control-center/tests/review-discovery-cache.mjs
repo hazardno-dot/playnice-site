@@ -8,4 +8,7 @@ assert.equal(restoreCache([next],[channel],now)[channel.creatorId],undefined);
 assert.equal(restoreCache([root,page("next",null,"bcdefghijkl",22*86400000)],[channel],now)[channel.creatorId].complete,false);
 assert.equal(restoreCache([root,next],[{...channel,channelId:"different"}],now)[channel.creatorId],undefined);
 assert.equal(restoreCache([root,page("next",ROOT_CURSOR,"bcdefghijkl")],[channel],now)[channel.creatorId],undefined);
+assert.equal(restoreCache([root,page("next","next","bcdefghijkl")],[channel],now)[channel.creatorId],undefined);
+assert.equal(restoreCache([root,page("next","third","bcdefghijkl"),page("third","next","cdefghijklm")],[channel],now)[channel.creatorId],undefined);
+assert.equal(restoreCache([root],[channel],now)[channel.creatorId].nextPageToken,"next");
 console.log("PASS: cache restores contiguous fresh pages, rejects gaps, stale pages, changed channels and cycles");
