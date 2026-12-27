@@ -1,7 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {products} from "@shop/data/products/index.js";
 import {supabase} from "./supabase";
-import ReviewDiscoveryPilot from "./ReviewDiscoveryPilot";
 import {originalSource} from "@shop/features/global-voices/reviewSource.cjs";
 
 const connectionFields="id,creator_id,product_slug,title,source_url,platform,content_type,content_language,status,show_portrait,show_pdp,placement_type,editorial_priority,verified_at,updated_at";
@@ -92,7 +91,6 @@ export default function FragranceConnectionsManager({creator}){
  const selectConnection=c=>{if(busy||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):defaults);setNotice("");setError("");};
  return <div className="cc-gv-connections">
   <div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>
-  <ReviewDiscoveryPilot/>
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {!snapshot?<p role="status">{error?"Unable to load. Use Refresh to retry.":"Loading connections…"}</p>:<>
    <div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
