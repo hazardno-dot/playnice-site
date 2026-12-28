@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {CHANNELS,resolveChannels} from "../lib/review-discovery-channels.mjs";
+import {createHandler} from "../server/review-discovery-channels.js";
+assert.equal(CHANNELS.length,9);assert.equal(new Set(CHANNELS.map(c=>c.creatorId)).size,9);
+const fakeId="UC"+"a".repeat(22),fakeId2="UC"+"b".repeat(22),fakeId3="UC"+"c".repeat(22);
+const item=id=>({id,snippet:{title:"Fixture"},contentDetails:{relatedPlaylists:{uploads:"UU"+id.slice(2)}}});
+let calls=0;
+const f=async(url,opts)=>{calls++;const u=new URL(url);assert.equal(u.hostname,"www.googleapis.com");assert.equal(opts.headers["X-Goog-Api-Key"],"secret");assert.ok(!url.includes("secret"));const id=u.searchParams.get("id"),h=u.searchParams.get("forHandle");const c=CHANNELS.find(c=>c.handle===h);return {ok:true,json:async()=>({items:id?id.split(",").map(item):[item(c.id||(c.creatorId==="gents-scents"?fakeId:c.creatorId==="the-tanya-sway"?fakeId3:fakeId2))]})};};
+const r=await resolveChannels(f,"secret");assert.equal(calls,7);assert.equal(r.filter(x=>x.status==="resolved").length,9);assert.equal(r.find(x=>x.creatorId==="the-tanya-sway").channelId,fakeId3);assert.ok(r.every(x=>x.ownershipVerified===false));
+const conflict=await resolveChannels(async(url,opts)=>{const u=new URL(url);if(u.searchParams.get("forHandle")==="@eauderica")return {ok:true,json:async()=>({items:[item(fakeId)]})};return f(url,opts);},"secret");assert.equal(conflict.find(x=>x.creatorId==="eau-derica").status,"source_conflict");
+let status;const res={setHeader(){},status(n){status=n;return this;},json(){}};await createHandler({fetcher:()=>{throw Error("unexpected upstream call");},env:{}})({method:"POST",headers:{}},res);assert.equal(status,401);
+console.log("PASS: curated channel registry, bounded lookups, source conflicts, missing source, admin gate");
