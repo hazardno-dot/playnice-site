@@ -19,7 +19,7 @@ const connectionPayload=c=>Object.fromEntries(Object.keys(defaults).map(k=>[k,c[
 const safeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:null;}catch{return null;}};
 const sourceIdentity=(value,platform)=>{const valid=originalSource(value,platform);if(!valid)return "";if(platform!=="youtube")return valid;const u=new URL(valid);return u.pathname==="/watch"?u.searchParams.get("v"):u.pathname.split("/").filter(Boolean).at(-1);};
 const choices=values=>values.map(x=><option key={x} value={x}>{label(x)}</option>);
-export default function FragranceConnectionsManager({creator,initialDraft=null,onNavigationGuard,discoveryMode=false}){
+export default function FragranceConnectionsManager({creator,initialDraft=null,onNavigationGuard,onDraftSaved,discoveryMode=false}){
  const pendingDraft=useRef(initialDraft);
  const [snapshot,setSnapshot]=useState(null);
  const [revision,setRevision]=useState(0);
@@ -91,7 +91,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   if(!editing&&snapshot.connections.some(c=>c.product_slug===payload.product_slug&&c.platform===payload.platform&&sourceIdentity(c.source_url,c.platform)===sourceIdentity(url,payload.platform)))throw Error("This connection already exists. Edit the existing record.");
   const q=editing?supabase.from("gv_fragrance_connections").update(payload).eq("id",editing.id).eq("updated_at",editing.updated_at):supabase.from("gv_fragrance_connections").insert({...payload,creator_id:creator.id});
   const {data,error}=await q.select(connectionFields).maybeSingle();if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
-  if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");}
+  if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");if(discoveryMode)onDraftSaved?.(data);}
  });};
  const deleteConnection=()=>{if(!snapshot||!editing||discoveryMode||lock.current)return;
   const target=editing;
