@@ -10,6 +10,24 @@
         "platform": "youtube",
         "contentType": "mention",
         "placementType": "editorial"
+      },
+      {
+        "id": "793d6085-8bfc-460c-9844-b0d6e9849ba4",
+        "creatorId": "curlyfragrance",
+        "creatorName": "CurlyFragrance",
+        "productSlug": "sospiro-il-padrino",
+        "platform": "youtube",
+        "contentType": "mention",
+        "placementType": "editorial"
+      },
+      {
+        "id": "f8d1a864-2185-4959-be35-689f7475d149",
+        "creatorId": "ag-fragrances",
+        "creatorName": "AG Fragrances",
+        "productSlug": "sospiro-il-padrino",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
       }
     ]
   }
