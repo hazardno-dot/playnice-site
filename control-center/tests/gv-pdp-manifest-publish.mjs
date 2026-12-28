@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {buildManifest,catalogFromSource,createHandler} from "../server/publish-gv-pdp-manifest.js";
+const flags={master_enabled:true,portraits_enabled:true,pdp_enabled:true};
+const catalog=catalogFromSource('export const products=[{slug:"test"}];');
+const profiles=[{id:"creator",name:"Creator"}];
+const row={id:"12345678-1234-1234-1234-123456789abc",creator_id:"creator",product_slug:"test",source_url:"https://www.youtube.com/watch?v=GPC1h9X3GfM",platform:"youtube",content_type:"review",placement_type:"editorial",editorial_priority:50,verified_at:"2026-12-28T00:00:00Z",status:"published",show_pdp:true};
+const result=buildManifest([row],profiles,catalog,flags);
+assert.equal(result.products.test.length,1);assert.equal(result.products.test[0].url,undefined);assert(!JSON.stringify(result).includes("youtube.com"));
+assert.deepEqual(buildManifest([row],profiles,catalog,{...flags,master_enabled:false}).products,{});
+assert.deepEqual(buildManifest([{...row,status:"draft"}],profiles,catalog,flags).products,{});
+assert.deepEqual(buildManifest([row],[],catalog,flags).products,{});
+assert.deepEqual(buildManifest([{...row,source_url:"https://evil.example/watch?v=GPC1h9X3GfM"}],profiles,catalog,flags).products,{});
+let status;const res={setHeader(){},status(n){status=n;return this;},json(){}};
+await createHandler({fetcher:()=>{throw Error("No network expected");}})({method:"POST",headers:{}},res);assert.equal(status,401);
+console.log("PASS manifest projection, flags, original source and authentication");
