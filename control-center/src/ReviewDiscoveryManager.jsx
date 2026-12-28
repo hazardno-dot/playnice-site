@@ -12,7 +12,7 @@ import {globalCandidateProposal} from "../lib/external-creator-registry.mjs";
 import GlobalYouTubeSearch from "./GlobalYouTubeSearch";
 import FragranceConnectionsManager from "./FragranceConnectionsManager";
 const catalogIndex=buildCatalogIndex(products);
-export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
+export default function ReviewDiscoveryManager({creators,onNavigationGuard,onExternalRegistered}){
  const [proposal,setProposal]=useState(null);
  const editorGuard=useRef(null);
  const draftRef=useRef(null);
@@ -44,6 +44,7 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
   }
   if(!creator)throw Error("Creator not available in editorial workspace.");
   if(!mounted.current)return;
+  if(creator.creator_type==="external")onExternalRegistered?.(creator);
   candidateTrigger.current=trigger;setProposal({...next,creator});setError("");
  }
  function closeCandidate(){if(editorGuard.current&&!editorGuard.current())return;setProposal(null);candidateTrigger.current?.focus();}

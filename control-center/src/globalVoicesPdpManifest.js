@@ -7,7 +7,9 @@ export async function exportPublishedPdpManifest(supabase){
  if(!flags.data.master_enabled||!flags.data.portraits_enabled||!flags.data.pdp_enabled)return result;
  const profiles=await supabase.from("gv_creators").select("id,name").eq("editorial_status","published");
  if(profiles.error)throw profiles.error;
- const names=new Map(profiles.data.map(p=>[p.id,p.name]));
+ const ext=await supabase.from("gv_public_pdp_sources").select("id,name");
+ if(ext.error&&ext.error.code!=="PGRST205"&&ext.error.code!=="42P01")throw ext.error;
+ const names=new Map([...profiles.data,...(ext.data||[])].map(p=>[p.id,p.name]));
  const catalog=new Set(products.map(p=>p.slug));
  for(let offset=0;;offset+=500){
   const q=await supabase.from("gv_fragrance_connections").select("id,creator_id,product_slug,source_url,platform,content_type,placement_type,editorial_priority,verified_at").eq("status","published").eq("show_pdp",true).not("verified_at","is",null).order("editorial_priority").order("id").range(offset,offset+499);

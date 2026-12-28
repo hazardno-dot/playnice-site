@@ -37,6 +37,7 @@ module.exports=async function handler(req,res){
   if(!profileRes.ok)throw Error("Profiles unavailable");
   const profiles=await profileRes.json();
   if(!Array.isArray(profiles))throw Error("Invalid profiles");
+  if(hasProduct){const ext=await fetch(SUPABASE_URL+"/rest/v1/gv_public_pdp_sources?select=id,name&limit=1000",{headers,signal:controller.signal});if(ext.ok){const extra=await ext.json();if(!Array.isArray(extra)||extra.length>=1000)throw Error("External projection invalid");profiles.push(...extra);}else if(ext.status!==404)throw Error("External projection unavailable");}
   const names=new Map(profiles.filter(p=>p&&ids.includes(p.id)&&typeof p.name==="string"&&p.name.trim()).map(p=>[p.id,p.name]));
   const connections=valid.filter(row=>names.has(row.creator_id)).map(row=>({id:row.id,creatorId:row.creator_id,creatorName:names.get(row.creator_id),productSlug:row.product_slug,title:row.title.trim(),url:safeUrl(row.source_url),platform:row.platform,contentType:row.content_type,language:row.content_language,placementType:row.placement_type}));
   return res.status(200).json({placement,connections:placement==="pdp"?connections.slice(0,3):connections,truncated:placement==="portrait"&&rows.length>100});

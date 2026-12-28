@@ -80,6 +80,7 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
    if(state.master_enabled&&state.portraits_enabled&&state.pdp_enabled){
     for(let offset=0;offset<10000;offset+=500){const batch=await read("gv_fragrance_connections",{select:"id,creator_id,product_slug,source_url,platform,content_type,placement_type,editorial_priority,verified_at,status,show_pdp",status:"eq.published",show_pdp:"eq.true",verified_at:"not.is.null",order:"editorial_priority.asc,id.asc",limit:"500",offset:String(offset)});rows.push(...batch);if(batch.length<500)break;if(offset===9500)throw Error("Projection too large");}
     profiles=await read("gv_public_profiles",{select:"id,name",limit:"1000"});if(profiles.length>=1000)throw Error("Profile projection too large");
+    const ext=await sb("/rest/v1/gv_public_pdp_sources?select=id,name&limit=1000",publicHeaders);if(ext.ok){const extra=await ext.json();if(!Array.isArray(extra)||extra.length>=1000)throw Error("External projection invalid or too large");profiles.push(...extra);}else if(ext.status!==404)throw Error("External projection unavailable");
    }
    if(JSON.stringify(state)!==JSON.stringify(await flags()))return send(409,{error:"Launch settings changed. Prepare again."});
    const manifest=buildManifest(rows,profiles,catalog,state);const content=serialize(manifest);const fingerprint=digest(main+"\n"+content);
