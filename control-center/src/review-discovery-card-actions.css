@@ -1,0 +1,17 @@
+/* Review Discovery: keep each candidate's actions in one right-aligned column. */
+.cc-gv-discovery-candidates.cc-gv-discovery-compact article.cc-gv-candidate-card {
+ display:grid; grid-template-columns:minmax(0,1fr) 132px; column-gap:16px; row-gap:4px; align-items:start;
+}
+.cc-gv-candidate-info,.cc-gv-candidate-match {min-width:0;overflow-wrap:anywhere;}
+.cc-gv-candidate-info > strong,.cc-gv-candidate-info > small,.cc-gv-candidate-match > strong,.cc-gv-candidate-match > small {display:block;}
+.cc-gv-candidate-actions {display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:5px;min-width:0;}
+.cc-gv-discovery-candidates article.cc-gv-candidate-card button.cc-gv-candidate-exclude {
+ width:24px;height:24px;min-width:24px;min-height:24px;padding:0;line-height:1;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;font-size:16px;font-weight:400;
+}
+.cc-gv-candidate-actions > a {white-space:nowrap;text-align:right;}
+.cc-gv-discovery-candidates article.cc-gv-candidate-card button.cc-gv-candidate-prepare {justify-self:end;align-self:start;white-space:nowrap;}
+.cc-gv-candidate-match {border-top:1px solid rgba(180,154,101,.12);padding-top:4px;}
+@media(max-width:560px){
+ .cc-gv-discovery-candidates.cc-gv-discovery-compact article.cc-gv-candidate-card {grid-template-columns:minmax(0,1fr) 112px;column-gap:8px;}
+ .cc-gv-candidate-actions > a {white-space:normal;}
+}
