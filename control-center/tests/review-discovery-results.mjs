@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {resultPage,candidateKey,matchInChunks} from "../lib/review-discovery-results.mjs";
+const rows=Array.from({length:668},(_,i)=>({creatorId:"a",id:String(i)}));
+assert.equal(resultPage(rows,new Set(),1).items.length,25);
+assert.equal(resultPage(rows,new Set(),99).current,27);
+assert.equal(resultPage(rows,new Set([candidateKey(rows[0])]),1).count,667);
+assert.equal(resultPage(rows,new Set(),1).count,668);
+let yields=0;assert.equal((await matchInChunks(rows,x=>x,()=>true,async()=>{yields++;})).length,668);assert.equal(yields,67);
+assert.equal(await matchInChunks(rows,x=>x,()=>false),null);
+console.log("PASS discovery pagination, exclusions, restore and cooperative matching");

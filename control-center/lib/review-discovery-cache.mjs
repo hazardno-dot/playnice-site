@@ -18,8 +18,8 @@ export function restoreCache(rows,channels,now=Date.now()){
  return state;
 }
 export async function loadCache(client,channels){
- const all=[];for(let offset=0;offset<10000;offset+=100){
-  const {data,error}=await client.from("gv_discovery_cache_pages").select("creator_id,cursor_key,payload,fetched_at").order("creator_id").order("cursor_key").range(offset,offset+99);
+ const ids=channels.filter(c=>c.status==="resolved").map(c=>c.creatorId);if(!ids.length)return {};const all=[];for(let offset=0;offset<10000;offset+=100){
+  const {data,error}=await client.from("gv_discovery_cache_pages").select("creator_id,cursor_key,payload,fetched_at").in("creator_id",ids).order("creator_id").order("cursor_key").range(offset,offset+99);
   if(error)throw Error("Persistent cache unavailable.");all.push(...data);if(data.length<100)return restoreCache(all,channels);
  }throw Error("Cache page limit reached.");
 }
