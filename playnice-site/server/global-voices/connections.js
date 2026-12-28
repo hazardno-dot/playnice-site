@@ -22,15 +22,18 @@ module.exports=async function handler(req,res){
   const q=new URLSearchParams({select:fields,status:"eq.published",order:"editorial_priority.asc,id.asc",verified_at:"not.is.null",limit:"101"});
   q.set(hasCreator?"creator_id":"product_slug","eq."+(hasCreator?creator:product));
   q.set(hasCreator?"show_portrait":"show_pdp","eq.true");
-  const response=await fetch(SUPABASE_URL+"/rest/v1/gv_fragrance_connections?"+q,{headers,signal:controller.signal});
+  const profileQuery=new URLSearchParams({select:"id,name"});
+  if(hasCreator)profileQuery.set("id","eq."+creator);
+  const [response,profileRes]=await Promise.all([
+   fetch(SUPABASE_URL+"/rest/v1/gv_fragrance_connections?"+q,{headers,signal:controller.signal}),
+   fetch(SUPABASE_URL+"/rest/v1/gv_public_profiles?"+profileQuery,{headers,signal:controller.signal})
+  ]);
   if(!response.ok)throw Error("Connections unavailable");
   const rows=await response.json();
   if(!Array.isArray(rows))throw Error("Invalid response");
   const valid=rows.filter(row=>row&&uuid(row.id)&&slug(row.creator_id,100)&&slug(row.product_slug,160)&&row.status==="published"&&Number.isInteger(row.editorial_priority)&&row.editorial_priority>=1&&row.editorial_priority<=100&&typeof row.verified_at==="string"&&Number.isFinite(Date.parse(row.verified_at))&&(hasCreator?row.creator_id===creator&&row.show_portrait===true:row.product_slug===product&&row.show_pdp===true)&&originalSource(row.source_url,row.platform)&&typeof row.title==="string"&&row.title.trim()&&row.title.length<=180&&platforms.includes(row.platform)&&types.includes(row.content_type)&&typeof row.content_language==="string"&&/^[a-zA-Z0-9-]{2,12}$/.test(row.content_language)&&["editorial","reciprocal"].includes(row.placement_type)).slice(0,100);
   if(!valid.length)return res.status(200).json({placement,connections:[],truncated:rows.length>100});
   const ids=[...new Set(valid.map(row=>row.creator_id))];
-  const profileQuery=new URLSearchParams({select:"id,name",id:"in.("+ids.join(",")+")"});
-  const profileRes=await fetch(SUPABASE_URL+"/rest/v1/gv_public_profiles?"+profileQuery,{headers,signal:controller.signal});
   if(!profileRes.ok)throw Error("Profiles unavailable");
   const profiles=await profileRes.json();
   if(!Array.isArray(profiles))throw Error("Invalid profiles");

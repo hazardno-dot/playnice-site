@@ -2,6 +2,9 @@ import React,{useEffect,useMemo,useState,useRef} from "react";
 import {TrackedConnection,useVoicesAnalytics,trackVoicesOutbound} from "./voicesAnalytics";
 import {products} from "../../data/products";
 import "./FragranceConnections.css";
+import {requestConnections,takeInitialPdp} from "./connectionRequest";
+import {publishedPdpSeed} from "./publishedPdpSeed";
+import {pendingPdpVisual} from "./pdpRevalidation";
 
 const catalog=new Map(products.map(p=>[p.slug,p]));
 const EMPTY=Object.freeze([]);
@@ -22,18 +25,19 @@ function safeUrl(value){
 export function useFragranceConnections(placement,slug){
  const [snapshot,setSnapshot]=useState(initial);
  const [revision,setRevision]=useState(0);
+ const [seedExpired,setSeedExpired]=useState(false);
+ const firstRequest=useRef(null);
  const key=slug&&(placement==="portrait"||placement==="pdp")?JSON.stringify([placement,slug,revision]):null;
  useEffect(()=>{
   if(!key){setSnapshot(initial);return;}
   let active=true;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),6500);
-  setSnapshot({key,rows:EMPTY,truncated:false,state:"loading"});
+  setSnapshot(old=>pendingPdpVisual(old,placement,slug,revision)?old:{key,rows:EMPTY,truncated:false,state:"loading"});
+  if(revision===0&&placement==="pdp"&&firstRequest.current?.key!==key)firstRequest.current={key,promise:takeInitialPdp(placement,slug)};
+  const boot=firstRequest.current?.key===key?firstRequest.current.promise:null;
   (async()=>{try{
-   const query=new URLSearchParams({[placement==="portrait"?"creator":"product"]:slug});
-   const response=await fetch("/api/global-voices-connections?"+query,{signal:controller.signal,cache:"no-store",credentials:"same-origin"});
-   if(!response.ok)throw Error("Unavailable");
-   const payload=await response.json();
+   const payload=await (boot||requestConnections(placement,slug,controller.signal));
    if(payload?.placement!==placement||!Array.isArray(payload.connections))throw Error("Invalid response");
    const seen=new Set();
    const rows=payload.connections.filter(row=>{
@@ -46,8 +50,12 @@ export function useFragranceConnections(placement,slug){
   })();
   return()=>{active=false;clearTimeout(timeout);controller.abort();};
  },[key,placement,slug]);
- const current=key&&snapshot.key===key?snapshot:initial;
- return {...current,retry:()=>setRevision(n=>n+1)};
+ useEffect(()=>{if(placement!=="pdp")return;const timer=setTimeout(()=>setSeedExpired(true),1000);return()=>clearTimeout(timer);},[placement]);
+ useEffect(()=>{if(placement!=="pdp")return;const refresh=()=>{if(document.visibilityState==="visible"){setSeedExpired(true);setRevision(n=>n+1);}};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[placement]);
+ const pending=pendingPdpVisual(snapshot,placement,slug,revision);
+ const current=key&&snapshot.key===key?snapshot:pending||initial;
+ const seed=placement==="pdp"&&!seedExpired&&revision===0&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
+ return {...current,...(seed.length?{rows:seed,state:"ready",previewSeed:true}:{}),retry:()=>setRevision(n=>n+1)};
 }
 export default function FragranceConnections({creatorId,language="en"}){
  const lang=language==="sr"?"sr":"en";

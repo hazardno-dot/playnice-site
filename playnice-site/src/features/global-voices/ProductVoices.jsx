@@ -13,21 +13,21 @@ function PlatformIcon({platform}){
 export default function ProductVoices({productSlug,language="en"}){
  const lang=language==="sr"?"sr":"en";
  const sr=lang==="sr";
- const {rows,state}=useFragranceConnections("pdp",productSlug);
+ const {rows,state,previewSeed}=useFragranceConnections("pdp",productSlug);
  const seenImpressions=useRef(new Set());
- const analyticsEnabled=useVoicesAnalytics(state==="ready"&&rows.length>0);
+ const analyticsEnabled=useVoicesAnalytics(!previewSeed&&state==="ready"&&rows.length>0);
  if(state!=="ready"||!rows.length)return null;
  return <div className="pn-product-voices" role="group" aria-label={sr?"Global Voices — nezavisni sadržaj":"Global Voices — independent content"}>
   
-  <ul>{rows.slice(0,3).map(row=>{
+  <div className="pn-pv-rail"><span className="pn-pv-label">{sr?<>VIDEO<br/>KREATORA</>:<>CREATOR<br/>VIDEOS</>}</span><ul>{rows.slice(0,3).map(row=>{
    const description=row.creatorName+" — "+platformNames[row.platform]+" · "+types[lang][row.contentType];
    return <TrackedConnection key={row.id} connectionId={row.id} placement="pdp" enabled={analyticsEnabled} seen={seenImpressions}>
-    <a className="pn-pv-avatar" onTouchStart={event=>event.stopPropagation()} onTouchMove={event=>event.stopPropagation()} onTouchEnd={event=>event.stopPropagation()} onTouchCancel={event=>event.stopPropagation()} href={row.url} title={description} aria-label={description+" — "+row.title} onClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} onAuxClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"}>
+    <a className="pn-pv-avatar" onTouchStart={event=>event.stopPropagation()} onTouchMove={event=>event.stopPropagation()} onTouchEnd={event=>event.stopPropagation()} onTouchCancel={event=>event.stopPropagation()} href={previewSeed?undefined:row.url} aria-disabled={previewSeed||undefined} title={description} aria-label={previewSeed?description:description+" — "+row.title} onClick={event=>{if(previewSeed){event.preventDefault();return;}trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled);}} onAuxClick={event=>trackVoicesOutbound(event,row.id,"pdp",analyticsEnabled)} target="_blank" rel={row.placementType==="reciprocal"?"sponsored nofollow noopener noreferrer":"noopener noreferrer"}>
      <span className="pn-pv-monogram" aria-hidden="true">{monogram(row)}</span><span className="pn-pv-platform" data-platform={row.platform} aria-hidden="true"><PlatformIcon platform={row.platform}/></span>
     </a>
     {row.placementType==="reciprocal"&&<small className="pn-pv-disclosure">{sr?"Uzajamna promocija":"Reciprocal promotion"}</small>}
    </TrackedConnection>;
-  })}</ul>
-  <p className="pn-pv-note">{sr?"Nezavisni sadržaj · bez preporuke PlayNicea":"Independent content · no PlayNice endorsement"}</p>
+  })}</ul></div>
+  <p className="pn-pv-note">{sr?"Video sadržaj kreatora ne podrazumeva njihovu preporuku PlayNicea.":"Creator videos do not imply endorsement of PlayNice."}</p>
  </div>;
 }

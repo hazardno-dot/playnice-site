@@ -1,4 +1,5 @@
 const ROUTES = {
+  "publish-gv-pdp-manifest": () => import("../server/publish-gv-pdp-manifest.js"),
   "review-discovery-global": () => import("../server/review-discovery-global.js"),
   "review-discovery-videos": () => import("../server/review-discovery-videos.js"),
   "review-discovery-channels": () => import("../server/review-discovery-channels.js"),

@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {products} from "@shop/data/products/index.js";
 import {supabase} from "./supabase";
+import {exportPublishedPdpManifest} from "./globalVoicesPdpManifest";
 import {originalSource} from "@shop/features/global-voices/reviewSource.cjs";
 
 const connectionFields="id,creator_id,product_slug,title,source_url,platform,content_type,content_language,status,show_portrait,show_pdp,placement_type,editorial_priority,verified_at,updated_at";
@@ -25,6 +26,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
  const [revision,setRevision]=useState(0);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const [manifestPr,setManifestPr]=useState("");
  const [policy,setPolicy]=useState(policyDefaults);
  const [draft,setDraft]=useState(defaults);
  const [editing,setEditing]=useState(null);
@@ -102,12 +104,14 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
    if(active.current){setSnapshot(s=>({...s,connections:s.connections.filter(c=>c.id!==target.id)}));setDraft(defaults);setEditing(null);setNotice("Connection deleted. PDP allocation recalculated.");}
   });
  };
+ const exportManifest=()=>run(async()=>{const manifest=await exportPublishedPdpManifest(supabase);const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)+"\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="publishedPdpManifest.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice("Published visual manifest exported. Storefront deployment required to update visual hints.");});
+ const publishManifest=()=>run(async()=>{const {data,error}=await supabase.auth.getSession();if(error||!data.session?.access_token)throw Error("Admin session required.");const request=async body=>{const response=await fetch("/api/publish-gv-pdp-manifest",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},body:JSON.stringify(body)});const payload=await response.json();if(!response.ok)throw Error(payload.error||"Manifest publishing failed.");return payload;};const prepared=await request({action:"prepare"});if(prepared.unchanged){setNotice("PDP manifest already matches main. No deployment required.");return;}if(!window.confirm("Prepare one draft PR for "+prepared.connections+" connections across "+prepared.products+" fragrances? Review and merge separately."))return;const published=await request({action:"publish",fingerprint:prepared.fingerprint});setNotice(published.unchanged?"Manifest unchanged.":"Draft manifest PR #"+published.pr_number+" created. Review in GitHub before merge.");if(published.pr_url)setManifestPr(published.pr_url);});
  const filtered=(snapshot?.connections||[]).filter(c=>(filter==="all"||c.status===filter)&&[c.title,productBySlug.get(c.product_slug)?.name,c.product_slug].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const selectConnection=c=>{if(busy||discoveryMode||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):defaults);setNotice("");setError("");};
  return <div className="cc-gv-connections">
-  {!discoveryMode&&<div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>}
+  {!discoveryMode&&<div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={exportManifest}>Export PDP manifest</button><button type="button" disabled={busy||policyDirty||draftDirty} onClick={publishManifest}>Publish PDP manifest</button><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>}
   {discoveryMode&&<p role="status">Discovery candidate. Confirm language, content type and exact fragrance. Save as draft only; publishing remains in Fragrance Connections.</p>}
-  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{!discoveryMode&&manifestPr&&<a href={manifestPr} target="_blank" rel="noopener noreferrer">Open manifest PR ↗</a>}
   {!snapshot?<p role="status">{error?"Unable to load connections. Close and retry.":"Loading connections…"}</p>:<>
    {!discoveryMode&&<><div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
    <form className="cc-gv-editor cc-gv-promotion" onSubmit={savePolicy}>
