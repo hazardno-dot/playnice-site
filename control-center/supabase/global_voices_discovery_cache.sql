@@ -1,4 +1,4 @@
--- DRAFT: apply only after isolated QA and explicit release approval.
+-- Applied in Supabase migration history: 20261227233027 global_voices_discovery_cache. Do not reapply to production.
 -- Existing pg_cron required. Per-admin cache, independent of editorial records.
 begin;
 create table public.gv_discovery_cache_pages (
