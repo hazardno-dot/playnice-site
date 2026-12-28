@@ -22,6 +22,8 @@ const safeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&!
 const sourceIdentity=(value,platform)=>{const valid=originalSource(value,platform);if(!valid)return "";if(platform!=="youtube")return valid;const u=new URL(valid);return u.pathname==="/watch"?u.searchParams.get("v"):u.pathname.split("/").filter(Boolean).at(-1);};
 const choices=values=>values.map(x=><option key={x} value={x}>{label(x)}</option>);
 export default function FragranceConnectionsManager({creator,initialDraft=null,onNavigationGuard,onDraftSaved,discoveryMode=false}){
+ const external=creator.creator_type==="external";
+ const emptyDraft=useMemo(()=>({...defaults,show_portrait:!external}),[external]);
  const pendingDraft=useRef(initialDraft);
  const [snapshot,setSnapshot]=useState(null);
  const [revision,setRevision]=useState(0);
@@ -34,7 +36,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
  const [manifestRequesting,setManifestRequesting]=useState(false);
  const [manifestRefresh,setManifestRefresh]=useState(0);
  const [policy,setPolicy]=useState(policyDefaults);
- const [draft,setDraft]=useState(defaults);
+ const [draft,setDraft]=useState(emptyDraft);
  const [editing,setEditing]=useState(null);
  const [search,setSearch]=useState("");
  const [filter,setFilter]=useState("all");
@@ -54,18 +56,18 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
     const batch=q.data||[];all.push(...batch);if(batch.length<500)break;start+=500;
     if(!live)return;
    }
-   if(live){setSnapshot({policy:p.data,connections:all});setPolicy(p.data?policyPayload(p.data):policyDefaults);setDraft(pendingDraft.current?{...defaults,...pendingDraft.current}:defaults);if(!discoveryMode)pendingDraft.current=null;setEditing(null);}
+   if(live){setSnapshot({policy:p.data,connections:all});setPolicy(p.data?policyPayload(p.data):policyDefaults);setDraft(pendingDraft.current?{...emptyDraft,...pendingDraft.current}:emptyDraft);if(!discoveryMode)pendingDraft.current=null;setEditing(null);}
   }catch(e){if(live)setError(e.message||"Unable to load connections.");}})();
   return()=>{live=false;};
  },[creator.id,revision]);
  const policyDirty=!!snapshot&&JSON.stringify(policy)!==JSON.stringify(snapshot.policy?policyPayload(snapshot.policy):policyDefaults);
- const draftDirty=!!snapshot&&JSON.stringify(draft)!==JSON.stringify(editing?connectionPayload(editing):defaults);
+ const draftDirty=!!snapshot&&JSON.stringify(draft)!==JSON.stringify(editing?connectionPayload(editing):emptyDraft);
  useEffect(()=>{if(!policyDirty&&!draftDirty)return;const warn=e=>{e.preventDefault();e.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[policyDirty,draftDirty]);
  useEffect(()=>{if(!onNavigationGuard)return;onNavigationGuard(()=>!lock.current&&(!(policyDirty||draftDirty)||window.confirm("Discard unsaved connection or promotion changes?")));return()=>onNavigationGuard(null);},[onNavigationGuard,policyDirty,draftDirty]);
  const allocated=useMemo(()=>new Set((snapshot?.connections||[]).filter(c=>c.show_pdp).map(c=>c.product_slug)),[snapshot]);
  const savedMode=snapshot?.policy?.collaboration_status||"independent";
  const savedLimit=snapshot?.policy?.pdp_product_limit??10;
- const availablePdp=["pilot","proposed","agreed"].includes(savedMode)&&savedLimit>0;
+ const availablePdp=!external&&["pilot","proposed","agreed"].includes(savedMode)&&savedLimit>0;
  const verificationFields=new Set(["product_slug","title","source_url","platform","content_type","content_language","placement_type"]);
  const edit=(k,v)=>{setError("");setDraft(d=>({...d,[k]:v,...(verificationFields.has(k)&&d[k]!==v?{verified_at:null,status:d.status==="published"?"draft":d.status}:{})}));};
  const verify=()=>{if(!productBySlug.has(draft.product_slug)||!draft.title.trim()||!originalSource(draft.source_url.trim(),draft.platform)){setError("Choose a fragrance, title and valid original URL before verifying.");return;}if(window.confirm("Confirm that you checked the original public content, creator ownership, exact fragrance version and placement classification. This is editorial verification, not a commercial licence.")){setDraft(d=>({...d,verified_at:new Date().toISOString()}));setError("");}};
@@ -86,7 +88,8 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
  const saveConnection=e=>{e.preventDefault();if(!snapshot)return;run(async()=>{
   if(!productBySlug.has(draft.product_slug))throw Error("Select a fragrance from the current catalog.");
   const url=originalSource(draft.source_url.trim(),draft.platform);if(!url||url.length>700||!draft.title.trim())throw Error("Enter a title and an original HTTPS content URL matching the selected platform (not a profile or short redirect).");
-  if(!draft.show_portrait&&!draft.show_pdp)throw Error("Select at least one placement.");
+  if(external&&(draft.show_portrait||draft.show_pdp||draft.status==="published"||draft.placement_type!=="editorial"))throw Error("External connections remain private until PDP integration is enabled.");
+  if(!external&&!draft.show_portrait&&!draft.show_pdp)throw Error("Select at least one placement.");
   if(draft.show_pdp&&!availablePdp)throw Error("Save an enabled promotion policy first.");
   if(draft.placement_type==="reciprocal"&&savedMode!=="agreed")throw Error("Reciprocal placement requires an agreed collaboration.");
   const priority=Number(draft.editorial_priority);
@@ -107,26 +110,26 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   run(async()=>{
    const {data,error}=await supabase.from("gv_fragrance_connections").delete().eq("id",target.id).eq("creator_id",creator.id).eq("updated_at",target.updated_at).select("id").maybeSingle();
    if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
-   if(active.current){setSnapshot(s=>({...s,connections:s.connections.filter(c=>c.id!==target.id)}));setDraft(defaults);setEditing(null);setNotice("Connection deleted. PDP allocation recalculated.");}
+   if(active.current){setSnapshot(s=>({...s,connections:s.connections.filter(c=>c.id!==target.id)}));setDraft(emptyDraft);setEditing(null);setNotice("Connection deleted. PDP allocation recalculated.");}
   });
  };
  const exportManifest=()=>run(async()=>{const manifest=await exportPublishedPdpManifest(supabase);const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)+"\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="publishedPdpManifest.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice("Published visual manifest exported. Storefront deployment required to update visual hints.");});
  const publishManifest=()=>{if(manifestBlocking||lock.current)return;run(async()=>{const {data,error}=await supabase.auth.getSession();if(error||!data.session?.access_token)throw Error("Admin session required.");const request=async body=>{const response=await fetch("/api/publish-gv-pdp-manifest",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},body:JSON.stringify(body)});const payload=await response.json();if(!response.ok)throw Error(payload.error||"Manifest publishing failed.");return payload;};const prepared=await request({action:"prepare"});if(prepared.unchanged){setNotice("PDP manifest already matches main. No deployment required.");return;}if(!window.confirm("Prepare one draft PR for "+prepared.connections+" connections across "+prepared.products+" fragrances? Review and merge separately."))return;setManifestPublishError("");setManifestOpen(true);setManifestRequesting(true);try{const published=await request({action:"publish",fingerprint:prepared.fingerprint});setNotice(published.unchanged?"Manifest unchanged.":"Draft manifest PR #"+published.pr_number+" created. Review in GitHub before merge.");if(published.pr_url){setManifestExpectedPr(published.pr_number);setManifestBlocking(true);setManifestRefresh(n=>n+1);}}catch(e){setManifestPublishError(e.message||"Manifest publishing failed.");setManifestRefresh(n=>n+1);throw e;}finally{setManifestRequesting(false);}});};
  const filtered=(snapshot?.connections||[]).filter(c=>(filter==="all"||c.status===filter)&&[c.title,productBySlug.get(c.product_slug)?.name,c.product_slug].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
- const selectConnection=c=>{if(busy||discoveryMode||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):defaults);setNotice("");setError("");};
+ const selectConnection=c=>{if(busy||discoveryMode||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):emptyDraft);setNotice("");setError("");};
  return <div className="cc-gv-connections">
   {!discoveryMode&&<div className="cc-gv-voting-heading"><div><small>GLOBAL VOICES · EDITORIAL PLACEMENT</small><h2>Fragrance Connections</h2></div><button type="button" disabled={busy} onClick={exportManifest}>Export PDP manifest</button><button type="button" disabled={busy||policyDirty||draftDirty||manifestBlocking} onClick={publishManifest}>Publish PDP manifest</button><button type="button" disabled={busy} onClick={refresh}>Refresh</button></div>}
   {discoveryMode&&<p role="status">Discovery candidate. Confirm language, content type and exact fragrance. Save as draft only; publishing remains in Fragrance Connections.</p>}
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{!discoveryMode&&<PdpPublishingStatus refreshKey={manifestRefresh} open={manifestOpen} onClose={()=>setManifestOpen(false)} onOpen={()=>setManifestOpen(true)} onBlockingChange={setManifestBlocking} requesting={manifestRequesting} expectedPr={manifestExpectedPr} publishError={manifestPublishError}/>}
   {!snapshot?<p role="status">{error?"Unable to load connections. Close and retry.":"Loading connections…"}</p>:<>
    {!discoveryMode&&<><div className="cc-gv-kpis cc-gv-connection-kpis">{[["Connections",snapshot.connections.length],["Published",snapshot.connections.filter(c=>c.status==="published").length],["PDP reserved",allocated.size+" / "+savedLimit],["Available",availablePdp?Math.max(0,savedLimit-allocated.size):0]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
-   <form className="cc-gv-editor cc-gv-promotion" onSubmit={savePolicy}>
+   {!external&&<form className="cc-gv-editor cc-gv-promotion" onSubmit={savePolicy}>
     <h3>Promotion management</h3><p>Independent editorial inclusion does not require a reciprocal agreement. Pilot is an internal editorial allocation, not a creator agreement. PDP placement requires a saved pilot or collaboration policy.</p>
     <fieldset disabled={busy||discoveryMode}><div className="cc-gv-editor-grid"><label>Collaboration status<select value={policy.collaboration_status} onChange={e=>changePolicy("collaboration_status",e.target.value)}>{choices(modes)}</select></label><label>PDP product limit<input type="number" min={0} max={500} step={1} required value={policy.pdp_product_limit} onChange={e=>changePolicy("pdp_product_limit",e.target.value)}/></label></div>
      <label>Internal collaboration note<textarea rows={3} maxLength={2000} value={policy.admin_note} onChange={e=>changePolicy("admin_note",e.target.value)}/></label>
      <p>Reserved products include draft and hidden connections. To pause, remove PDP allocations and reciprocal classifications first.</p>
      <button type="submit" disabled={busy||(!policyDirty&&!!snapshot.policy)}>Save promotion settings</button></fieldset>
-   </form>
+   </form>}
    <div className="cc-gv-voting-heading"><h3>Original content links</h3><button type="button" disabled={busy||discoveryMode} onClick={()=>selectConnection(null)}>+ New connection</button></div>
    <div className="cc-gv-suggestion-toolbar"><label>Find connection<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Fragrance or title"/></label><label>Status<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option>{choices(statuses)}</select></label></div>
    <div className="cc-gv-connection-list">{filtered.map(c=><button type="button" key={c.id} disabled={busy||discoveryMode} aria-pressed={editing?.id===c.id} onClick={()=>selectConnection(c)}><strong>{productBySlug.get(c.product_slug)?.name||c.product_slug}</strong><span>{c.title}</span><small>{label(c.status)} · {c.show_portrait?"Portrait":""}{c.show_portrait&&c.show_pdp?" + ":""}{c.show_pdp?"PDP":""} · {label(c.placement_type)} · Priority {c.editorial_priority} · {c.verified_at?"Verified":"Unverified"}</small></button>)}{!filtered.length&&<p>No matching connections.</p>}</div>
@@ -138,11 +141,11 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
     <label>Original content title<input required maxLength={180} value={draft.title} onChange={e=>edit("title",e.target.value)}/></label>
     {!discoveryMode&&<label>Original source URL<input required type="url" maxLength={700} value={draft.source_url} onChange={e=>edit("source_url",e.target.value)}/></label>}
     {safeUrl(draft.source_url)&&<a className="cc-gv-source-verification-link" href={safeUrl(draft.source_url)} target="_blank" rel="noopener noreferrer">Open original content for verification ↗</a>}
-    <div className="cc-gv-editor-grid">{!discoveryMode&&<label>Platform<select value={draft.platform} onChange={e=>edit("platform",e.target.value)}>{choices(platforms)}</select></label>}<label>Content type<select value={draft.content_type} onChange={e=>edit("content_type",e.target.value)}>{choices(types)}</select></label><label>Content language<input required minLength={2} maxLength={12} value={draft.content_language} onChange={e=>edit("content_language",e.target.value)}/></label>{!discoveryMode&&<label>Editorial status<select value={draft.status} onChange={e=>edit("status",e.target.value)}>{choices(statuses)}</select></label>}</div>
+    <div className="cc-gv-editor-grid">{!discoveryMode&&<label>Platform<select value={draft.platform} onChange={e=>edit("platform",e.target.value)}>{choices(platforms)}</select></label>}<label>Content type<select value={draft.content_type} onChange={e=>edit("content_type",e.target.value)}>{choices(types)}</select></label><label>Content language<input required minLength={2} maxLength={12} value={draft.content_language} onChange={e=>edit("content_language",e.target.value)}/></label>{!discoveryMode&&<label>Editorial status<select value={draft.status} onChange={e=>edit("status",e.target.value)}>{choices(external?statuses.filter(s=>s!=="published"):statuses)}</select></label>}</div>
     <div className="cc-gv-editor-grid">{!discoveryMode&&<label>Editorial priority (1 = highest)<input type="number" min={1} max={100} step={1} required value={draft.editorial_priority} onChange={e=>edit("editorial_priority",e.target.value)}/></label>}<div><small>Editorial verification</small><p>{draft.verified_at?new Date(draft.verified_at).toLocaleString("en-GB",{timeZone:"Europe/Podgorica"}):"Not verified"}</p><button type="button" onClick={verify}>Confirm source verification</button></div></div>
     <p>Changing content or classification resets verification. Verification does not grant commercial usage rights.</p>
-    <div className="cc-gv-placement"><label><input type="checkbox" checked={draft.show_portrait} onChange={e=>edit("show_portrait",e.target.checked)}/>Show on creator portrait</label>{!discoveryMode&&<label><input type="checkbox" checked={draft.show_pdp} disabled={discoveryMode||!availablePdp&&!draft.show_pdp} onChange={e=>edit("show_pdp",e.target.checked)}/>Show on product detail page</label>}</div>
-    {!discoveryMode&&<><label>Placement classification<select value={draft.placement_type} onChange={e=>edit("placement_type",e.target.value)}><option value="editorial">Independent editorial</option><option value="reciprocal" disabled={discoveryMode||savedMode!=="agreed"}>Reciprocal promotion</option></select></label>
+    {external?<p>Private external source · no public placement until PDP integration is enabled.</p>:<div className="cc-gv-placement"><label><input type="checkbox" checked={draft.show_portrait} onChange={e=>edit("show_portrait",e.target.checked)}/>Show on creator portrait</label>{!discoveryMode&&<label><input type="checkbox" checked={draft.show_pdp} disabled={discoveryMode||!availablePdp&&!draft.show_pdp} onChange={e=>edit("show_pdp",e.target.checked)}/>Show on product detail page</label>}</div>}
+    {!discoveryMode&&!external&&<><label>Placement classification<select value={draft.placement_type} onChange={e=>edit("placement_type",e.target.value)}><option value="editorial">Independent editorial</option><option value="reciprocal" disabled={discoveryMode||savedMode!=="agreed"}>Reciprocal promotion</option></select></label>
     <p>Published connections are visible only when the creator profile is also published. Reciprocal placements require a public disclosure.</p></>}
     {discoveryMode&&<p>Draft · Independent editorial · Priority 50 · PDP disabled</p>}
     <div className="cc-gv-connection-actions"><button type="submit" disabled={busy||!draftDirty}>{busy?"Working…":discoveryMode?"Save draft":"Save connection"}</button>{!discoveryMode&&editing&&<button type="button" className="cc-gv-delete-connection" disabled={busy} onClick={deleteConnection}>Delete connection</button>}</div>
