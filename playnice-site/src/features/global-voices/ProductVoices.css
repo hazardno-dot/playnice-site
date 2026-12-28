@@ -1,6 +1,8 @@
 /* Independent left rail inside the existing media frame; no changes to the frame or bottle. */
 .pn-product-voices{box-sizing:border-box;min-width:0;position:absolute;inset:0;z-index:5;pointer-events:none;color:#bcb8ad}
-.pn-product-voices ul{position:absolute;top:50%;left:clamp(6px,4%,28px);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;list-style:none;padding:0;margin:0}
+.pn-product-voices .pn-pv-rail{position:absolute;top:50%;left:clamp(6px,4%,28px);transform:translateY(-50%);width:44px}
+.pn-product-voices .pn-pv-label{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:5px;color:#d6b77b;font:500 .52rem/1.25 system-ui,sans-serif;letter-spacing:.025em;text-align:center;white-space:nowrap}
+.pn-product-voices ul{display:flex;flex-direction:column;align-items:center;gap:6px;list-style:none;padding:0;margin:0}
 .pn-product-voices li{display:flex;flex-direction:column;align-items:center;min-width:0}
 .pn-product-voices .pn-pv-avatar{position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;pointer-events:auto;touch-action:manipulation;border-radius:50%;color:#d6b77b;text-decoration:none;isolation:isolate}
 .pn-product-voices .pn-pv-monogram{display:grid;place-items:center;box-sizing:border-box;width:37.4px;height:37.4px;border-radius:50%;border:1px solid rgba(214,183,123,.55);background:#211c14;color:#d6b77b;font:400 .89rem/1 Georgia,serif}
@@ -18,5 +20,6 @@
 .pn-product-voices .pn-pv-note{position:absolute;bottom:7px;left:8px;right:8px;max-width:none}
 .pn-product-voices .pn-pv-qa{position:absolute;bottom:22px;left:8px;right:8px}
 .pn-product-voices .pn-pv-disclosure{max-width:44px;font-size:.58rem}
-.mobile-product-page__visual-frame .pn-product-voices ul{left:5px;gap:3px}
+.mobile-product-page__visual-frame .pn-product-voices .pn-pv-rail{left:5px}
+.mobile-product-page__visual-frame .pn-product-voices ul{gap:3px}
 /* Only actual links intercept pointer events; the remainder of the image stays unchanged. */
