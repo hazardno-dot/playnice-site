@@ -3,6 +3,7 @@ import {TrackedConnection,useVoicesAnalytics,trackVoicesOutbound} from "./voices
 import {products} from "../../data/products";
 import "./FragranceConnections.css";
 import {requestConnections,takeInitialPdp} from "./connectionRequest";
+import {publishedPdpSeed} from "./publishedPdpSeed";
 
 const catalog=new Map(products.map(p=>[p.slug,p]));
 const EMPTY=Object.freeze([]);
@@ -45,7 +46,8 @@ export function useFragranceConnections(placement,slug){
   return()=>{active=false;clearTimeout(timeout);controller.abort();};
  },[key,placement,slug]);
  const current=key&&snapshot.key===key?snapshot:initial;
- return {...current,retry:()=>setRevision(n=>n+1)};
+ const seed=placement==="pdp"&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
+ return {...current,...(seed.length?{rows:seed,state:"ready",previewSeed:true}:{}),retry:()=>setRevision(n=>n+1)};
 }
 export default function FragranceConnections({creatorId,language="en"}){
  const lang=language==="sr"?"sr":"en";

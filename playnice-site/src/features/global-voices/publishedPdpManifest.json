@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "products": {
+    "sospiro-il-padrino": [
+      {
+        "id": "4af78f53-d5f2-4641-8568-fa15fd615d6e",
+        "creatorId": "eau-derica",
+        "creatorName": "Eau D’ Erica",
+        "productSlug": "sospiro-il-padrino",
+        "platform": "youtube",
+        "contentType": "mention",
+        "placementType": "editorial"
+      }
+    ]
+  }
+}

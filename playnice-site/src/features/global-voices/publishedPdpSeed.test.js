@@ -1,0 +1,2 @@
+import {publishedPdpSeed} from "./publishedPdpSeed";
+test("manifest seeds only the selected product and never includes outbound URLs",()=>{const rows=publishedPdpSeed("sospiro-il-padrino");expect(rows).toHaveLength(1);expect(rows[0].url).toBeUndefined();expect(rows[0].productSlug).toBe("sospiro-il-padrino");expect(publishedPdpSeed("sospiro-vibrato")).toEqual([]);expect(publishedPdpSeed("__proto__")).toEqual([]);});
