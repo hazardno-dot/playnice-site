@@ -23,3 +23,14 @@ export function externalCreatorProposal(video,resolved,registered){
  if(!name||name.length>180||/[\x00-\x1f\x7f]/.test(name))throw new RangeError("Invalid channel title");
  return {id:identity.creatorId,name,youtube_channel_id:video.channelId,creator_type:"external",editorial_status:"draft",relationship_status:"not_contacted",editorial_payload:{initials:name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join("").toUpperCase(),channels:[{label:"YouTube",url:"https://www.youtube.com/channel/"+video.channelId}]}};
 }
+
+ // Global search transfers the exact selected product and video, never publishes.
+export function globalCandidateProposal(video,product,products,resolved,registered){
+ const identity=classifyChannel(video?.channelId,resolved,registered);
+ if(identity.kind==="unclassified")throw Error("Resolve curated channel identities before preparing a draft.");
+ const selected=products.find(p=>p.slug===product&&p.active!==false&&p.enabled!==false&&p.hidden!==true);
+ if(!selected)throw Error("Select an active fragrance from the catalog.");
+ if(typeof video.id!=="string"||!/^[A-Za-z0-9_-]{11}$/.test(video.id)||typeof video.title!=="string"||!video.title.trim()||video.title.trim().length>180)throw Error("Invalid video metadata.");
+ const registration=identity.kind==="new"?externalCreatorProposal(video,resolved,registered):null;
+ return {creatorId:identity.creatorId,registration,draft:{product_slug:selected.slug,title:video.title.trim(),source_url:"https://www.youtube.com/watch?v="+video.id,platform:"youtube",content_type:"mention",content_language:"en",status:"draft",show_portrait:identity.kind==="curated",show_pdp:false,placement_type:"editorial",editorial_priority:50,verified_at:null}};
+}
