@@ -12,7 +12,7 @@ export function buildManifest(rows,profiles,catalog,flags){
  if(!flags.master_enabled||!flags.portraits_enabled||!flags.pdp_enabled)return result;
  const names=new Map(profiles.filter(p=>slug(p.id)&&typeof p.name==="string"&&p.name.trim()).map(p=>[p.id,p.name.trim()]));
  const seen=new Set();
- for(const r of rows.slice().sort((a,b)=>a.editorial_priority-b.editorial_priority||a.id.localeCompare(b.id))){
+ for(const r of rows.filter(r=>r&&typeof r.id==="string").sort((a,b)=>a.editorial_priority-b.editorial_priority||a.id.localeCompare(b.id))){
   if(!r||typeof r.id!=="string"||!/^[0-9a-f-]{36}$/i.test(r.id)||seen.has(r.id)||!slug(r.product_slug)||!catalog.has(r.product_slug)||!names.has(r.creator_id)||r.status!=="published"||r.show_pdp!==true||!Number.isFinite(Date.parse(r.verified_at))||!Number.isInteger(r.editorial_priority)||r.editorial_priority<1||r.editorial_priority>100||!originalSource(r.source_url,r.platform)||!["review","mention","comparison","interview","article"].includes(r.content_type)||!["editorial","reciprocal"].includes(r.placement_type))continue;
   const list=result.products[r.product_slug]??(result.products[r.product_slug]=[]);
   if(list.length<3){seen.add(r.id);list.push({id:r.id,creatorId:r.creator_id,creatorName:names.get(r.creator_id),productSlug:r.product_slug,platform:r.platform,contentType:r.content_type,placementType:r.placement_type});}

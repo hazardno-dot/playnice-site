@@ -24,6 +24,8 @@ function safeUrl(value){
 export function useFragranceConnections(placement,slug){
  const [snapshot,setSnapshot]=useState(initial);
  const [revision,setRevision]=useState(0);
+ const [seedExpired,setSeedExpired]=useState(false);
+ const firstRequest=useRef(null);
  const key=slug&&(placement==="portrait"||placement==="pdp")?JSON.stringify([placement,slug,revision]):null;
  useEffect(()=>{
   if(!key){setSnapshot(initial);return;}
@@ -31,8 +33,10 @@ export function useFragranceConnections(placement,slug){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),6500);
   setSnapshot({key,rows:EMPTY,truncated:false,state:"loading"});
+  if(revision===0&&placement==="pdp"&&firstRequest.current?.key!==key)firstRequest.current={key,promise:takeInitialPdp(placement,slug)};
+  const boot=firstRequest.current?.key===key?firstRequest.current.promise:null;
   (async()=>{try{
-   const payload=await (revision===0&&placement==="pdp"?takeInitialPdp(placement,slug):null)||await requestConnections(placement,slug,controller.signal);
+   const payload=await (boot||requestConnections(placement,slug,controller.signal));
    if(payload?.placement!==placement||!Array.isArray(payload.connections))throw Error("Invalid response");
    const seen=new Set();
    const rows=payload.connections.filter(row=>{
@@ -45,8 +49,10 @@ export function useFragranceConnections(placement,slug){
   })();
   return()=>{active=false;clearTimeout(timeout);controller.abort();};
  },[key,placement,slug]);
+ useEffect(()=>{if(placement!=="pdp")return;const timer=setTimeout(()=>setSeedExpired(true),1000);return()=>clearTimeout(timer);},[placement]);
+ useEffect(()=>{if(placement!=="pdp")return;const refresh=()=>{if(document.visibilityState==="visible"){setSeedExpired(true);setRevision(n=>n+1);}};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[placement]);
  const current=key&&snapshot.key===key?snapshot:initial;
- const seed=placement==="pdp"&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
+ const seed=placement==="pdp"&&!seedExpired&&revision===0&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
  return {...current,...(seed.length?{rows:seed,state:"ready",previewSeed:true}:{}),retry:()=>setRevision(n=>n+1)};
 }
 export default function FragranceConnections({creatorId,language="en"}){

@@ -1,2 +1,6 @@
 import {publishedPdpSeed} from "./publishedPdpSeed";
-test("manifest seeds only the selected product and never includes outbound URLs",()=>{const rows=publishedPdpSeed("sospiro-il-padrino");expect(rows).toHaveLength(1);expect(rows[0].url).toBeUndefined();expect(rows[0].productSlug).toBe("sospiro-il-padrino");expect(publishedPdpSeed("sospiro-vibrato")).toEqual([]);expect(publishedPdpSeed("__proto__")).toEqual([]);});
+const row={id:"fixture",productSlug:"example",creatorId:"creator",creatorName:"Creator",platform:"youtube",contentType:"mention",placementType:"editorial"};
+const fixture={version:1,products:{example:[row]}};
+test("visual seed is scoped to a product and contains no link",()=>{expect(publishedPdpSeed("example",fixture)).toEqual([row]);expect(row.url).toBeUndefined();expect(publishedPdpSeed("another",fixture)).toEqual([]);expect(publishedPdpSeed("__proto__",fixture)).toEqual([]);});
+test("empty manifest disables visual seeds",()=>{expect(publishedPdpSeed("example",{version:1,products:{}})).toEqual([]);});
+test("visual seed caps rows and rejects wrong product",()=>{expect(publishedPdpSeed("example",{version:1,products:{example:[{...row,productSlug:"wrong"},row,row,row,row]}})).toHaveLength(3);});
