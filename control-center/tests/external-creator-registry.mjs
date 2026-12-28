@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {CHANNELS} from "../lib/review-discovery-channels.mjs";
-import {externalCreatorId,classifyChannel,externalCreatorProposal} from "../lib/external-creator-registry.mjs";
+import {externalCreatorId,classifyChannel,externalCreatorProposal,globalCandidateProposal} from "../lib/external-creator-registry.mjs";
 const channel="UC"+"a".repeat(22), other="UC"+"A"+"a".repeat(21);
 const resolved=CHANNELS.map((c,i)=>({creatorId:c.creatorId,status:"resolved",channelId:c.id||"UC"+String(i).padStart(22,"0")}));
 assert.notEqual(externalCreatorId(channel),externalCreatorId(other));
@@ -18,3 +18,19 @@ assert.deepEqual(classifyChannel(channel,resolved,[record]),{kind:"external",cre
 assert.throws(()=>externalCreatorProposal({channelId:channel,channelTitle:"Example Creator"},resolved,[record]));
 assert.throws(()=>externalCreatorProposal({channelId:channel,channelTitle:" "},resolved,[]));
 console.log("External creator identity contracts passed");
+
+const video={id:"abcdefghijk",channelId:channel,channelTitle:"Example Creator",title:"Gypsy Water review"};
+const catalog=[{slug:"gypsy-water",active:true},{slug:"hidden-product",hidden:true}];
+const proposal=globalCandidateProposal(video,"gypsy-water",catalog,resolved,[]);
+assert.equal(proposal.registration.id,record.id);
+assert.equal(proposal.draft.product_slug,"gypsy-water");
+assert.equal(proposal.draft.source_url,"https://www.youtube.com/watch?v=abcdefghijk");
+assert.equal(proposal.draft.show_portrait,false);
+assert.equal(proposal.draft.show_pdp,false);
+assert.equal(proposal.draft.status,"draft");
+assert.equal(proposal.draft.verified_at,null);
+assert.equal(globalCandidateProposal(video,"gypsy-water",catalog,resolved,[record]).registration,null);
+assert.equal(globalCandidateProposal({...video,channelId:resolved[0].channelId},"gypsy-water",catalog,resolved,[]).draft.show_portrait,true);
+assert.throws(()=>globalCandidateProposal(video,"hidden-product",catalog,resolved,[]));
+assert.throws(()=>globalCandidateProposal(video,"missing",catalog,resolved,[]));
+assert.throws(()=>globalCandidateProposal(video,"gypsy-water",catalog,[],[]));
