@@ -66,12 +66,13 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
     if(!/^[a-f0-9]{40}$/i.test(sha||""))throw Error("Missing deployment commit");
     const checks=await gh("/commits/"+sha+"/status");
     const check=checks.statuses?.find(s=>s.context==="Vercel – playnice-site");
+    const previewCheck=pr.merged?await gh("/commits/"+pr.head.sha+"/status").then(r=>r.statuses?.find(s=>s.context==="Vercel – playnice-site")?.state||null).catch(()=>null):check?.state||null;
     const safeUrl=value=>{try{const u=new URL(value);return u.origin==="https://vercel.com"&&u.pathname.startsWith("/hazardno-dots-projects/playnice-site/")?u.href:null;}catch{return null;}};
     const file=await gh("/contents/"+PATH+"?ref="+sha);
     const manifest=JSON.parse(Buffer.from(file.content,"base64").toString("utf8"));
     const products=Object.keys(manifest.products||{}).length;
     const connections=Object.values(manifest.products||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0);
-    return send(200,{ok:true,job:{number:pr.number,prUrl:"https://github.com/hazardno-dot/playnice-site/pull/"+pr.number,stage:publishingStage(pr,check),draft:pr.draft,sha,products,connections,checkUrl:safeUrl(check?.target_url),merged:pr.merged}});
+    return send(200,{ok:true,job:{number:pr.number,prUrl:"https://github.com/hazardno-dot/playnice-site/pull/"+pr.number,stage:publishingStage(pr,check),previewState:previewCheck,draft:pr.draft,sha,products,connections,checkUrl:safeUrl(check?.target_url),merged:pr.merged}});
    }
    const main=(await gh("/git/ref/heads/main")).object.sha;
    const catalogFile=await gh("/contents/"+CATALOG+"?ref="+main);const catalog=catalogFromSource(Buffer.from(catalogFile.content,"base64").toString("utf8"));
@@ -90,6 +91,9 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
    if(unchanged)return send(200,{ok:true,unchanged:true});
    const open=await gh("/pulls?state=open&head=hazardno-dot:"+BRANCH+"&base=main");
    if(open.length)return send(409,{error:"A manifest PR is already open. Review or close it before publishing again.",pr_url:open[0].html_url});
+   const history=await gh("/pulls?state=all&head=hazardno-dot:"+BRANCH+"&base=main&sort=created&direction=desc&per_page=1");
+   if(!Array.isArray(history))throw Error("Invalid PR history");
+   if(history[0]){const previous=await gh("/pulls/"+history[0].number);if(previous.merged){const checks=await gh("/commits/"+previous.merge_commit_sha+"/status");const check=checks.statuses?.find(s=>s.context==="Vercel – playnice-site");if(publishingStage(previous,check)==="production_pending")return send(409,{error:"Previous production build has not reached a terminal status. Check deployment before publishing again."});}}
    // Fixed branch, no force and no direct write to main. A stale branch must be explicitly cleaned up.
    try{await gh("/git/ref/heads/"+BRANCH);return send(409,{error:"A previous manifest branch still exists. Remove it after reviewing its PR."});}catch(e){if(e.status!==404)throw e;}
    if((await gh("/git/ref/heads/main")).object.sha!==main)return send(409,{error:"Main changed. Prepare again."});
