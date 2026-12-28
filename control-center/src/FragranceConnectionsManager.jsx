@@ -93,6 +93,15 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   const {data,error}=await q.select(connectionFields).maybeSingle();if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
   if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");}
  });};
+ const deleteConnection=()=>{if(!snapshot||!editing||discoveryMode||lock.current)return;
+  const target=editing;
+  if(!window.confirm("Permanently delete this connection?\n\n"+target.title+"\n\nThis removes its portrait/PDP placement and discards unsaved connection edits. Other connections and the creator policy remain unchanged."))return;
+  run(async()=>{
+   const {data,error}=await supabase.from("gv_fragrance_connections").delete().eq("id",target.id).eq("creator_id",creator.id).eq("updated_at",target.updated_at).select("id").maybeSingle();
+   if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
+   if(active.current){setSnapshot(s=>({...s,connections:s.connections.filter(c=>c.id!==target.id)}));setDraft(defaults);setEditing(null);setNotice("Connection deleted. PDP allocation recalculated.");}
+  });
+ };
  const filtered=(snapshot?.connections||[]).filter(c=>(filter==="all"||c.status===filter)&&[c.title,productBySlug.get(c.product_slug)?.name,c.product_slug].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const selectConnection=c=>{if(busy||discoveryMode||!canDiscard())return;setEditing(c);setDraft(c?connectionPayload(c):defaults);setNotice("");setError("");};
  return <div className="cc-gv-connections">
@@ -126,7 +135,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
     {!discoveryMode&&<><label>Placement classification<select value={draft.placement_type} onChange={e=>edit("placement_type",e.target.value)}><option value="editorial">Independent editorial</option><option value="reciprocal" disabled={discoveryMode||savedMode!=="agreed"}>Reciprocal promotion</option></select></label>
     <p>Published connections are visible only when the creator profile is also published. Reciprocal placements require a public disclosure.</p></>}
     {discoveryMode&&<p>Draft · Independent editorial · Priority 50 · PDP disabled</p>}
-    <button type="submit" disabled={busy||!draftDirty}>{busy?"Saving…":discoveryMode?"Save draft":"Save connection"}</button>
+    <div className="cc-gv-connection-actions"><button type="submit" disabled={busy||!draftDirty}>{busy?"Working…":discoveryMode?"Save draft":"Save connection"}</button>{!discoveryMode&&editing&&<button type="button" className="cc-gv-delete-connection" disabled={busy} onClick={deleteConnection}>Delete connection</button>}</div>
     </fieldset>
    </form>
   </>}

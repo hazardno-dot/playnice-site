@@ -188,3 +188,7 @@
 
 /* Keep the original-source link hit area limited to its visible label. */
 .cc-gv-connection-form .cc-gv-source-verification-link{justify-self:start;align-self:start;display:inline-block;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+
+.cc-gv-connection-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cc-gv-connections .cc-gv-delete-connection{color:#efaaaa;border-color:#874343;background:transparent}
+.cc-gv-connections .cc-gv-delete-connection:hover:not(:disabled){background:#351c1c}
