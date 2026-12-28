@@ -68,6 +68,58 @@ create policy gv_connections_external_pdp_read on public.gv_fragrance_connection
  status='published' and show_pdp and not show_portrait and verified_at is not null and placement_type='editorial'
  and exists(select 1 from public.gv_public_pdp_sources p where p.id=creator_id)
 );
--- Keep external identities out of public portraits and voting. Analytics extension remains a separate verification item.
+-- Preserve existing analytics authorization, receipt deduplication and launch controls.
+CREATE OR REPLACE FUNCTION public.gv_record_connection_event(p_event uuid, p_connection uuid, p_placement text, p_kind text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare n integer; local_day date:=(now() at time zone 'Europe/Podgorica')::date;
+begin
+ if not exists(select 1 from public.gv_launch_control where singleton and master_enabled and (analytics_enabled and portraits_enabled and (p_placement='portrait' or (p_placement='pdp' and pdp_enabled)))) then return jsonb_build_object('status','unavailable');end if;
+ if p_event is null or p_connection is null or p_placement is null or p_placement not in ('portrait','pdp') or p_kind is null or p_kind not in ('impression','click') then
+ return jsonb_build_object('status','invalid');end if;
+ if not exists(select 1 from public.gv_fragrance_connections c 
+ where c.id=p_connection and c.status='published' and (exists(select 1 from public.gv_public_profiles p where p.id=c.creator_id) or (p_placement='pdp' and exists(select 1 from public.gv_public_pdp_sources e where e.id=c.creator_id))) and ((p_placement='portrait' and c.show_portrait) or (p_placement='pdp' and c.show_pdp))) then
+ return jsonb_build_object('status','unavailable');end if;
+ insert into public.gv_connection_event_receipts(event_id) values(p_event) on conflict do nothing;
+ get diagnostics n=row_count;
+ if n=0 then return jsonb_build_object('status','received');end if;
+ insert into public.gv_connection_daily(connection_id,day,placement,impressions,clicks)
+ values(p_connection,local_day,p_placement,case when p_kind='impression' then 1 else 0 end,case when p_kind='click' then 1 else 0 end)
+ on conflict(connection_id,day,placement) do update set
+ impressions=public.gv_connection_daily.impressions+excluded.impressions,
+ clicks=public.gv_connection_daily.clicks+excluded.clicks;
+ return jsonb_build_object('status','received');
+end;
+$function$;
+-- Exclude external creators from voting statistics.
+CREATE OR REPLACE FUNCTION public.gv_admin_vote_analytics()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare result jsonb;
+begin
+ if not exists(select 1 from public.admin_users where user_id=(select auth.uid())) then
+   raise exception 'Administrator required' using errcode='42501';
+ end if;
+ select jsonb_build_object(
+  'total_votes',(select count(*) from public.gv_votes),
+  'unique_voters',(select count(distinct voter_hash) from public.gv_votes),
+  'votes_today',(select count(*) from public.gv_votes where created_at >= (date_trunc('day',now() at time zone 'Europe/Podgorica') at time zone 'Europe/Podgorica')),
+  'active_profiles',(select count(*) from public.gv_public_profiles),
+  'creators',coalesce((select jsonb_agg(to_jsonb(s) order by s.votes desc,s.name asc) from (
+    select c.id,c.name,c.editorial_status,(p.id is not null) as is_public,count(v.creator_id) as votes,
+    count(v.creator_id) filter(where v.created_at >= (date_trunc('day',now() at time zone 'Europe/Podgorica') at time zone 'Europe/Podgorica')) as votes_today
+    from public.gv_creators c left join public.gv_public_profiles p on p.id=c.id left join public.gv_votes v on v.creator_id=c.id
+    where c.creator_type='curated'
+    group by c.id,c.name,c.editorial_status,p.id
+  ) s),'[]'::jsonb)
+ ) into result;
+ return result;
+end;
+$function$;
 
 commit;
