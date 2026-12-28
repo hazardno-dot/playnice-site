@@ -24,12 +24,27 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
   if(lock.current||editorGuard.current&&!editorGuard.current())return;
   const registry=await request("review-discovery-channels");
   if(!Array.isArray(registry.items))throw Error("Channel registry unavailable.");
-  const next=globalCandidateProposal(video,slug,products,registry.items,[]);
-  if(next.registration)throw Error("External creator registration is not enabled yet.");
-  const creator=creators.find(c=>c.id===next.creatorId);
+  const fields="id,name,creator_type,youtube_channel_id,editorial_status,relationship_status,editorial_payload,updated_at";
+  let registered=[];
+  const lookup=await supabase.from("gv_creators").select(fields).eq("youtube_channel_id",video.channelId).maybeSingle();
+  if(lookup.error&&lookup.error.code!=="42703"&&lookup.error.code!=="PGRST204")throw lookup.error;
+  if(lookup.data)registered=[lookup.data];
+  const next=globalCandidateProposal(video,slug,products,registry.items,registered);
+  let creator=creators.find(c=>c.id===next.creatorId)||registered.find(c=>c.id===next.creatorId);
+  if(next.registration){
+   if(lookup.error)throw Error("External creator registry migration has not been enabled.");
+   if(!window.confirm("Register "+next.registration.name+" as a private external creator? No public profile or review will be published."))return;
+   const saved=await supabase.from("gv_creators").insert(next.registration).select(fields).maybeSingle();
+   if(saved.error){
+    if(saved.error.code!=="23505")throw saved.error;
+    const existing=await supabase.from("gv_creators").select(fields).eq("youtube_channel_id",video.channelId).maybeSingle();
+    if(existing.error||existing.data?.id!==next.creatorId||existing.data?.creator_type!=="external")throw Error("Channel registration conflict. Refresh and retry.");
+    creator=existing.data;
+   }else creator=saved.data;
+  }
   if(!creator)throw Error("Creator not available in editorial workspace.");
   if(!mounted.current)return;
-  candidateTrigger.current=trigger;setProposal(next);setError("");
+  candidateTrigger.current=trigger;setProposal({...next,creator});setError("");
  }
  function closeCandidate(){if(editorGuard.current&&!editorGuard.current())return;setProposal(null);candidateTrigger.current?.focus();}
  const [rows,setRows]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -109,6 +124,6 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
  <div className="cc-gv-suggestion-toolbar"><label><input type="checkbox" checked={matchesOnly} onChange={e=>setMatchesOnly(e.target.checked)}/> Catalog matches only</label>{mode==="all"&&<><label>Creator<select value={creatorFilter} onChange={e=>setCreatorFilter(e.target.value)}><option value="">All creators</option>{resolved.map(r=><option key={r.creatorId} value={r.creatorId}>{r.name}</option>)}</select></label><label>Fragrance<select value={productFilter} onChange={e=>setProductFilter(e.target.value)}><option value="">All fragrances</option>{catalogIndex.filter(p=>category==="all"||["Niche","Designer"].includes(p.category)).map(p=><option key={p.slug} value={p.slug}>{p.name}</option>)}</select></label></>}</div>
  {!searched||!validSelection?<p>Choose search criteria and start discovery.</p>:matching?<p role="status">Matching cached videos…</p>:!visible.length?<p>No candidates in the scanned pages for this selection. Scan additional pages or change the selection.</p>:null}
  <div className="cc-gv-discovery-actions"><span>{paged.count} candidates · {excluded.size} excluded</span><button type="button" disabled={!excluded.size} onClick={()=>{setExcluded(new Set());setPage(1);}}>Restore excluded</button></div><div className="cc-gv-discovery-candidates cc-gv-discovery-compact">{paged.items.map(v=>{const matches=v.matches.filter(m=>(category==="all"||["Niche","Designer"].includes(m.category))&&(!productFilter||m.slug===productFilter));return <article key={v.creatorId+":"+v.id} className="cc-gv-candidate-card"><div className="cc-gv-candidate-info"><strong>{v.title}</strong><small>{v.creatorName} · {v.publishedAt.slice(0,10)} · {formatDuration(v.duration)}</small><details><summary>Description</summary><p>{v.description}</p></details></div><div className="cc-gv-candidate-actions"><button className="cc-gv-candidate-exclude" type="button" aria-label={"Exclude "+v.title} title="Exclude from this search" onClick={()=>setExcluded(old=>new Set([...old,candidateKey(v)]))}>×</button><a href={v.url} target="_blank" rel="noopener noreferrer">Open original ↗</a></div>{matches.map(m=><React.Fragment key={m.slug}><div className="cc-gv-candidate-match"><strong>{m.name}</strong><small>{m.evidence.replaceAll("_"," ")} · Editorial review required</small></div><button className="cc-gv-candidate-prepare" type="button" disabled={busy} onClick={e=>openCandidate(v,m,e.currentTarget)}>Prepare draft</button></React.Fragment>)}</article>;})}</div>{paged.pages>1&&<div className="cc-gv-discovery-actions"><button type="button" disabled={paged.current===1} onClick={()=>setPage(paged.current-1)}>Previous</button><span>Page {paged.current} / {paged.pages}</span><button type="button" disabled={paged.current===paged.pages} onClick={()=>setPage(paged.current+1)}>Next</button></div>}</section>}
- {proposal&&<section ref={draftRef} tabIndex={-1} className="cc-gv-editor cc-gv-discovery-inline-draft" aria-labelledby="gv-draft-title"><div className="cc-gv-voting-heading"><h3 id="gv-draft-title">Prepare draft · {creators.find(c=>c.id===proposal.creatorId)?.name}</h3><button type="button" onClick={closeCandidate}>Close editor</button></div><FragranceConnectionsManager key={proposal.creatorId+":"+proposal.draft.product_slug+":"+proposal.draft.source_url} creator={creators.find(c=>c.id===proposal.creatorId)} initialDraft={proposal.draft} discoveryMode onNavigationGuard={setEditorGuard} onDraftSaved={()=>{window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}}/></section>}
+ {proposal&&<section ref={draftRef} tabIndex={-1} className="cc-gv-editor cc-gv-discovery-inline-draft" aria-labelledby="gv-draft-title"><div className="cc-gv-voting-heading"><h3 id="gv-draft-title">Prepare draft · {(proposal.creator||creators.find(c=>c.id===proposal.creatorId))?.name}</h3><button type="button" onClick={closeCandidate}>Close editor</button></div><FragranceConnectionsManager key={proposal.creatorId+":"+proposal.draft.product_slug+":"+proposal.draft.source_url} creator={proposal.creator||creators.find(c=>c.id===proposal.creatorId)} initialDraft={proposal.draft} discoveryMode onNavigationGuard={setEditorGuard} onDraftSaved={()=>{window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}}/></section>}
  </article>;
 }
