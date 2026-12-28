@@ -28,6 +28,13 @@ export function catalogFromSource(source){
 }
 const serialize=x=>JSON.stringify(x,null,2)+"\n";
 const digest=x=>createHash("sha256").update(x).digest("hex");
+export function publishingStage(pr,check){
+ if(pr.state==="closed"&&!pr.merged)return "closed";
+ const state=check?.state;
+ if(state==="failure"||state==="error")return "failed";
+ if(state==="success")return pr.merged?"production_build_ready":"awaiting_merge";
+ return pr.merged?"production_pending":"preview_pending";
+}
 export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
  return async function handler(req,res){
   res.setHeader("Cache-Control","private, no-store, max-age=0");res.setHeader("X-Content-Type-Options","nosniff");
@@ -48,7 +55,25 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
    if(typeof user?.id!=="string"||!/^[0-9a-f-]{36}$/i.test(user.id))return send(401,{error:"Invalid admin session."});
    const ar=await sb("/rest/v1/admin_users?select=user_id&limit=1&user_id=eq."+encodeURIComponent(user.id),authHeaders);const admins=ar.ok?await ar.json():[];
    if(!Array.isArray(admins)||!admins.some(a=>a.user_id===user.id))return send(403,{error:"Admin authorization failed."});
-   const action=req.body?.action;if(!["prepare","publish"].includes(action))return send(400,{error:"Invalid action."});
+   const action=req.body?.action;if(!["prepare","publish","status"].includes(action))return send(400,{error:"Invalid action."});
+   if(action==="status"){
+    const list=await gh("/pulls?state=all&head=hazardno-dot:"+BRANCH+"&base=main&sort=created&direction=desc&per_page=10");
+    if(!Array.isArray(list))throw Error("Invalid PR history");
+    const latest=list.filter(p=>p.head?.ref===BRANCH&&p.base?.ref==="main").sort((a,b)=>b.number-a.number)[0];
+    if(!latest)return send(200,{ok:true,job:null});
+    const pr=await gh("/pulls/"+latest.number);
+    const sha=pr.merged?pr.merge_commit_sha:pr.head?.sha;
+    if(!/^[a-f0-9]{40}$/i.test(sha||""))throw Error("Missing deployment commit");
+    const checks=await gh("/commits/"+sha+"/status");
+    const check=checks.statuses?.find(s=>s.context==="Vercel – playnice-site");
+    const previewCheck=pr.merged?await gh("/commits/"+pr.head.sha+"/status").then(r=>r.statuses?.find(s=>s.context==="Vercel – playnice-site")?.state||null).catch(()=>null):check?.state||null;
+    const safeUrl=value=>{try{const u=new URL(value);return u.origin==="https://vercel.com"&&u.pathname.startsWith("/hazardno-dots-projects/playnice-site/")?u.href:null;}catch{return null;}};
+    const file=await gh("/contents/"+PATH+"?ref="+sha);
+    const manifest=JSON.parse(Buffer.from(file.content,"base64").toString("utf8"));
+    const products=Object.keys(manifest.products||{}).length;
+    const connections=Object.values(manifest.products||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0);
+    return send(200,{ok:true,job:{number:pr.number,prUrl:"https://github.com/hazardno-dot/playnice-site/pull/"+pr.number,stage:publishingStage(pr,check),previewState:previewCheck,draft:pr.draft,sha,products,connections,checkUrl:safeUrl(check?.target_url),merged:pr.merged}});
+   }
    const main=(await gh("/git/ref/heads/main")).object.sha;
    const catalogFile=await gh("/contents/"+CATALOG+"?ref="+main);const catalog=catalogFromSource(Buffer.from(catalogFile.content,"base64").toString("utf8"));
    const state=await flags();let rows=[],profiles=[];
@@ -66,6 +91,9 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
    if(unchanged)return send(200,{ok:true,unchanged:true});
    const open=await gh("/pulls?state=open&head=hazardno-dot:"+BRANCH+"&base=main");
    if(open.length)return send(409,{error:"A manifest PR is already open. Review or close it before publishing again.",pr_url:open[0].html_url});
+   const history=await gh("/pulls?state=all&head=hazardno-dot:"+BRANCH+"&base=main&sort=created&direction=desc&per_page=1");
+   if(!Array.isArray(history))throw Error("Invalid PR history");
+   if(history[0]){const previous=await gh("/pulls/"+history[0].number);if(previous.merged){const checks=await gh("/commits/"+previous.merge_commit_sha+"/status");const check=checks.statuses?.find(s=>s.context==="Vercel – playnice-site");if(publishingStage(previous,check)==="production_pending")return send(409,{error:"Previous production build has not reached a terminal status. Check deployment before publishing again."});}}
    // Fixed branch, no force and no direct write to main. A stale branch must be explicitly cleaned up.
    try{await gh("/git/ref/heads/"+BRANCH);return send(409,{error:"A previous manifest branch still exists. Remove it after reviewing its PR."});}catch(e){if(e.status!==404)throw e;}
    if((await gh("/git/ref/heads/main")).object.sha!==main)return send(409,{error:"Main changed. Prepare again."});

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {buildManifest,catalogFromSource,createHandler} from "../server/publish-gv-pdp-manifest.js";
+import {buildManifest,catalogFromSource,createHandler,publishingStage} from "../server/publish-gv-pdp-manifest.js";
 const flags={master_enabled:true,portraits_enabled:true,pdp_enabled:true};
 const catalog=catalogFromSource('export const products=[{slug:"test"}];');
 const profiles=[{id:"creator",name:"Creator"}];
@@ -13,3 +13,9 @@ assert.deepEqual(buildManifest([{...row,source_url:"https://evil.example/watch?v
 let status;const res={setHeader(){},status(n){status=n;return this;},json(){}};
 await createHandler({fetcher:()=>{throw Error("No network expected");}})({method:"POST",headers:{}},res);assert.equal(status,401);
 console.log("PASS manifest projection, flags, original source and authentication");
+
+assert.equal(publishingStage({state:"open",merged:false},{state:"success"}),"awaiting_merge");
+assert.equal(publishingStage({state:"closed",merged:true},{state:"success"}),"production_build_ready");
+assert.equal(publishingStage({state:"closed",merged:true},null),"production_pending");
+assert.equal(publishingStage({state:"open",merged:false},{state:"failure"}),"failed");
+assert.equal(publishingStage({state:"closed",merged:false},{state:"success"}),"closed");
