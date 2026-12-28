@@ -57,6 +57,10 @@ import "./shared/theme/ColorHarmonizationV1.css";
 import "./features/product-card/DesktopProductCardBadgePolish.css";
 import "./features/home/HomeJustInBadgePolish.css";
 
+import {preloadInitialPdp} from "./features/global-voices/connectionRequest";
+
+preloadInitialPdp(window.location.pathname);
+
 const CARD_COPY_FONT_LINK_ID = "playnice-card-copy-italic-font";
 
 const ensureDesktopCardCopyFont = () => {

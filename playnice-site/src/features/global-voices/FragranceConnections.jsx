@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useState,useRef} from "react";
 import {TrackedConnection,useVoicesAnalytics,trackVoicesOutbound} from "./voicesAnalytics";
 import {products} from "../../data/products";
 import "./FragranceConnections.css";
+import {requestConnections,takeInitialPdp} from "./connectionRequest";
 
 const catalog=new Map(products.map(p=>[p.slug,p]));
 const EMPTY=Object.freeze([]);
@@ -30,10 +31,7 @@ export function useFragranceConnections(placement,slug){
   const timeout=setTimeout(()=>controller.abort(),6500);
   setSnapshot({key,rows:EMPTY,truncated:false,state:"loading"});
   (async()=>{try{
-   const query=new URLSearchParams({[placement==="portrait"?"creator":"product"]:slug});
-   const response=await fetch("/api/global-voices-connections?"+query,{signal:controller.signal,cache:"no-store",credentials:"same-origin"});
-   if(!response.ok)throw Error("Unavailable");
-   const payload=await response.json();
+   const payload=await (revision===0&&placement==="pdp"?takeInitialPdp(placement,slug):null)||await requestConnections(placement,slug,controller.signal);
    if(payload?.placement!==placement||!Array.isArray(payload.connections))throw Error("Invalid response");
    const seen=new Set();
    const rows=payload.connections.filter(row=>{
