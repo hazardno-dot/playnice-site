@@ -8,6 +8,7 @@ import {loadCache,persistPage,clearCache} from "../lib/review-discovery-cache.mj
 import {channelCoverage} from "../lib/review-discovery-coverage.mjs";
 import {candidateKey,resultPage,matchInChunks} from "../lib/review-discovery-results.mjs";
 import {candidateDraft} from "../lib/review-discovery-transfer.mjs";
+import {globalCandidateProposal} from "../lib/external-creator-registry.mjs";
 import GlobalYouTubeSearch from "./GlobalYouTubeSearch";
 import FragranceConnectionsManager from "./FragranceConnectionsManager";
 const catalogIndex=buildCatalogIndex(products);
@@ -19,6 +20,17 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
  useEffect(()=>{if(!proposal||!draftRef.current)return;const node=draftRef.current;node.focus({preventScroll:true});node.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});},[proposal]);
  const setEditorGuard=React.useCallback(guard=>{editorGuard.current=guard;},[]);
  function openCandidate(v,m,trigger){if(lock.current||editorGuard.current&&!editorGuard.current())return;try{const next=candidateDraft(v,m,creators,products);candidateTrigger.current=trigger;setProposal(next);setError("");}catch(e){setError(e.message);}}
+ async function openGlobalCandidate(video,slug,trigger){
+  if(lock.current||editorGuard.current&&!editorGuard.current())return;
+  const registry=await request("review-discovery-channels");
+  if(!Array.isArray(registry.items))throw Error("Channel registry unavailable.");
+  const next=globalCandidateProposal(video,slug,products,registry.items,[]);
+  if(next.registration)throw Error("External creator registration is not enabled yet.");
+  const creator=creators.find(c=>c.id===next.creatorId);
+  if(!creator)throw Error("Creator not available in editorial workspace.");
+  if(!mounted.current)return;
+  candidateTrigger.current=trigger;setProposal(next);setError("");
+ }
  function closeCandidate(){if(editorGuard.current&&!editorGuard.current())return;setProposal(null);candidateTrigger.current?.focus();}
  const [rows,setRows]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [progress,setProgress]=useState(null),[scans,setScans]=useState({});
@@ -75,7 +87,7 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard}){
  <p>Curated public sources only. Metadata evidence is not editorial verification. Scan results can be restored from the private cache for up to 21 days. Scanning never creates or publishes editorial connections.</p>
  {error&&<p role="alert">{error}</p>}
  <div className="cc-gv-discovery-modes cc-gv-discovery-workspaces">{[["voices","Global Voices Discovery","Curated creator archives"],["global","YouTube Global Search","Search any public channel"]].map(([id,title,desc])=><button key={id} type="button" aria-pressed={workspace===id} disabled={busy||globalWorking} onClick={()=>{if(editorGuard.current&&!editorGuard.current())return;setProposal(null);setWorkspace(id);}}><strong>{title}</strong><span>{desc}</span></button>)}</div>
- {workspace==="global"&&<GlobalYouTubeSearch catalog={catalogIndex} request={request} busy={busy} knownChannels={resolved} onWorkingChange={globalWorkingChange}/>}
+ {workspace==="global"&&<GlobalYouTubeSearch catalog={catalogIndex} request={request} busy={busy} knownChannels={resolved} onWorkingChange={globalWorkingChange} onPrepareCandidate={openGlobalCandidate}/>}
  {workspace==="voices"&&rows&&<>
  <div className="cc-gv-kpis cc-gv-discovery-kpis">{[["Creators",rows.length],["Resolved channels",resolved.length],["Needs attention",rows.length-resolved.length],["Scope videos scanned",scopedVideos.length],["Scope candidate videos",scopedCandidates]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
  <section className="cc-gv-discovery-search" aria-label="Discovery search">
