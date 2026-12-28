@@ -99,7 +99,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   if(!editing&&snapshot.connections.some(c=>c.product_slug===payload.product_slug&&c.platform===payload.platform&&sourceIdentity(c.source_url,c.platform)===sourceIdentity(url,payload.platform)))throw Error("This connection already exists. Edit the existing record.");
   const q=editing?supabase.from("gv_fragrance_connections").update(payload).eq("id",editing.id).eq("updated_at",editing.updated_at):supabase.from("gv_fragrance_connections").insert({...payload,creator_id:creator.id});
   const {data,error}=await q.select(connectionFields).maybeSingle();if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
-  if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");if(discoveryMode)onDraftSaved?.(data);}
+  if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");if(discoveryMode)onDraftSaved?.(data);else window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
  });};
  const deleteConnection=()=>{if(!snapshot||!editing||discoveryMode||lock.current)return;
   const target=editing;
