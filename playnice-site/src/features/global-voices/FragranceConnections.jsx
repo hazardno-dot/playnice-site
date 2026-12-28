@@ -4,6 +4,7 @@ import {products} from "../../data/products";
 import "./FragranceConnections.css";
 import {requestConnections,takeInitialPdp} from "./connectionRequest";
 import {publishedPdpSeed} from "./publishedPdpSeed";
+import {pendingPdpVisual} from "./pdpRevalidation";
 
 const catalog=new Map(products.map(p=>[p.slug,p]));
 const EMPTY=Object.freeze([]);
@@ -32,7 +33,7 @@ export function useFragranceConnections(placement,slug){
   let active=true;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),6500);
-  setSnapshot({key,rows:EMPTY,truncated:false,state:"loading"});
+  setSnapshot(old=>pendingPdpVisual(old,placement,slug,revision)?old:{key,rows:EMPTY,truncated:false,state:"loading"});
   if(revision===0&&placement==="pdp"&&firstRequest.current?.key!==key)firstRequest.current={key,promise:takeInitialPdp(placement,slug)};
   const boot=firstRequest.current?.key===key?firstRequest.current.promise:null;
   (async()=>{try{
@@ -51,7 +52,8 @@ export function useFragranceConnections(placement,slug){
  },[key,placement,slug]);
  useEffect(()=>{if(placement!=="pdp")return;const timer=setTimeout(()=>setSeedExpired(true),1000);return()=>clearTimeout(timer);},[placement]);
  useEffect(()=>{if(placement!=="pdp")return;const refresh=()=>{if(document.visibilityState==="visible"){setSeedExpired(true);setRevision(n=>n+1);}};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[placement]);
- const current=key&&snapshot.key===key?snapshot:initial;
+ const pending=pendingPdpVisual(snapshot,placement,slug,revision);
+ const current=key&&snapshot.key===key?snapshot:pending||initial;
  const seed=placement==="pdp"&&!seedExpired&&revision===0&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
  return {...current,...(seed.length?{rows:seed,state:"ready",previewSeed:true}:{}),retry:()=>setRevision(n=>n+1)};
 }
