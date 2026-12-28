@@ -1,3 +1,4 @@
+import {creatorCapabilities} from "../lib/creator-workflow.mjs";
 import PdpPublishingStatus from "./PdpPublishingStatus";
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {products} from "@shop/data/products/index.js";
@@ -84,6 +85,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   if(active.current){setSnapshot(s=>({...s,policy:data}));setPolicy(policyPayload(data));setNotice("Promotion settings saved.");}
  });};
  const saveConnection=e=>{e.preventDefault();if(!snapshot)return;run(async()=>{
+  if(!editing&&!creatorCapabilities(creator).reviews)throw Error("New fragrance reviews are disabled for this creator. Existing connections remain editable.");
   if(!productBySlug.has(draft.product_slug))throw Error("Select a fragrance from the current catalog.");
   const url=originalSource(draft.source_url.trim(),draft.platform);if(!url||url.length>700||!draft.title.trim())throw Error("Enter a title and an original HTTPS content URL matching the selected platform (not a profile or short redirect).");
   if(!draft.show_portrait&&!draft.show_pdp)throw Error("Select at least one placement.");

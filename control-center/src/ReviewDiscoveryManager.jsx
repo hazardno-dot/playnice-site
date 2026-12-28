@@ -8,6 +8,7 @@ import {loadCache,persistPage,clearCache} from "../lib/review-discovery-cache.mj
 import {channelCoverage} from "../lib/review-discovery-coverage.mjs";
 import {candidateKey,resultPage,matchInChunks} from "../lib/review-discovery-results.mjs";
 import {candidateDraft} from "../lib/review-discovery-transfer.mjs";
+import {creatorCapabilities} from "../lib/creator-workflow.mjs";
 import {globalCandidateProposal} from "../lib/youtube-creator-drafts.mjs";
 import GlobalYouTubeSearch from "./GlobalYouTubeSearch";
 import FragranceConnectionsManager from "./FragranceConnectionsManager";
@@ -19,7 +20,7 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard,onCre
  const candidateTrigger=useRef(null);
  useEffect(()=>{if(!proposal||!draftRef.current)return;const node=draftRef.current;node.focus({preventScroll:true});node.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});},[proposal]);
  const setEditorGuard=React.useCallback(guard=>{editorGuard.current=guard;},[]);
- function openCandidate(v,m,trigger){if(lock.current||editorGuard.current&&!editorGuard.current())return;try{const next=candidateDraft(v,m,creators,products);candidateTrigger.current=trigger;setProposal(next);setError("");}catch(e){setError(e.message);}}
+ function openCandidate(v,m,trigger){if(lock.current||editorGuard.current&&!editorGuard.current())return;try{const next=candidateDraft(v,m,creators,products);if(!creatorCapabilities(creators.find(c=>c.id===next.creatorId)).reviews)throw Error("Fragrance reviews are disabled for this creator.");candidateTrigger.current=trigger;setProposal(next);setError("");}catch(e){setError(e.message);}}
  async function openGlobalCandidate(video,slug,trigger){
   if(lock.current||editorGuard.current&&!editorGuard.current())return;
   const registry=await request("review-discovery-channels");
@@ -37,6 +38,7 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard,onCre
    onCreatorRegistered?.(result.data);
   }
   if(!creator)throw Error("Creator not available in editorial workspace.");
+  if(!creatorCapabilities(creator).reviews)throw Error("Fragrance reviews are disabled for this creator.");
   next.creator=creator;
   if(!mounted.current)return;
   candidateTrigger.current=trigger;setProposal(next);setError("");
@@ -82,7 +84,7 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard,onCre
   try{let initial=scans;let persistent=cacheReady;const missing=scope.filter(r=>!loaded.includes(r.creatorId));if(missing.length&&persistent){try{const cached=await loadCache(supabase,missing);initial={...scans,...cached};if(mounted.current){setLoaded(old=>[...new Set([...old,...missing.map(r=>r.creatorId)])]);setScans(initial);}}catch(e){persistent=false;if(mounted.current){setCacheReady(false);setError((e.message||"Cache unavailable.")+" Scanning remains session-only.");}}}if(stop.current||!mounted.current)return;const targets=ids.filter(id=>!initial[id]?.complete);if(!targets.length)return;const outcome=await scanBatch({ids:targets,depth:pages,initial,shouldStop:()=>stop.current||!mounted.current,fetchPage:async(creatorId,cursor)=>{const page=await request("review-discovery-videos",{creatorId,cursor});if(persistent)await persistPage(supabase,creatorId,cursor,page);return page;},onPage:(_state,p)=>{if(mounted.current)setProgress(p);}});if(mounted.current){setScans(outcome.state);setProgress(outcome.progress);if(outcome.errors.length)setError(outcome.errors.join(" · "));}}
   catch(e){if(mounted.current)setError(e.message||"Discovery failed.");}finally{lock.current=false;if(mounted.current)setBusy(false);}
  }
- const resolved=rows?.filter(r=>r.status==="resolved")||[];
+ const resolved=rows?.filter(r=>r.status==="resolved"&&creatorCapabilities(creators.find(c=>c.id===r.creatorId)).archiveDiscovery&&creatorCapabilities(creators.find(c=>c.id===r.creatorId)).reviews)||[];
  const scope=mode!=="all"&&creatorFilter?resolved.filter(r=>r.creatorId===creatorFilter):resolved;
  const scanTargets=scope.filter(r=>!scans[r.creatorId]?.complete);
  const ready=mode==="all"||mode==="creator"&&!!creatorFilter||mode==="fragrance"&&!!productFilter;
