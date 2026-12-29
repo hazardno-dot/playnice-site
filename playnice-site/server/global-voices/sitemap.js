@@ -2,12 +2,12 @@
 const HOST="https://www.playniceshop.me";
 const base=(process.env.SUPABASE_URL||"https://fsujznyfdrstinqexxgs.supabase.co").replace(/\/$/,"");
 const anon=process.env.SUPABASE_ANON_KEY||"sb_publishable_XzvxcEV7Cye44oF4bRWxtQ_VUq9gcNN";
-const secret=process.env.GV_VOTING_SUPABASE_SECRET;
 const slug=(s,max=140)=>typeof s==="string"&&s.length<=max&&/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 const lang=s=>typeof s==="string"&&s.length<=20&&/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/.test(s);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
 // Release interlock: enable only together with verified server-side indexing.
-const INDEXING_READY=false;
+const {indexingAllowed}=require("./indexing");
+const INDEXING_READY=true;
 function buildPaths(state,profiles,articles,ready){
  if(!ready||!state?.master_enabled)return [];
  const paths=new Set();
@@ -38,12 +38,12 @@ async function sitemap(req,res,state){
  if(!["GET","HEAD"].includes(req.method)){res.setHeader("Allow","GET, HEAD");return res.status(405).end();}
  const send=(status,paths)=>{res.status(status);return req.method==="HEAD"?res.end():res.send(xml(paths));};
  if(!state)return send(503,[]);
- if(!INDEXING_READY||process.env.GV_INDEXING_ENABLED!=="true"||!state.master_enabled)return send(200,[]);
+ if(!INDEXING_READY||!indexingAllowed(state))return send(200,[]);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
  try{
   const [profiles,articles]=await Promise.all([
    state.portraits_enabled?rows("gv_public_profiles","id","id.asc",anon,controller.signal):[],
-   state.portraits_enabled&&state.guest_enabled&&process.env.GV_GUEST_ARTICLES_ENABLED==="true"?rows("gv_public_guest_articles","slug,language","slug.asc,language.asc",secret,controller.signal):[]
+   []
   ]);
   const paths=buildPaths(state,profiles,articles,true);
   if(paths.length>50000)throw Error("Sitemap limit exceeded");
