@@ -68,6 +68,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
   const artRoute = readArtRoute();
   if (artRoute) return <ArtReader key={artRoute.slug+":"+artRoute.requestedLanguage} language={language} {...artRoute}/>;
   if(loadState==="disabled")return <section className="global-voices gv-unavailable" aria-labelledby="gv-unavailable-title"><h1 id="gv-unavailable-title">{language==="sr"?"Sadržaj nije dostupan.":"Content unavailable."}</h1><a className="gv-back" href="/">{language==="sr"?"Nazad na PlayNice":"Back to PlayNice"}</a></section>;
+  if(loadState!=="ready")return <section className="global-voices gv-route-loading" aria-busy={loadState==="loading"}>{status}</section>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>
@@ -92,8 +93,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
         <ArtCollection creatorId={selectedCreator.id} language={language}/>
         <div className="gv-portrait-return"><a className="gv-back" href="/global-voices" onClick={event=>navigate(event,"")}>← {t.close}</a></div>
       </> : <h1 id="gv-portrait-title">{t.missing}</h1>}
-      <div className="gv-closing"><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
-      <p className="gv-disclaimer">{t.disclaimer}</p>
+      {selectedCreator&&<><div className="gv-closing"><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
+      <p className="gv-disclaimer">{t.disclaimer}</p></>}
     </section>
   );
   return (
