@@ -160,7 +160,8 @@ import {
   getHeroManifestos,
 } from "./features/home/homeContentDerivations";
 
-const GlobalVoices = React.lazy(() => import("./features/global-voices/GlobalVoices"));
+const loadGlobalVoices = () => import("./features/global-voices/GlobalVoices");
+const GlobalVoices = React.lazy(loadGlobalVoices);
 const Exhibition = React.lazy(() => import("./features/exhibition/Exhibition"));
 const JournalArticlePage = React.lazy(() => import("./features/journal/JournalArticlePage"));
 const JournalPage = React.lazy(() => import("./features/journal/JournalPage"));
@@ -349,12 +350,13 @@ const getInitialShopState = () => {
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
   const gvNavigationEnabled = useGlobalVoicesNavigation();
+  useEffect(() => { if (gvNavigationEnabled) loadGlobalVoices().catch(() => {}); }, [gvNavigationEnabled]);
   const gvReturnScrollRef = useRef(null);
   const gvPendingScrollRef = useRef(null);
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
-  const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, indexingEnabled: gvIndexingEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
+  const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, indexingEnabled: gvIndexingEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug, gvNavigationEnabled && view !== "global-voices");
   useLayoutEffect(() => {
-    if (view !== "global-voices" || gvLoadState !== "ready" || gvPendingScrollRef.current === null) return;
+    if (view !== "global-voices" || gvPendingScrollRef.current === null || (gvLoadState !== "ready" && gvPendingScrollRef.current !== 0)) return;
     const target = gvPendingScrollRef.current;
     gvPendingScrollRef.current = null;
     window.scrollTo({top:target,left:0,behavior:"instant"});
@@ -5664,7 +5666,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         )}
 
         {!isMobileProductPageActive && view === "global-voices" && (
-          <React.Suspense fallback={null}><GlobalVoices lang={lang} creatorSlug={creatorSlug} profiles={gvProfiles} loadState={gvLoadState} portraitsEnabled={gvPortraitsEnabled} onRetry={gvRetry} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
+          <React.Suspense fallback={null}><GlobalVoices allowIntro={gvNavigationEnabled} lang={lang} creatorSlug={creatorSlug} profiles={gvProfiles} loadState={gvLoadState} portraitsEnabled={gvPortraitsEnabled} onRetry={gvRetry} onNavigate={slug => switchView("global-voices", { creatorSlug: slug })} /></React.Suspense>
         )}
 
         {!isMobileProductPageActive && view === "exhibition" && (
