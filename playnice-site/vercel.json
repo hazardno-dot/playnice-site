@@ -1,6 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "node ../scripts/vercel-ignore-build.mjs storefront",
+  "redirects": [
+    {
+      "source": "/global-voices/",
+      "destination": "/global-voices",
+      "permanent": true
+    },
+    {
+      "source": "/global-voices/:gvPath+/",
+      "destination": "/global-voices/:gvPath+",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/global-voices-sitemap.xml",
