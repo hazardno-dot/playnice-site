@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {creatorCapabilities,canSaveProfile,NEW_CAPABILITIES,LEGACY_CAPABILITIES} from "../lib/creator-workflow.mjs";
+assert.deepEqual(creatorCapabilities({}),LEGACY_CAPABILITIES);
+const draft={name:"Example",editorial_status:"draft",editorial_payload:{workflowCapabilities:NEW_CAPABILITIES}};
+assert.deepEqual(creatorCapabilities(draft),NEW_CAPABILITIES);
+assert.equal(canSaveProfile(draft),true);
+assert.equal(canSaveProfile({...draft,name:" "}),false);
+assert.equal(canSaveProfile({...draft,editorial_status:"published"}),false);
+const full={name:"Example",editorial_status:"published",editorial_payload:{focus:{en:"focus",sr:"focus"},bio:{en:"bio",sr:"bio"}}};
+assert.equal(canSaveProfile(full),true);
+assert.equal(canSaveProfile({...full,editorial_payload:{...full.editorial_payload,workflowCapabilities:NEW_CAPABILITIES}}),false);

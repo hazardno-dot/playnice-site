@@ -1,5 +1,6 @@
 // Stable YouTube identity: channel IDs are case-sensitive, unlike creator slugs.
 import {CHANNELS} from "./review-discovery-channels.mjs";
+import {NEW_CAPABILITIES} from "./creator-workflow.mjs";
 export const validChannelId=id=>typeof id==="string"&&/^UC[A-Za-z0-9_-]{22}$/.test(id);
 export function youtubeCreatorId(channelId){
  if(!validChannelId(channelId))throw new RangeError("Invalid YouTube channel ID");
@@ -21,7 +22,7 @@ export function youtubeCreatorProposal(video,resolved,registered){
  if(identity.kind!=="new")throw new Error("Channel is not eligible for new registration.");
  const name=typeof video.channelTitle==="string"?video.channelTitle.trim():"";
  if(!name||name.length>180||/[\x00-\x1f\x7f]/.test(name))throw new RangeError("Invalid channel title");
- return {id:identity.creatorId,name,editorial_status:"draft",relationship_status:"not_contacted",editorial_payload:{initials:name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join("").toUpperCase(),channels:[{label:"YouTube",url:"https://www.youtube.com/channel/"+video.channelId}]}};
+ return {id:identity.creatorId,name,editorial_status:"draft",relationship_status:"not_contacted",editorial_payload:{workflowCapabilities:{...NEW_CAPABILITIES},initials:name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join("").toUpperCase(),channels:[{label:"YouTube",url:"https://www.youtube.com/channel/"+video.channelId}]}};
 }
 
  // Global search transfers the exact selected product and video, never publishes.
