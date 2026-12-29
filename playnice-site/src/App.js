@@ -353,17 +353,11 @@ const getInitialShopState = () => {
   const gvPendingScrollRef = useRef(null);
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
   const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, indexingEnabled: gvIndexingEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (view !== "global-voices" || gvLoadState !== "ready" || gvPendingScrollRef.current === null) return;
     const target = gvPendingScrollRef.current;
-    let second;
-    const frame = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => {
-        gvPendingScrollRef.current = null;
-        window.scrollTo({top:target,left:0,behavior:"instant"});
-      });
-    });
-    return () => {cancelAnimationFrame(frame); if(second)cancelAnimationFrame(second);};
+    gvPendingScrollRef.current = null;
+    window.scrollTo({top:target,left:0,behavior:"instant"});
   }, [view, creatorSlug, gvLoadState, gvProfiles]);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
@@ -2259,7 +2253,7 @@ const handleJournalArticleOpen = (article) => {
     window.location.pathname + window.location.search;
 
   if (currentPath !== nextPath) {
-    window.history.pushState(gvInternal&&!nextCreatorSlug&&gvPendingScrollRef.current!==null?{gvDirectoryScroll:gvPendingScrollRef.current}:{}, "", nextPath);
+    window.history.pushState({}, "", nextPath);
 
     trackPageView(nextPath);
     trackMeta("PageView");
@@ -2631,7 +2625,7 @@ const switchView = (nextView, options = {}) => {
   }
 
   if (hasRouteChanged) {
-    window.history.pushState({}, "", nextPath);
+    window.history.pushState(gvInternal&&!nextCreatorSlug&&gvPendingScrollRef.current!==null?{gvDirectoryScroll:gvPendingScrollRef.current}:{}, "", nextPath);
 
     trackPageView(nextPath);
     trackMeta("PageView");
