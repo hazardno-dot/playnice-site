@@ -51,7 +51,7 @@ function VotingNotice({voting,language}) {
   return <p className="gv-vote-notice" role="status">{voting.error==="rate_limited"?(language==="sr"?"Previše zahteva. Pokušajte ponovo za minut.":"Too many requests. Try again in a minute."):(language==="sr"?"Glasanje trenutno nije dostupno. Pokušajte ponovo.":"Voting is temporarily unavailable. Please try again.")}</p>;
 }
 
-export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate, profiles = [], loadState = "loading", portraitsEnabled = false, onRetry }) {
+export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate, profiles = [], loadState = "loading", portraitsEnabled = false, onRetry, allowIntro = false }) {
   const language = lang === "sr" ? "sr" : "en";
   const t = copy[language];
   const [query, setQuery] = useState("");
@@ -68,7 +68,7 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
   const artRoute = readArtRoute();
   if (artRoute) return <ArtReader key={artRoute.slug+":"+artRoute.requestedLanguage} language={language} {...artRoute}/>;
   if(loadState==="disabled")return <section className="global-voices gv-unavailable" aria-labelledby="gv-unavailable-title"><h1 id="gv-unavailable-title">{language==="sr"?"Sadržaj nije dostupan.":"Content unavailable."}</h1><a className="gv-back" href="/">{language==="sr"?"Nazad na PlayNice":"Back to PlayNice"}</a></section>;
-  if(loadState!=="ready")return <section className="global-voices gv-route-loading" aria-busy={loadState==="loading"}>{status}</section>;
+  if(loadState!=="ready" && !(allowIntro && !creatorSlug && loadState==="loading"))return <section className="global-voices gv-route-loading" aria-busy={loadState==="loading"}>{status}</section>;
   if (creatorSlug) return (
     <section className="global-voices gv-portrait" aria-labelledby="gv-portrait-title">
       <a className="gv-back" href="/global-voices" onClick={event => navigate(event, "")}>← {t.close}</a>
@@ -108,8 +108,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
 </div><p className="gv-manifesto" lang="en">Born in Montenegro.<br /><span>Built for the world.</span></p>
         <p className="gv-description">{t.description}</p>
       </header>
-      {loadState==="ready"&&<EditorialSection content={editorialCopy[language].manifesto} label={language==="sr"?"Naša filozofija":"The Manifesto"} id="gv-manifesto-title"/>}
-      <div className="gv-directory">
+      {(loadState==="ready"||allowIntro)&&<EditorialSection content={editorialCopy[language].manifesto} label={language==="sr"?"Naša filozofija":"The Manifesto"} id="gv-manifesto-title"/>}
+      {loadState==="ready"&&<><div className="gv-directory">
         <div className="gv-toolbar">
           <div className="gv-directory-heading">{profiles.length===9&&<p className="gv-eyebrow">{t.volume}</p>}<h2>{t.explore}</h2></div>
           <label className="gv-search"><span className="gv-sr-only">{t.search}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input type="search" placeholder={t.search} value={query} onChange={e => setQuery(e.target.value)} /></label>
@@ -130,7 +130,8 @@ export default function GlobalVoices({ lang = "en", creatorSlug = "", onNavigate
       {loadState==="ready"&&portraitsEnabled&&<ArtCollection language={language}/>}
       {loadState==="ready"&&<CreatorSuggestionForm language={language}/>}
       <div className="gv-closing"><span className="gv-eyebrow">PLAYNICE · GLOBAL VOICES</span><h2>{t.together}</h2><p>{t.closing}</p><span className="gv-signature" lang="en">Born in Montenegro. Built for the world.</span></div>
-      <p className="gv-disclaimer">{t.disclaimer}</p>
+      <p className="gv-disclaimer">{t.disclaimer}</p></>}
+      {loadState==="loading"&&<div className="gv-sr-only" role="status">{statusMessage}</div>}
     </section>
   );
 }
