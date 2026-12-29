@@ -1,3 +1,4 @@
+// Configuration release: activate the production-only indexing opt-in on deployment.
 // One release policy for directory, public portraits and their sitemap.
 // An explicit server-only opt-in is required; missing state fails closed.
 // Guest articles remain noindex until their separate launch is approved.
