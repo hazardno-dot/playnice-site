@@ -24,7 +24,9 @@ module.exports=async function handler(req,res){
   q.set(hasCreator?"show_portrait":"show_pdp","eq.true");
   const profileQuery=new URLSearchParams({select:"id,name"});
   if(hasCreator)profileQuery.set("id","eq."+creator);
-  const [response,profileRes]=await Promise.all([
+  let rpcRows=null;
+  if(hasProduct){const rpc=await fetch(SUPABASE_URL+"/rest/v1/rpc/gv_public_pdp_reviews?"+new URLSearchParams({p_product:product,order:"editorial_priority.asc,id.asc",limit:"101"}),{headers,signal:controller.signal});if(rpc.ok){rpcRows=await rpc.json();if(!Array.isArray(rpcRows))throw Error("Invalid PDP reviews");}else{const failure=await rpc.json().catch(()=>({}));if(rpc.status!==404||failure.code!=="PGRST202")throw Error("PDP reviews unavailable");}}
+  const [response,profileRes]=rpcRows!==null?[{ok:true,json:async()=>rpcRows},{ok:true,json:async()=>rpcRows.map(r=>({id:r.creator_id,name:r.creator_name}))}]:await Promise.all([
    fetch(SUPABASE_URL+"/rest/v1/gv_fragrance_connections?"+q,{headers,signal:controller.signal}),
    fetch(SUPABASE_URL+"/rest/v1/gv_public_profiles?"+profileQuery,{headers,signal:controller.signal})
   ]);

@@ -78,8 +78,12 @@ export function createHandler({fetcher=globalThis.fetch,env=process.env}={}){
    const catalogFile=await gh("/contents/"+CATALOG+"?ref="+main);const catalog=catalogFromSource(Buffer.from(catalogFile.content,"base64").toString("utf8"));
    const state=await flags();let rows=[],profiles=[];
    if(state.master_enabled&&state.portraits_enabled&&state.pdp_enabled){
+    const rpc=await sb("/rest/v1/rpc/gv_public_pdp_reviews?order=editorial_priority.asc,id.asc&limit=500&offset=0",publicHeaders);
+    if(rpc.ok){let batch=await rpc.json();if(!Array.isArray(batch))throw Error("Invalid PDP review response");rows.push(...batch);for(let offset=500;batch.length===500;offset+=500){if(offset>=10000)throw Error("Projection too large");batch=await read("rpc/gv_public_pdp_reviews",{order:"editorial_priority.asc,id.asc",limit:"500",offset:String(offset)});rows.push(...batch);}profiles=rows.map(r=>({id:r.creator_id,name:r.creator_name}));}
+    else {const failure=await rpc.json().catch(()=>({}));if(rpc.status!==404||failure.code!=="PGRST202")throw Error("PDP review projection unavailable");
     for(let offset=0;offset<10000;offset+=500){const batch=await read("gv_fragrance_connections",{select:"id,creator_id,product_slug,source_url,platform,content_type,placement_type,editorial_priority,verified_at,status,show_pdp",status:"eq.published",show_pdp:"eq.true",verified_at:"not.is.null",order:"editorial_priority.asc,id.asc",limit:"500",offset:String(offset)});rows.push(...batch);if(batch.length<500)break;if(offset===9500)throw Error("Projection too large");}
     profiles=await read("gv_public_profiles",{select:"id,name",limit:"1000"});if(profiles.length>=1000)throw Error("Profile projection too large");
+    }
    }
    if(JSON.stringify(state)!==JSON.stringify(await flags()))return send(409,{error:"Launch settings changed. Prepare again."});
    const manifest=buildManifest(rows,profiles,catalog,state);const content=serialize(manifest);const fingerprint=digest(main+"\n"+content);

@@ -15,6 +15,7 @@ function today(){
 const due=(row,date)=>!!row?.follow_up_on&&!blocked(row.communication_status)&&row.follow_up_on<=date;
 const formatDate=value=>value?value.split("-").reverse().join("."):"—";
 
+import {creatorCapabilities} from "../lib/creator-workflow.mjs";
 export default function CreatorOutreach({creators,onNavigationGuard}){
  const [records,setRecords]=useState(null);
  const [revision,setRevision]=useState(0);
@@ -29,6 +30,7 @@ export default function CreatorOutreach({creators,onNavigationGuard}){
  const lock=useRef(false),active=useRef(false);
  const current=records?.find(r=>r.creator_id===selected);
  const creator=creators.find(c=>c.id===selected);
+ const outreachEnabled=!!creator&&creatorCapabilities(creator).outreach;
  const dirty=!!creator&&JSON.stringify(draft)!==JSON.stringify(toDraft(current));
  useEffect(()=>{active.current=true;const timer=setInterval(()=>setDate(today()),60000);return()=>{active.current=false;clearInterval(timer);};},[]);
  useEffect(()=>{
@@ -97,14 +99,15 @@ export default function CreatorOutreach({creators,onNavigationGuard}){
     <div className="cc-gv-connection-list">{filtered.map(({creator:c,row,status})=><button key={c.id} type="button" disabled={busy} aria-pressed={selected===c.id} onClick={()=>selectCreator(c.id)}><strong>{c.name}</strong><span>{statuses[status]} · Last contact: {formatDate(row?.last_contact_on)}</span><small className={due(row,date)?"cc-gv-outreach-due":""}>Follow-up: {formatDate(row?.follow_up_on)}{due(row,date)?" · Due":""}</small></button>)}{!filtered.length&&<p>No matching creators.</p>}</div>
     {creator?<form className="cc-gv-editor cc-gv-connection-form" onSubmit={save}>
      <h3>{creator.name}</h3>
-     <fieldset disabled={busy}>
+     {!outreachEnabled&&<p>Outreach is disabled for this creator. Existing contact history remains visible.</p>}
+     <fieldset disabled={busy||!outreachEnabled}>
       <label>Professional email<input type="email" maxLength={254} value={draft.professional_email} onChange={e=>edit("professional_email",e.target.value)} placeholder="Business email address"/></label>
       <label>Communication status<select value={draft.communication_status} onChange={e=>edit("communication_status",e.target.value)}>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <div className="cc-gv-editor-grid"><label>Last contact<input type="date" max={date} required={contacted(draft.communication_status)} value={draft.last_contact_on} onChange={e=>edit("last_contact_on",e.target.value)}/></label><label>Next follow-up<input type="date" disabled={blocked(draft.communication_status)} min={draft.last_contact_on||undefined} value={draft.follow_up_on} onChange={e=>edit("follow_up_on",e.target.value)}/></label></div>
       {blocked(draft.communication_status)&&<p>Follow-up disabled for this contact status.</p>}
       <label>Internal note / next action<textarea rows={3} maxLength={1000} value={draft.internal_note} onChange={e=>edit("internal_note",e.target.value)} placeholder="Important agreement or next step; do not copy email threads."/></label>
       <small>{draft.internal_note.length}/1000 · Private · Dates in Montenegro local time</small>
-      <button type="submit" disabled={busy||!dirty}>{busy?"Saving…":"Save outreach"}</button>
+      <button type="submit" disabled={busy||!dirty||!outreachEnabled}>{busy?"Saving…":"Save outreach"}</button>
       {notice&&<p role="status">{notice}</p>}
      </fieldset>
     </form>:<p>Select a creator to manage contact details.</p>}

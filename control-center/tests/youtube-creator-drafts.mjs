@@ -12,6 +12,7 @@ assert.equal(classifyChannel(channel,resolved).kind,"new");
 const record=youtubeCreatorProposal({channelId:channel,channelTitle:"Example Creator"},resolved,[]);
 assert.equal(record.creator_type,undefined);assert.equal(record.youtube_channel_id,undefined);
 assert.equal(record.editorial_status,"draft");
+assert.deepEqual(record.editorial_payload.workflowCapabilities,{reviews:true,portrait:false,outreach:false,guestArticles:false,archiveDiscovery:false});
 assert.equal(record.relationship_status,"not_contacted");
 assert.equal(record.editorial_payload.channels[0].url,"https://www.youtube.com/channel/"+channel);
 assert.deepEqual(classifyChannel(channel,resolved,[record]),{kind:"registered",creatorId:record.id});

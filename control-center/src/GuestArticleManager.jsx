@@ -18,10 +18,12 @@ async function allRows(table,fields,filter){
   all.push(...data);if(data.length<100)return all;
  }
 }
+import {creatorCapabilities} from "../lib/creator-workflow.mjs";
 export default function GuestArticleManager({creators,onNavigationGuard}){
  const [articles,setArticles]=useState(null),[versions,setVersions]=useState(null);
  const [articleId,setArticleId]=useState(""),[versionId,setVersionId]=useState("");
- const [author,setAuthor]=useState(creators[0]?.id||""),[slug,setSlug]=useState("");
+ const eligibleAuthors=creators.filter(c=>creatorCapabilities(c).guestArticles);
+ const [author,setAuthor]=useState(eligibleAuthors[0]?.id||""),[slug,setSlug]=useState("");
  const [draft,setDraft]=useState({...blank}),[status,setStatus]=useState("draft");
  const [revision,setRevision]=useState(0),[filter,setFilter]=useState("all"),[query,setQuery]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -49,7 +51,7 @@ export default function GuestArticleManager({creators,onNavigationGuard}){
  const createArticle=async e=>{
   e.preventDefault();if(lock.current||!articles)return;
   const key=slug.trim();
-  if(!creators.some(c=>c.id===author)||key.length>140||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)){setError("Select an author and a unique lowercase URL slug.");return;}
+  if(!eligibleAuthors.some(c=>c.id===author)||key.length>140||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)){setError("Select an author and a unique lowercase URL slug.");return;}
   if(!window.confirm("Create this permanent article identity? Author and slug cannot be edited."))return;
   begin();
   try{const {data,error}=await supabase.from("gv_guest_articles").insert({creator_id:author,slug:key}).select(af).single();if(error)throw error;if(!data)throw Error("Article creation not confirmed.");if(active.current){setArticles(old=>[data,...old]);setSlug("");clear();setArticleId(data.id);setNotice("Article created. Add the first original version.");}}catch(e){fail(e);}finally{end();}
@@ -85,7 +87,7 @@ export default function GuestArticleManager({creators,onNavigationGuard}){
    <div className="cc-gv-kpis"><div><small>Guest articles</small><strong>{articles.length}</strong></div><div><small>Contributing profiles</small><strong>{new Set(articles.map(a=>a.creator_id)).size}</strong></div><div><small>Selected article versions</small><strong>{versions?.length??"—"}</strong></div><div><small>Public publishing</small><strong>Controlled</strong></div></div>
    <div className="cc-gv-editor cc-gv-editor-grid"><label>Find article<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Author<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All creators</option>{creators.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
    <div className="cc-gv-connection-list">{visible.map(a=><button key={a.id} type="button" disabled={busy} aria-pressed={articleId===a.id} onClick={()=>selectArticle(a.id)}><strong>{a.slug}</strong><span>{name(a.creator_id)} · {stamp(a.created_at)}</span></button>)}{!visible.length&&<p>No matching guest articles.</p>}</div>
-   <form className="cc-gv-editor cc-gv-connection-form" onSubmit={createArticle}><h3>New article</h3><fieldset disabled={busy||!!version||JSON.stringify(draft)!==JSON.stringify(blank)}><div className="cc-gv-editor-grid"><label>Author<select value={author} onChange={e=>setAuthor(e.target.value)}>{creators.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Permanent slug<input required maxLength={140} value={slug} onChange={e=>setSlug(e.target.value)} placeholder="a-story-worth-sharing"/></label></div><button type="submit" disabled={!slug.trim()}>Create article</button></fieldset></form>
+   <form className="cc-gv-editor cc-gv-connection-form" onSubmit={createArticle}><h3>New article</h3><fieldset disabled={busy||!!version||JSON.stringify(draft)!==JSON.stringify(blank)}><div className="cc-gv-editor-grid"><label>Author<select value={author} onChange={e=>setAuthor(e.target.value)}><option value="">Choose eligible creator</option>{eligibleAuthors.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Permanent slug<input required maxLength={140} value={slug} onChange={e=>setSlug(e.target.value)} placeholder="a-story-worth-sharing"/></label></div><button type="submit" disabled={!slug.trim()||!eligibleAuthors.some(c=>c.id===author)}>Create article</button></fieldset></form>
    {article&&<><h3>{name(article.creator_id)} · {article.slug}</h3>{versionError?<p role="alert">{versionError}</p>:!versions?<p role="status">Loading versions…</p>:<>
     <div className="cc-gv-voting-heading"><h3>Version history · {versions.length}</h3><button type="button" disabled={busy} onClick={()=>{if(canLeave()){setSlug("");clear();}}}>+ New version</button></div>
     <div className="cc-gv-connection-list">{versions.map(v=><button key={v.id} type="button" disabled={busy} aria-pressed={versionId===v.id} onClick={()=>selectVersion(v)}><strong>{v.title}</strong><span>{v.kind} · {v.language.toUpperCase()} · {states[v.editorial_status]}</span><small>{stamp(v.created_at)} · {v.id.slice(0,8)}</small></button>)}{!versions.length&&<p>No versions yet. Add an original first.</p>}</div>
