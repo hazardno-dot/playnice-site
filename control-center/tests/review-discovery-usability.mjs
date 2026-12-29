@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {durationSeconds,formatDuration,withDeadline} from "../lib/review-discovery-usability.mjs";
+assert.equal(durationSeconds("PT3M"),180);
+assert.equal(durationSeconds("PT3M1S"),181);
+assert.equal(durationSeconds("PT59S"),59);
+assert.equal(durationSeconds("PT1H2M3S"),3723);
+assert.equal(durationSeconds(""),null);
+assert.equal(durationSeconds("PT"),null);
+assert.equal(formatDuration("PT1H2M3S"),"1:02:03");
+assert.equal(formatDuration("PT2M5S"),"2:05");
+assert.equal(await withDeadline(async()=>42,100),42);
+let aborted=false;
+await assert.rejects(withDeadline(signal=>new Promise(()=>{signal.addEventListener("abort",()=>{aborted=true;});}),10,"Cache"),/Cache timed out/);
+assert.equal(aborted,true);
+console.log("PASS duration formatting and bounded request");
