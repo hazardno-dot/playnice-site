@@ -3,7 +3,7 @@ import {TrackedConnection,useVoicesAnalytics,trackVoicesOutbound} from "./voices
 import {products} from "../../data/products";
 import "./FragranceConnections.css";
 import {requestConnections,takeInitialPdp} from "./connectionRequest";
-import {publishedPdpSeed} from "./publishedPdpSeed";
+import {publishedPdpSeed,validatedPdpRows} from "./publishedPdpSeed";
 import {pendingPdpVisual} from "./pdpRevalidation";
 
 const catalog=new Map(products.map(p=>[p.slug,p]));
@@ -25,11 +25,13 @@ function safeUrl(value){
 export function useFragranceConnections(placement,slug){
  const [snapshot,setSnapshot]=useState(initial);
  const [revision,setRevision]=useState(0);
- const [seedExpired,setSeedExpired]=useState(false);
  const firstRequest=useRef(null);
  const key=slug&&(placement==="portrait"||placement==="pdp")?JSON.stringify([placement,slug,revision]):null;
+ const [seedScope,setSeedScope]=useState({slug,placement,key});
+ if(seedScope.slug!==slug||seedScope.placement!==placement)setSeedScope({slug,placement,key});
  useEffect(()=>{
   if(!key){setSnapshot(initial);return;}
+  if(placement==="pdp"&&!publishedPdpSeed(slug).length){setSnapshot({key,rows:EMPTY,truncated:false,state:"ready"});return;}
   let active=true;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),6500);
@@ -44,17 +46,16 @@ export function useFragranceConnections(placement,slug){
     if(!row||typeof row.id!=="string"||seen.has(row.id)||!catalog.has(row.productSlug)||!safeUrl(row.url)||typeof row.title!=="string"||!row.title.trim()||typeof row.creatorName!=="string"||typeof row.creatorId!=="string"||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(row.creatorId)||!Object.prototype.hasOwnProperty.call(platformNames,row.platform)||!Object.prototype.hasOwnProperty.call(typeNames.en,row.contentType)||!["editorial","reciprocal"].includes(row.placementType)||!(placement==="portrait"?row.creatorId===slug:row.productSlug===slug))return false;
     seen.add(row.id);return true;
    }).map(row=>({...row,url:safeUrl(row.url)}));
-   if(active)setSnapshot({key,rows,truncated:payload.truncated===true,state:"ready"});
+   if(active)setSnapshot({key,rows:placement==="pdp"?validatedPdpRows(slug,rows):rows,truncated:payload.truncated===true,state:"ready"});
   }catch{if(active)setSnapshot({key,rows:EMPTY,truncated:false,state:"error"});}
   finally{clearTimeout(timeout);}
   })();
   return()=>{active=false;clearTimeout(timeout);controller.abort();};
  },[key,placement,slug]);
- useEffect(()=>{if(placement!=="pdp")return;const timer=setTimeout(()=>setSeedExpired(true),1000);return()=>clearTimeout(timer);},[placement]);
- useEffect(()=>{if(placement!=="pdp")return;const refresh=()=>{if(document.visibilityState==="visible"){setSeedExpired(true);setRevision(n=>n+1);}};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[placement]);
+ useEffect(()=>{if(placement!=="pdp")return;const refresh=()=>{if(document.visibilityState==="visible"){setRevision(n=>n+1);}};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[placement]);
  const pending=pendingPdpVisual(snapshot,placement,slug,revision);
  const current=key&&snapshot.key===key?snapshot:pending||initial;
- const seed=placement==="pdp"&&!seedExpired&&revision===0&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
+ const seed=placement==="pdp"&&seedScope.key===key&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
  return {...current,...(seed.length?{rows:seed,state:"ready",previewSeed:true}:{}),retry:()=>setRevision(n=>n+1)};
 }
 export default function FragranceConnections({creatorId,language="en"}){

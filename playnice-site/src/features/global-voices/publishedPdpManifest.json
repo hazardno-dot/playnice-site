@@ -1,12 +1,112 @@
 {
   "version": 1,
   "products": {
+    "bujairami-too-damn-good": [
+      {
+        "id": "1a2e396c-33ea-4b66-8cc1-55194b412ec9",
+        "creatorId": "youtube-55436f4e6a6f59615f6a47654463365944515056376e6367",
+        "creatorName": "Extraitderayen",
+        "productSlug": "bujairami-too-damn-good",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "d0ae13c2-3f32-460a-b397-a082bb9b1e78",
+        "creatorId": "youtube-5543755379305a355577766b4d51376c58526255644f6e51",
+        "creatorName": "Redolessence",
+        "productSlug": "bujairami-too-damn-good",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
     "byredo-gypsy-water": [
       {
         "id": "a6a89f15-8e8f-4fe3-9d9e-3008cc943352",
         "creatorId": "youtube-5543755379305a355577766b4d51376c58526255644f6e51",
         "creatorName": "Redolessence",
         "productSlug": "byredo-gypsy-water",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
+    "goldfield-banks-ingenious-ginger": [
+      {
+        "id": "09413fb1-20d1-428b-9199-11943b9eae70",
+        "creatorId": "youtube-55434e4451793359625074703337693742393166366b4651",
+        "creatorName": "FBFragrances",
+        "productSlug": "goldfield-banks-ingenious-ginger",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "5f578066-e7c3-48c2-9ea3-9f5ed44b0e16",
+        "creatorId": "curlyfragrance",
+        "creatorName": "CurlyFragrance",
+        "productSlug": "goldfield-banks-ingenious-ginger",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
+    "nishane-ani-x": [
+      {
+        "id": "963175ae-e6dc-4b9a-8362-7908d9729c84",
+        "creatorId": "youtube-55434f484d4356353879523257725f4266545f532d586c77",
+        "creatorName": "The Niche Fragrance Collector",
+        "productSlug": "nishane-ani-x",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "e8f3a42b-3682-4ddc-9a7d-461eff88d186",
+        "creatorId": "youtube-55437a68425577384d4c6d556c3863504d78363373467577",
+        "creatorName": "Cubaknow",
+        "productSlug": "nishane-ani-x",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
+    "nishane-wulong-cha": [
+      {
+        "id": "986b46cf-29a7-4570-853d-4da4eb9c2770",
+        "creatorId": "youtube-55436f6a5a35654b5556786776437070566a7a412d375141",
+        "creatorName": "Chad Secrets",
+        "productSlug": "nishane-wulong-cha",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
+    "parfums-de-marly-castley": [
+      {
+        "id": "0f0d7f2c-6ab8-49e4-94e7-dda25b1716e6",
+        "creatorId": "gents-scents",
+        "creatorName": "Gents Scents",
+        "productSlug": "parfums-de-marly-castley",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "66fef30d-a12e-4a5d-9afb-95987c78961e",
+        "creatorId": "visionary-fragrances",
+        "creatorName": "Visionary Fragrances",
+        "productSlug": "parfums-de-marly-castley",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "ed96b40c-d07d-475c-bdb1-7930d909a8e7",
+        "creatorId": "hamza-saab",
+        "creatorName": "Hamza Saab",
+        "productSlug": "parfums-de-marly-castley",
         "platform": "youtube",
         "contentType": "review",
         "placementType": "editorial"
@@ -36,6 +136,46 @@
         "creatorId": "ag-fragrances",
         "creatorName": "AG Fragrances",
         "productSlug": "sospiro-il-padrino",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
+    "sospiro-vibrato": [
+      {
+        "id": "b73fb2ca-e2df-4b82-983f-574da17b0719",
+        "creatorId": "visionary-fragrances",
+        "creatorName": "Visionary Fragrances",
+        "productSlug": "sospiro-vibrato",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "d9cf2644-61e6-4c9d-8df5-2791849cea73",
+        "creatorId": "curlyfragrance",
+        "creatorName": "CurlyFragrance",
+        "productSlug": "sospiro-vibrato",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
+    "xerjoff-naxos": [
+      {
+        "id": "5d1ebd2c-2d78-477c-9bed-b8c6fc5fbd8e",
+        "creatorId": "visionary-fragrances",
+        "creatorName": "Visionary Fragrances",
+        "productSlug": "xerjoff-naxos",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      },
+      {
+        "id": "7c4299dd-c611-4c98-80d7-4c4afc0c8675",
+        "creatorId": "curlyfragrance",
+        "creatorName": "CurlyFragrance",
+        "productSlug": "xerjoff-naxos",
         "platform": "youtube",
         "contentType": "review",
         "placementType": "editorial"
