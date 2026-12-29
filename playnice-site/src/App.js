@@ -349,8 +349,22 @@ const getInitialShopState = () => {
   const [lang, setLang] = useState(() => getDefaultLanguage());
   const [view, setView] = useState(() => getInitialView());
   const gvNavigationEnabled = useGlobalVoicesNavigation();
+  const gvReturnScrollRef = useRef(null);
+  const gvPendingScrollRef = useRef(null);
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
   const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, indexingEnabled: gvIndexingEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
+  useEffect(() => {
+    if (view !== "global-voices" || gvLoadState !== "ready" || gvPendingScrollRef.current === null) return;
+    const target = gvPendingScrollRef.current;
+    let second;
+    const frame = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        gvPendingScrollRef.current = null;
+        window.scrollTo({top:target,left:0,behavior:"instant"});
+      });
+    });
+    return () => {cancelAnimationFrame(frame); if(second)cancelAnimationFrame(second);};
+  }, [view, creatorSlug, gvLoadState, gvProfiles]);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -1588,6 +1602,11 @@ if (journalArticleFromUrl) {
 }
 
     const nextView = getInitialView();
+    if(nextView==="global-voices") {
+      const isDirectory=/^\/global-voices\/?$/.test(window.location.pathname);
+      const saved=window.history.state?.gvDirectoryScroll;
+      gvPendingScrollRef.current=isDirectory&&Number.isFinite(saved)?saved:0;
+    } else {gvPendingScrollRef.current=null;gvReturnScrollRef.current=null;}
     setCreatorSlug(window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || "");
 
     if (nextView === "shop") {
@@ -2240,7 +2259,7 @@ const handleJournalArticleOpen = (article) => {
     window.location.pathname + window.location.search;
 
   if (currentPath !== nextPath) {
-    window.history.pushState({}, "", nextPath);
+    window.history.pushState(gvInternal&&!nextCreatorSlug&&gvPendingScrollRef.current!==null?{gvDirectoryScroll:gvPendingScrollRef.current}:{}, "", nextPath);
 
     trackPageView(nextPath);
     trackMeta("PageView");
@@ -2589,6 +2608,15 @@ const switchView = (nextView, options = {}) => {
   }
   const nextCreatorSlug = nextView === "global-voices" ? (options.creatorSlug || "") : "";
   const nextPath = routeForView(nextView) + (nextCreatorSlug ? `/${nextCreatorSlug}` : "");
+  const gvInternal = view==="global-voices" && nextView==="global-voices";
+  if(gvInternal && !creatorSlug && nextCreatorSlug && /^\/global-voices\/?$/.test(window.location.pathname)){
+    gvReturnScrollRef.current=window.scrollY;
+    window.history.replaceState({...window.history.state,gvDirectoryScroll:window.scrollY},"",window.location.href);
+  }
+  if(gvInternal && creatorSlug && !nextCreatorSlug && gvReturnScrollRef.current!==null){
+    gvPendingScrollRef.current=gvReturnScrollRef.current;
+  } else if(nextView==="global-voices" && nextPath!==window.location.pathname){gvPendingScrollRef.current=0;}
+  if(nextView!=="global-voices"){gvReturnScrollRef.current=null;gvPendingScrollRef.current=null;}
   setCreatorSlug(nextCreatorSlug);
   const isSameView = view === nextView;
   const hasRouteChanged = window.location.pathname !== nextPath || (nextView === "global-voices" && !!window.location.search);
@@ -2609,7 +2637,7 @@ const switchView = (nextView, options = {}) => {
     trackMeta("PageView");
   }
 
-  if (scrollTop && (!isSameView || hasRouteChanged)) {
+  if (scrollTop && nextView!=="global-voices" && (!isSameView || hasRouteChanged)) {
     requestAnimationFrame(() => {
       smoothScrollToTop();
     });
@@ -5227,6 +5255,8 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         ? "app-shell--exhibition"
         : view === "journal"
         ? "app-shell--journal"
+        : view === "global-voices"
+        ? "app-shell--global-voices"
         : ""
     }`}
   >
