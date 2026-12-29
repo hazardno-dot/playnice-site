@@ -1,6 +1,17 @@
 {
   "version": 1,
   "products": {
+    "byredo-gypsy-water": [
+      {
+        "id": "a6a89f15-8e8f-4fe3-9d9e-3008cc943352",
+        "creatorId": "youtube-5543755379305a355577766b4d51376c58526255644f6e51",
+        "creatorName": "Redolessence",
+        "productSlug": "byredo-gypsy-water",
+        "platform": "youtube",
+        "contentType": "review",
+        "placementType": "editorial"
+      }
+    ],
     "sospiro-il-padrino": [
       {
         "id": "4af78f53-d5f2-4641-8568-fa15fd615d6e",
