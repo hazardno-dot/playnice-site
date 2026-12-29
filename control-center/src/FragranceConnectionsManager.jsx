@@ -16,7 +16,7 @@ const label=s=>String(s).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const catalog=[...products].sort((a,b)=>a.name.localeCompare(b.name));
 const productBySlug=new Map(catalog.map(p=>[p.slug,p]));
 const defaults={product_slug:"",title:"",source_url:"",platform:"youtube",content_type:"review",content_language:"en",status:"draft",show_portrait:true,show_pdp:false,placement_type:"editorial",editorial_priority:50,verified_at:null};
-const policyDefaults={collaboration_status:"independent",pdp_product_limit:10,admin_note:""};
+const policyDefaults={collaboration_status:"pilot",pdp_product_limit:10,admin_note:""};
 const policyPayload=p=>({collaboration_status:p.collaboration_status,pdp_product_limit:p.pdp_product_limit,admin_note:p.admin_note});
 const connectionPayload=c=>Object.fromEntries(Object.keys(defaults).map(k=>[k,c[k]]));
 const safeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:null;}catch{return null;}};
