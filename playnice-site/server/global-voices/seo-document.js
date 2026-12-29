@@ -1,6 +1,7 @@
 // Server HTML, with the same public projection and launch guards as the JSON API.
 // No private tables, user-supplied origins, or raw HTML from editorial content.
 const {integrateShell,readShell}=require("./seo-shell");
+const {indexingAllowed}=require("./indexing");
 const editorialCopy=require("../../src/features/global-voices/editorialCopy.json");
 const HOST="https://www.playniceshop.me";
 const BASE=(process.env.SUPABASE_URL||"https://fsujznyfdrstinqexxgs.supabase.co").replace(/\/$/,"");
@@ -34,9 +35,9 @@ function model(route,profiles=[],articles=[],portraitsEnabled=true){
  const alternates=articles.filter(v=>v.slug===a.slug&&lang(v.language)).map(v=>({language:v.language,path:"/global-voices/art/"+v.slug+"/"+v.language}));
  return {title:a.title+" | Share Your Art | PlayNice",description:description(a.summary||a.body_text),path:route.path,language:a.language,type:"article",alternates,body:"<article><h1>"+esc(a.title)+"</h1><p>"+link("/global-voices/"+a.creator_id,a.author_name)+"</p>"+(a.kind==="translation"?"<p>Translation: "+esc(a.translator_credit)+"</p>":"")+paragraphs(a.body_text)+"</article><nav>"+alternates.map(v=>link(v.path,v.language)).join(" · ")+"</nav>",schema:{"@context":"https://schema.org","@type":"Article",headline:a.title,inLanguage:a.language,description:description(a.summary||a.body_text),mainEntityOfPage:HOST+route.path,author:{"@type":"Person",name:a.author_name,url:HOST+"/global-voices/"+a.creator_id},publisher:{"@type":"Organization",name:"PlayNice"},...(a.kind==="translation"&&a.translator_credit?{translator:{"@type":"Person",name:a.translator_credit}}:{})}};
 }
-function renderHtml(m){
+function renderHtml(m,indexable=false){
  const canonical=HOST+m.path;
- return '<!doctype html><html lang="'+esc(m.language)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(m.title)+'</title><meta name="description" content="'+esc(m.description)+'"><meta name="robots" content="noindex, follow"><link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="'+esc(m.type)+'"><meta property="og:title" content="'+esc(m.title)+'"><meta property="og:description" content="'+esc(m.description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(m.alternates||[]).map(v=>'<link rel="alternate" hreflang="'+esc(v.language)+'" href="'+esc(HOST+v.path)+'">').join("")+(m.schema?'<script type="application/ld+json">'+JSON.stringify(m.schema).replace(/</g,"\\u003c")+'</script>':"")+'</head><body><main>'+m.body+'<p>'+link("/global-voices","Global Voices")+'</p></main></body></html>';
+ return '<!doctype html><html lang="'+esc(m.language)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(m.title)+'</title><meta name="description" content="'+esc(m.description)+'"><meta name="robots" content="'+(indexable?"index, follow":"noindex, follow")+'"><link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="'+esc(m.type)+'"><meta property="og:title" content="'+esc(m.title)+'"><meta property="og:description" content="'+esc(m.description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(m.alternates||[]).map(v=>'<link rel="alternate" hreflang="'+esc(v.language)+'" href="'+esc(HOST+v.path)+'">').join("")+(m.schema?'<script type="application/ld+json">'+JSON.stringify(m.schema).replace(/</g,"\\u003c")+'</script>':"")+'</head><body><main>'+m.body+'<p>'+link("/global-voices","Global Voices")+'</p></main></body></html>';
 }
 async function read(table,query,key,signal){
  if(!key)throw Error("Missing credential");
@@ -50,7 +51,7 @@ async function seoDocument(req,res,state){
  let route=parseRoute(req.query?.gvPath);
  const legacy=req.query?.art;
  if(route?.kind==="directory"&&legacy!==undefined){route=slug(legacy)&&(!req.query.artLang||lang(req.query.artLang))?parseRoute("art/"+legacy+(req.query.artLang?"/"+req.query.artLang:"")):null;}
- const send=(status,m)=>{let html=renderHtml(m);if(req.query?.gvShell==="1"){try{html=integrateShell(readShell(),html);}catch{res.status(503);return req.method==="HEAD"?res.end():res.send(renderHtml({title:"Global Voices | PlayNice",description:"Temporarily unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Temporarily unavailable.</h1>"}));}}res.status(status);return req.method==="HEAD"?res.end():res.send(html);};
+ const send=(status,m)=>{const indexable=status===200&&req.query?.gvShell==="1"&&["directory","portrait"].includes(route?.kind)&&indexingAllowed(state);let html=renderHtml(m,indexable);if(req.query?.gvShell==="1"){try{html=integrateShell(readShell(),html);}catch{res.status(503);return req.method==="HEAD"?res.end():res.send(renderHtml({title:"Global Voices | PlayNice",description:"Temporarily unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Temporarily unavailable.</h1>"}));}}res.setHeader("X-Robots-Tag",indexable?"index, follow":"noindex, follow");res.status(status);return req.method==="HEAD"?res.end():res.send(html);};
  const unavailable=status=>send(status,{title:"Global Voices | PlayNice",description:"Content unavailable.",path:route?.path||"/global-voices",language:"en",type:"website",body:"<h1>Content unavailable.</h1>"});
  if(!route)return unavailable(404);if(!state)return unavailable(503);
  if(!state.master_enabled||!(route.kind==="directory"?state.directory_enabled:state.portraits_enabled))return unavailable(404);

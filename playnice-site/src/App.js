@@ -350,7 +350,7 @@ const getInitialShopState = () => {
   const [view, setView] = useState(() => getInitialView());
   const gvNavigationEnabled = useGlobalVoicesNavigation();
   const [creatorSlug, setCreatorSlug] = useState(() => typeof window === "undefined" ? "" : (window.location.pathname.match(/^\/global-voices\/([^/]+)\/?$/)?.[1] || ""));
-  const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
+  const { profiles: gvProfiles, loadState: gvLoadState, portraitsEnabled: gvPortraitsEnabled, indexingEnabled: gvIndexingEnabled, retry: gvRetry } = useGlobalVoicesProfiles(view === "global-voices" && !readArtRoute(), creatorSlug);
   const [category, setCategory] = useState(initialShopState.category);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
@@ -4306,7 +4306,7 @@ useEffect(() => {
     robots.name = "robots";
     document.head.appendChild(robots);
   }
-  robots.content = view === "global-voices" ? "noindex, follow" : "index, follow";
+  robots.content = view === "global-voices" && (readArtRoute() || !gvIndexingEnabled || gvLoadState !== "ready" || (creatorSlug && !gvProfiles.some(c => c.id === creatorSlug))) ? "noindex, follow" : "index, follow";
   if (view === "journal" && !selectedProduct) {
     return;
   }
@@ -4374,7 +4374,7 @@ useEffect(() => {
   setMeta('meta[name="twitter:description"]', "content", seoDescription);
   setMeta('meta[name="twitter:image"]', "content", seoImage);
   setMeta('meta[name="twitter:card"]', "content", twitterCard);
-}, [view, selectedProduct, lang, creatorSlug, gvProfiles]);
+}, [view, selectedProduct, lang, creatorSlug, gvProfiles, gvIndexingEnabled, gvLoadState]);
 
 /* =========================================
    HERO_MANIFESTOS
