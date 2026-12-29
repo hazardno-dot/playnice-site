@@ -20,7 +20,7 @@ export default function ReviewDiscoveryManager({creators,onNavigationGuard,onCre
  const editorGuard=useRef(null);
  const draftRef=useRef(null);
  const candidateTrigger=useRef(null);
- useEffect(()=>{if(!proposal||!draftRef.current)return;const node=draftRef.current;node.focus({preventScroll:true});node.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});},[proposal]);
+ useEffect(()=>{if(!proposal||!draftRef.current)return;const node=draftRef.current;let frame2;const frame=requestAnimationFrame(()=>{frame2=requestAnimationFrame(()=>{if(!node.isConnected)return;node.focus({preventScroll:true});node.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});});return()=>{cancelAnimationFrame(frame);if(frame2)cancelAnimationFrame(frame2);};},[proposal]);
  const setEditorGuard=React.useCallback(guard=>{editorGuard.current=guard;},[]);
  function openCandidate(v,m,trigger){if(lock.current||editorGuard.current&&!editorGuard.current())return;try{const next=candidateDraft(v,m,creators,products);if(!creatorCapabilities(creators.find(c=>c.id===next.creatorId)).reviews)throw Error("Fragrance reviews are disabled for this creator.");candidateTrigger.current=trigger;setSavedNotice("");setProposal(next);setError("");}catch(e){setError(e.message);}}
  async function openGlobalCandidate(video,slug,trigger){

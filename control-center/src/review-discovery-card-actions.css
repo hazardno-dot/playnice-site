@@ -19,3 +19,7 @@
 .cc-gv-candidate-info > .cc-gv-original-link {display:inline-block;margin:8px 0 5px;text-align:left;}
 .cc-gv-video-duration {color:#dfbd7a;font-weight:600;font-variant-numeric:tabular-nums;}
 .cc-gv-candidate-actions {gap:12px;}
+
+/* Keep scroll targets visible beneath the two persistent CC navigation bars. */
+.cc-gv-scroll-anchor,.cc-gv-discovery-inline-draft {scroll-margin-top:160px;}
+@media(max-width:760px){.cc-gv-scroll-anchor,.cc-gv-discovery-inline-draft {scroll-margin-top:190px;}}
