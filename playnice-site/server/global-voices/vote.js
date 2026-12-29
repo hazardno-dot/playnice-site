@@ -1,5 +1,6 @@
 const {validateJsonBody}=require("./request-validation");
 const {createHmac,randomBytes,timingSafeEqual}=require("node:crypto");
+// Production community activation requires both Launch Control and server environment configuration.
 const COOKIE="__Host-pn_gv";
 const tokenPattern=/^[a-f0-9]{64}$/;
 const sign=(secret,token)=>createHmac("sha256",secret).update("gv-cookie-v1:"+token).digest("hex");
