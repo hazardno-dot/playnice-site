@@ -27,8 +27,6 @@ export function useFragranceConnections(placement,slug){
  const [revision,setRevision]=useState(0);
  const firstRequest=useRef(null);
  const key=slug&&(placement==="portrait"||placement==="pdp")?JSON.stringify([placement,slug,revision]):null;
- const [seedScope,setSeedScope]=useState({slug,placement,key});
- if(seedScope.slug!==slug||seedScope.placement!==placement)setSeedScope({slug,placement,key});
  useEffect(()=>{
   if(!key){setSnapshot(initial);return;}
   if(placement==="pdp"&&!publishedPdpSeed(slug).length){setSnapshot({key,rows:EMPTY,truncated:false,state:"ready"});return;}
@@ -55,7 +53,7 @@ export function useFragranceConnections(placement,slug){
  useEffect(()=>{if(placement!=="pdp")return;const refresh=()=>{if(document.visibilityState==="visible"){setRevision(n=>n+1);}};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[placement]);
  const pending=pendingPdpVisual(snapshot,placement,slug,revision);
  const current=key&&snapshot.key===key?snapshot:pending||initial;
- const seed=placement==="pdp"&&seedScope.key===key&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
+ const seed=placement==="pdp"&&current.state==="loading"?publishedPdpSeed(slug):EMPTY;
  return {...current,...(seed.length?{rows:seed,state:"ready",previewSeed:true}:{}),retry:()=>setRevision(n=>n+1)};
 }
 export default function FragranceConnections({creatorId,language="en"}){
