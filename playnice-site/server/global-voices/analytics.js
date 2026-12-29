@@ -2,6 +2,7 @@ const {validateJsonBody}=require("./request-validation");
 const {createHmac}=require("node:crypto");
 const {isIP}=require("node:net");
 // Production-only analytics intake. No browser identifiers or raw IP storage.
+// Activation requires both the production GV_ANALYTICS_ENABLED environment flag and Launch Control.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const connectionUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 module.exports=async function handler(req,res){
