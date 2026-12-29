@@ -22,7 +22,7 @@ const connectionPayload=c=>Object.fromEntries(Object.keys(defaults).map(k=>[k,c[
 const safeUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:null;}catch{return null;}};
 const sourceIdentity=(value,platform)=>{const valid=originalSource(value,platform);if(!valid)return "";if(platform!=="youtube")return valid;const u=new URL(valid);return u.pathname==="/watch"?u.searchParams.get("v"):u.pathname.split("/").filter(Boolean).at(-1);};
 const choices=values=>values.map(x=><option key={x} value={x}>{label(x)}</option>);
-export default function FragranceConnectionsManager({creator,initialDraft=null,onNavigationGuard,onDraftSaved,discoveryMode=false}){
+export default function FragranceConnectionsManager({creator,initialDraft=null,onNavigationGuard,onDraftSaved,onConnectionsChanged,discoveryMode=false}){
  const pendingDraft=useRef(initialDraft);
  const [snapshot,setSnapshot]=useState(null);
  const [revision,setRevision]=useState(0);
@@ -72,7 +72,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
  const verify=()=>{if(!productBySlug.has(draft.product_slug)||!draft.title.trim()||!originalSource(draft.source_url.trim(),draft.platform)){setError("Choose a fragrance, title and valid original URL before verifying.");return;}if(window.confirm("Confirm that you checked the original public content, creator ownership, exact fragrance version and placement classification. This is editorial verification, not a commercial licence.")){setDraft(d=>({...d,verified_at:new Date().toISOString()}));setError("");}};
  const changePolicy=(k,v)=>{setError("");setPolicy(p=>({...p,[k]:v}));};
  const canDiscard=()=>!draftDirty||window.confirm("Discard unsaved connection changes?");
- const refresh=()=>{if(lock.current)return;if((policyDirty||draftDirty)&&!window.confirm("Discard unsaved changes?"))return;setNotice("");setRevision(n=>n+1);};
+ const refresh=()=>{if(lock.current)return;if((policyDirty||draftDirty)&&!window.confirm("Discard unsaved changes?"))return;setNotice("");setRevision(n=>n+1);onConnectionsChanged?.();};
  const run=async(fn)=>{if(lock.current)return;lock.current=true;setBusy(true);setError("");setNotice("");try{await fn();}catch(e){if(active.current)setError(e.message||"Save failed.");}finally{lock.current=false;if(active.current)setBusy(false);}};
  const savePolicy=e=>{e.preventDefault();if(!snapshot||discoveryMode)return;run(async()=>{
   const n=Number(policy.pdp_product_limit);
@@ -103,7 +103,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   if(!editing&&snapshot.connections.some(c=>c.product_slug===payload.product_slug&&c.platform===payload.platform&&sourceIdentity(c.source_url,c.platform)===sourceIdentity(url,payload.platform)))throw Error("This connection already exists. Edit the existing record.");
   const q=editing?supabase.from("gv_fragrance_connections").update(payload).eq("id",editing.id).eq("updated_at",editing.updated_at):supabase.from("gv_fragrance_connections").insert({...payload,creator_id:creator.id});
   const {data,error}=await q.select(connectionFields).maybeSingle();if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
-  if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");if(discoveryMode)onDraftSaved?.(data);else window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
+  if(active.current){setSnapshot(s=>({...s,connections:editing?s.connections.map(c=>c.id===data.id?data:c):[...s.connections,data]}));setDraft(connectionPayload(data));setEditing(data);setNotice("Connection saved.");onConnectionsChanged?.();if(discoveryMode)onDraftSaved?.(data);else window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
  });};
  const deleteConnection=()=>{if(!snapshot||!editing||discoveryMode||lock.current)return;
   const target=editing;
@@ -111,7 +111,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   run(async()=>{
    const {data,error}=await supabase.from("gv_fragrance_connections").delete().eq("id",target.id).eq("creator_id",creator.id).eq("updated_at",target.updated_at).select("id").maybeSingle();
    if(error)throw error;if(!data)throw Error("Connection changed or access denied. Refresh and retry.");
-   if(active.current){setSnapshot(s=>({...s,connections:s.connections.filter(c=>c.id!==target.id)}));setDraft(defaults);setEditing(null);setNotice("Connection deleted. PDP allocation recalculated.");}
+   if(active.current){setSnapshot(s=>({...s,connections:s.connections.filter(c=>c.id!==target.id)}));setDraft(defaults);setEditing(null);setNotice("Connection deleted. PDP allocation recalculated.");onConnectionsChanged?.();}
   });
  };
  const exportManifest=()=>run(async()=>{const manifest=await exportPublishedPdpManifest(supabase);const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)+"\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="publishedPdpManifest.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice("Published visual manifest exported. Storefront deployment required to update visual hints.");});
