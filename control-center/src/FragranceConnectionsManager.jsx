@@ -85,7 +85,9 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
   if(active.current){setSnapshot(s=>({...s,policy:data}));setPolicy(policyPayload(data));setNotice("Promotion settings saved.");}
  });};
  const saveConnection=e=>{e.preventDefault();if(!snapshot)return;run(async()=>{
-  if(!editing&&!creatorCapabilities(creator).reviews)throw Error("New fragrance reviews are disabled for this creator. Existing connections remain editable.");
+  if(!creatorCapabilities(creator).reviews&&(!editing||draft.status==="published"))throw Error("Fragrance reviews are disabled for this creator. Existing connections can be saved as draft or hidden.");
+  if(draft.status==="published"&&draft.show_portrait&&!creatorCapabilities(creator).portrait)throw Error("Portrait placement is disabled for this creator. Remove portrait placement before publishing.");
+  if(draft.status==="published"&&creator.editorial_status!=="published"&&(!draft.show_pdp||draft.show_portrait||draft.placement_type!=="editorial"))throw Error("Private creators can publish independent editorial PDP connections only.");
   if(!productBySlug.has(draft.product_slug))throw Error("Select a fragrance from the current catalog.");
   const url=originalSource(draft.source_url.trim(),draft.platform);if(!url||url.length>700||!draft.title.trim())throw Error("Enter a title and an original HTTPS content URL matching the selected platform (not a profile or short redirect).");
   if(!draft.show_portrait&&!draft.show_pdp)throw Error("Select at least one placement.");
@@ -145,7 +147,7 @@ export default function FragranceConnectionsManager({creator,initialDraft=null,o
     <p>Changing content or classification resets verification. Verification does not grant commercial usage rights.</p>
     <div className="cc-gv-placement"><label><input type="checkbox" checked={draft.show_portrait} onChange={e=>edit("show_portrait",e.target.checked)}/>Show on creator portrait</label>{!discoveryMode&&<label><input type="checkbox" checked={draft.show_pdp} disabled={discoveryMode||!availablePdp&&!draft.show_pdp} onChange={e=>edit("show_pdp",e.target.checked)}/>Show on product detail page</label>}</div>
     {!discoveryMode&&<><label>Placement classification<select value={draft.placement_type} onChange={e=>edit("placement_type",e.target.value)}><option value="editorial">Independent editorial</option><option value="reciprocal" disabled={discoveryMode||savedMode!=="agreed"}>Reciprocal promotion</option></select></label>
-    <p>Published connections are visible only when the creator profile is also published. Reciprocal placements require a public disclosure.</p></>}
+    <p>Portrait placement requires a published creator profile. Verified independent editorial PDP connections may be published without a public portrait when fragrance reviews are enabled. Reciprocal placements require a public profile and disclosure.</p></>}
     {discoveryMode&&<p>Draft · Independent editorial · Priority 50 · PDP disabled</p>}
     <div className="cc-gv-connection-actions"><button type="submit" disabled={busy||!draftDirty}>{busy?"Working…":discoveryMode?"Save draft":"Save connection"}</button>{!discoveryMode&&editing&&<button type="button" className="cc-gv-delete-connection" disabled={busy} onClick={deleteConnection}>Delete connection</button>}</div>
     </fieldset>
