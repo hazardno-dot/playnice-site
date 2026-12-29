@@ -192,3 +192,8 @@
 .cc-gv-connection-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .cc-gv-connections .cc-gv-delete-connection{color:#efaaaa;border-color:#874343;background:transparent}
 .cc-gv-connections .cc-gv-delete-connection:hover:not(:disabled){background:#351c1c}
+
+/* Frequently used editorial workflows: warm outline without competing with active state. */
+.cc-gv-primary-navigation > button.cc-gv-workflow-tab {border-color:rgba(208,177,115,.62);color:#e4c88d;font-weight:600;background:rgba(180,154,101,.075);}
+.cc-gv-primary-navigation > button.cc-gv-workflow-tab[aria-pressed="true"] {border-color:#d5b474;background:rgba(180,154,101,.19);color:#f0d7a0;}
+.cc-gv-primary-navigation > button.cc-gv-workflow-tab:hover {border-color:#d5b474;}
