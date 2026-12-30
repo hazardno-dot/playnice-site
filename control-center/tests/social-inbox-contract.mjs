@@ -18,7 +18,9 @@ const supabaseServerAuth = fs.readFileSync(path.join(root, "control-center/lib/s
 
 assert.ok(managers.includes('import SocialInboxManager from "./SocialInboxManager";'));
 assert.ok(managers.includes("<SocialInboxManager />"));
-assert.ok(managers.includes('persisted === "Inbox"'));
+const shell = fs.readFileSync(path.join(root, "control-center/src/App.jsx"), "utf8");
+assert.ok(shell.includes('name: "Inbox"'), "Inbox must remain a registered navigation module.");
+assert.ok(shell.includes("restoreActiveModule(()=>window.sessionStorage,NAV,PRIMARY_NAV)"), "Inbox must participate in shared refresh restoration.");
 
 for (const token of [
   "SOCIAL INBOX V2",
