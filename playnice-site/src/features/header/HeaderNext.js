@@ -65,9 +65,10 @@ function HeaderNext({
   onScentRequest
 }) {
   const rootRef = useRef(null);
-  const railRef = useRef(null);
+  const centerRef = useRef(null);
   const itemRefs = useRef({});
   const motionTimerRef = useRef(null);
+  const lensBoundaryRef = useRef({ key: "", delay: 0 });
   const languageSpinTimerRef = useRef(null);
   const languageSwitchTimerRef = useRef(null);
   const previousCartCountRef = useRef(cartCount);
@@ -191,28 +192,42 @@ function HeaderNext({
       : view === "exhibition"
       ? "exhibition"
       : "home";
-  const lensTarget = hoveredKey || activeKey;
+  const lensTarget = discoverOpen ? "discover" : hoveredKey || activeKey;
 
   const positionLens = useCallback((key, animate = true) => {
-    const rail = railRef.current;
+    const rail = centerRef.current;
     const item = itemRefs.current[key];
 
-    if (!rail || !item || key === "discover") { setLensStyle({ opacity: 0 }); return; }
+    if (!rail || !item || !item.getClientRects().length) {
+      lensBoundaryRef.current = { key: "", delay: 0 };
+      setLensStyle({ opacity: 0 });
+      return;
+    }
+
+    // Pause briefly at the boundary between the two desktop menu capsules.
+    const previous = lensBoundaryRef.current;
+    if (previous.key !== key) {
+      const crossesBoundary = previous.key && (previous.key === "discover") !== (key === "discover");
+      lensBoundaryRef.current = { key, delay: crossesBoundary ? 150 : 0 };
+    }
+    const boundaryDelay = lensBoundaryRef.current.delay;
 
     const railBox = rail.getBoundingClientRect();
     const itemBox = item.getBoundingClientRect();
 
+    const inset = key === "discover" ? 6 : 0;
     setLensStyle({
       opacity: 1,
-      width: `${itemBox.width}px`,
-      transform: `translate3d(${itemBox.left - railBox.left}px, 0, 0)`
+      width: `${itemBox.width - inset * 2}px`,
+      transitionDelay: `${boundaryDelay}ms, ${boundaryDelay}ms, 0ms`,
+      transform: `translate3d(${itemBox.left - railBox.left + inset}px, 0, 0)`
     });
 
     if (!animate) return;
 
     setLensMoving(true);
     window.clearTimeout(motionTimerRef.current);
-    motionTimerRef.current = window.setTimeout(() => setLensMoving(false), 420);
+    motionTimerRef.current = window.setTimeout(() => setLensMoving(false), 420 + boundaryDelay);
   }, []);
 
   const handleLanguageSpin = () => {
@@ -239,11 +254,11 @@ function HeaderNext({
   useEffect(() => {
     const handleResize = () => positionLens(lensTarget, false);
     const observer =
-      typeof ResizeObserver !== "undefined" && railRef.current
+      typeof ResizeObserver !== "undefined" && centerRef.current
         ? new ResizeObserver(handleResize)
         : null;
 
-    if (observer && railRef.current) observer.observe(railRef.current);
+    if (observer && centerRef.current) observer.observe(centerRef.current);
     window.addEventListener("resize", handleResize);
 
     return () => {
@@ -377,11 +392,11 @@ function HeaderNext({
       onClick={() => runAction(item.action, item.key)}
       onPointerEnter={mobile ? undefined : () => {
         setHoveredKey(item.key);
-        positionLens(item.key);
+        positionLens(discoverOpen ? "discover" : item.key);
       }}
       onFocus={mobile ? undefined : () => {
         setHoveredKey(item.key);
-        positionLens(item.key);
+        positionLens(discoverOpen ? "discover" : item.key);
       }}
       aria-current={activeKey === item.key ? "page" : undefined}
       aria-label={item.note ? `${item.label} — ${item.note}` : item.label}
@@ -411,27 +426,26 @@ function HeaderNext({
           />
         </button>
 
-        <div className="header-next-center">
-          <nav
-            className="header-next-rail"
-            ref={railRef}
-            aria-label="Primary navigation"
-            onPointerLeave={() => {
+        <div
+          className="header-next-center"
+          ref={centerRef}
+          onPointerLeave={() => {
+            setHoveredKey("");
+            positionLens(discoverOpen ? "discover" : activeKey);
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
               setHoveredKey("");
-              positionLens(activeKey);
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                setHoveredKey("");
-                positionLens(activeKey);
-              }
-            }}
-          >
-            <span
-              className={`header-next-lens ${lensMoving ? "is-moving" : ""}`}
-              style={lensStyle}
-              aria-hidden="true"
-            />
+              positionLens(discoverOpen ? "discover" : activeKey);
+            }
+          }}
+        >
+          <span
+            className={`header-next-lens ${lensMoving ? "is-moving" : ""}`}
+            style={lensStyle}
+            aria-hidden="true"
+          />
+          <nav className="header-next-rail" aria-label="Primary navigation">
             {primaryItems.map((item) => renderPrimaryButton(item))}
           </nav>
 
@@ -444,7 +458,19 @@ function HeaderNext({
               type="button"
               aria-expanded={discoverOpen}
               aria-controls="header-next-discover-panel"
-              onClick={() => setDiscoverOpen((current) => !current)}
+              onPointerEnter={() => {
+                setHoveredKey("discover");
+                positionLens("discover");
+              }}
+              onFocus={() => {
+                setHoveredKey("discover");
+                positionLens("discover");
+              }}
+              onClick={() => {
+                setHoveredKey("discover");
+                positionLens("discover");
+                setDiscoverOpen((current) => !current);
+              }}
             >
               <span>{copy.discover}</span>
               <i className="header-next-discover-chevron" aria-hidden="true" />
