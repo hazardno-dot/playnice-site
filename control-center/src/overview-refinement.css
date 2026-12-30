@@ -36,3 +36,7 @@
 .cc-overview-orders-unavailable{color:#bba67c;font-size:11px}
 @keyframes cc-overview-new-pulse{0%,100%{opacity:1;text-shadow:0 0 8px #7edb9577}50%{opacity:.52;text-shadow:none}}
 @media(prefers-reduced-motion:reduce){.cc-overview-orders-new{animation:none}}
+
+.cc-overview-orders-signal:not(:empty){display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cc-overview-orders-test{border-color:#8b754a;background:#2b2419;color:#f0d298}
+.cc-overview-orders-test .cc-overview-orders-new{color:#ffdc96}
