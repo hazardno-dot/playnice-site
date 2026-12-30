@@ -68,6 +68,7 @@ function HeaderNext({
   const centerRef = useRef(null);
   const itemRefs = useRef({});
   const motionTimerRef = useRef(null);
+  const lensBoundaryRef = useRef({ key: "", delay: 0 });
   const languageSpinTimerRef = useRef(null);
   const languageSwitchTimerRef = useRef(null);
   const previousCartCountRef = useRef(cartCount);
@@ -197,7 +198,19 @@ function HeaderNext({
     const rail = centerRef.current;
     const item = itemRefs.current[key];
 
-    if (!rail || !item || !item.getClientRects().length) { setLensStyle({ opacity: 0 }); return; }
+    if (!rail || !item || !item.getClientRects().length) {
+      lensBoundaryRef.current = { key: "", delay: 0 };
+      setLensStyle({ opacity: 0 });
+      return;
+    }
+
+    // Pause briefly at the boundary between the two desktop menu capsules.
+    const previous = lensBoundaryRef.current;
+    if (previous.key !== key) {
+      const crossesBoundary = previous.key && (previous.key === "discover") !== (key === "discover");
+      lensBoundaryRef.current = { key, delay: crossesBoundary ? 150 : 0 };
+    }
+    const boundaryDelay = lensBoundaryRef.current.delay;
 
     const railBox = rail.getBoundingClientRect();
     const itemBox = item.getBoundingClientRect();
@@ -206,6 +219,7 @@ function HeaderNext({
     setLensStyle({
       opacity: 1,
       width: `${itemBox.width - inset * 2}px`,
+      transitionDelay: `${boundaryDelay}ms, ${boundaryDelay}ms, 0ms`,
       transform: `translate3d(${itemBox.left - railBox.left + inset}px, 0, 0)`
     });
 
@@ -213,7 +227,7 @@ function HeaderNext({
 
     setLensMoving(true);
     window.clearTimeout(motionTimerRef.current);
-    motionTimerRef.current = window.setTimeout(() => setLensMoving(false), 420);
+    motionTimerRef.current = window.setTimeout(() => setLensMoving(false), 420 + boundaryDelay);
   }, []);
 
   const handleLanguageSpin = () => {
