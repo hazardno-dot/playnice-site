@@ -24,7 +24,7 @@ function MobileMenuContact() {
 
   useEffect(() => {
     setPanelTarget(document.querySelector(".header-next-mobile-panel"));
-    setDiscoverTarget(document.querySelector(".header-next-mobile-discover > div"));
+    setDiscoverTarget(document.querySelector(".header-next-mobile-catalog-slot"));
 
     const syncLang = () => setLang(getActiveLang());
     const languageObserver = new MutationObserver(syncLang);
