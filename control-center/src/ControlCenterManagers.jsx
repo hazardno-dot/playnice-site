@@ -47,8 +47,6 @@ import "./social-dry-run.css";
 
 const SignatureBulkStudio = lazy(() => import("./SignatureBulkStudio"));
 
-const ACTIVE_MODULE_KEY = "playnice_cc_active_module";
-
 export default function ControlCenterManagers() {
   const [slots, setSlots] = useState({ draft: null, apply: null });
 
@@ -92,58 +90,16 @@ export default function ControlCenterManagers() {
       scrollFrame = window.requestAnimationFrame(() => { scrollFrame = 0; reset(); });
     };
 
-    const rememberModule = (event) => {
+    const handleNavigationClick = (event) => {
       const button = event.target.closest("button");
       if (!button || !nav.contains(button)) return;
-      const moduleName = button.textContent?.trim();
-      if (moduleName) window.sessionStorage.setItem(ACTIVE_MODULE_KEY, moduleName);
       resetModuleScroll();
     };
-    nav.addEventListener("click", rememberModule, true);
-
-    const persisted = window.sessionStorage.getItem(ACTIVE_MODULE_KEY);
-    const restoreTarget = persisted === "Hero"
-      ? { group: "Manage", selector: "[data-hero-manager-nav='true']" }
-      : persisted === "Exhibition"
-        ? { group: "Manage", selector: "[data-exhibition-manager-nav='true']" }
-        : persisted === "Social"
-          ? { group: "Social", selector: "[data-social-manager-nav='true']" }
-          : persisted === "Inbox"
-            ? { group: "Social", selector: "[data-social-inbox-manager-nav='true']" }
-            : persisted === "Scent Requests"
-              ? { group: "Community", selector: "[data-scent-requests-manager-nav='true']" }
-              : persisted === "Journal Feedback"
-                ? { group: "Community", selector: "[data-journal-feedback-manager-nav='true']" }
-                : null;
-
-    let restoreTimer = null;
-    if (restoreTarget) {
-      let attempts = 0;
-      restoreTimer = window.setInterval(() => {
-        attempts += 1;
-        const heading = mainStage.querySelector(".topbar h1");
-        if (heading?.textContent?.trim() === persisted) {
-          window.clearInterval(restoreTimer);
-          return;
-        }
-
-        const moduleButton = nav.querySelector(restoreTarget.selector);
-        if (moduleButton) {
-          moduleButton.click();
-        } else {
-          const groupButton = [...nav.querySelectorAll(".cc-primary-nav button")]
-            .find((button) => button.textContent?.trim() === restoreTarget.group);
-          groupButton?.click();
-        }
-
-        if (attempts >= 40) window.clearInterval(restoreTimer);
-      }, 50);
-    }
+    nav.addEventListener("click", handleNavigationClick, true);
 
     return () => {
-      nav.removeEventListener("click", rememberModule, true);
+      nav.removeEventListener("click", handleNavigationClick, true);
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
-      if (restoreTimer) window.clearInterval(restoreTimer);
     };
   }, []);
 
