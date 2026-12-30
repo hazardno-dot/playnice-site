@@ -1,3 +1,4 @@
+// Deployment checkpoint: Resend API key rotation (2026-12-30).
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
