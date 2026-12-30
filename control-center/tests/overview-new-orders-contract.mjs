@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { countNewOrders } from "../lib/new-order-count.mjs";
+const real = { order_id: "PN2601-1234", status: "NEW" };
+assert.equal(countNewOrders([]), 0);
+assert.equal(countNewOrders([real, {...real, order_id:"PN2601-1235"}, {...real,status:"PACKED"}, {...real,status:"DUPLICATE"}, {...real,status:"CANCELLED"}, {...real,origin:"regression_test"}, {...real,order_id:"PNTEST-1"}]), 2);
+assert.throws(() => countNewOrders(null));
+const server = fs.readFileSync(new URL("../server/orders.js", import.meta.url),"utf8");
+const widget = fs.readFileSync(new URL("../src/OverviewNewOrders.jsx", import.meta.url),"utf8");
+const shell = fs.readFileSync(new URL("../src/App.jsx", import.meta.url),"utf8");
+assert.ok(server.indexOf("const auth = await authenticate(req)") < server.indexOf('=== "new_order_count"'));
+assert.ok(server.includes("count: countNewOrders(snapshot?.orders)"));
+assert.ok(widget.includes('fetch("/api/orders?view=new_order_count"'));
+assert.ok(widget.includes("30000") && widget.includes("queue.dispose()") && widget.includes("controller.abort()"));
+assert.ok(shell.includes('active==="Overview"?<OverviewNewOrders'));
+console.log("PASS Overview new order count, test exclusion, authenticated read and refresh lifecycle");

@@ -2,6 +2,7 @@
 import { supabaseRestHeaders } from "../lib/supabase-server-auth.mjs";
 import { inventoryVerificationSnapshot } from "../lib/inventory-verification-v1.mjs";
 import { buildInventoryAnalytics } from "../lib/inventory-accounting.mjs";
+import { countNewOrders } from "../lib/new-order-count.mjs";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -800,6 +801,10 @@ export default async function handler(req, res) {
           can_persist_verification: false,
           can_enforce_stock: false
         });
+      }
+      if (String(req.query?.view || "").trim().toLowerCase() === "new_order_count") {
+        const snapshot = await rpc("get_control_center_orders", auth.token, {});
+        return json(res, 200, { ok: true, count: countNewOrders(snapshot?.orders) });
       }
       if (String(req.query?.view || "").trim().toLowerCase() === "analytics") {
         return json(res, 200, {
