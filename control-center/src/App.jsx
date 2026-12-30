@@ -11,6 +11,7 @@ import { supabase } from "./supabase";
 import { OPEN_PRODUCT_EVENT } from "./productNavigation.mjs";
 import TechnicalDiagnostics from "./TechnicalDiagnostics";
 import { createRefreshQueue } from "./refreshQueue.mjs";
+import { restoreActiveModule, rememberActiveModule } from "./activeModulePersistence.mjs";
 import CollectionValuation from "./CollectionValuation";
 import GlobalVoicesManager from "./GlobalVoicesManager";
 import { buildCollectionValuation } from "../lib/collection-valuation.mjs";
@@ -241,17 +242,9 @@ function NewProductDialog({open,onClose,onCreate,products,drafts}){
 }
 
 export default function App(){
-  const [active,setActive]=useState(()=>{
-    try{
-      const saved=window.sessionStorage.getItem("playnice_cc_active_module");
-      const group=PRIMARY_NAV.find(item=>item.name===saved);
-      return NAV.some(section=>section.items.some(item=>item.name===saved))
-        ? saved
-        : group?.modules[0]||"Overview";
-    }catch{return "Overview";}
-  });
+  const [active,setActive]=useState(()=>restoreActiveModule(()=>window.sessionStorage,NAV,PRIMARY_NAV));
   useEffect(()=>{
-    try{window.sessionStorage.setItem("playnice_cc_active_module",active);}catch{}
+    rememberActiveModule(()=>window.sessionStorage,active);
   },[active]);
   useEffect(()=>{const open=()=>{setActive("Site Health");setEditing(false);};window.addEventListener("playnice:site-health-details",open);return()=>window.removeEventListener("playnice:site-health-details",open);},[]);
   const [query,setQuery]=useState("");
