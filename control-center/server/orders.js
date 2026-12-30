@@ -2,6 +2,7 @@
 import { supabaseRestHeaders } from "../lib/supabase-server-auth.mjs";
 import { inventoryVerificationSnapshot } from "../lib/inventory-verification-v1.mjs";
 import { buildInventoryAnalytics } from "../lib/inventory-accounting.mjs";
+import { countNewOrders, countPreviewNewOrders } from "../lib/new-order-count.mjs";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -800,6 +801,16 @@ export default async function handler(req, res) {
           can_persist_verification: false,
           can_enforce_stock: false
         });
+      }
+      if (String(req.query?.view || "").trim().toLowerCase() === "new_order_count") {
+        const snapshot = await rpc("get_control_center_orders", auth.token, {});
+        const count = countNewOrders(snapshot?.orders);
+        if (process.env.VERCEL_ENV === "preview") {
+          const tests = await readPreviewTestOrders(auth.token);
+          return json(res, 200, { ok: true, count,
+            preview_test_count: tests.preview_test_orders_ready ? countPreviewNewOrders(tests.preview_test_orders, process.env.VERCEL_ENV) : null });
+        }
+        return json(res, 200, { ok: true, count });
       }
       if (String(req.query?.view || "").trim().toLowerCase() === "analytics") {
         return json(res, 200, {
