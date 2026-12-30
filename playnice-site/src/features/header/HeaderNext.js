@@ -619,6 +619,7 @@ function HeaderNext({
                 {item.label}
               </button>
             ))}
+            <div className="header-next-mobile-catalog-slot" />
           </div>
         </div>
 

@@ -235,7 +235,7 @@
     text-align: left;
   }
 
-  .header-next-mobile-discover button:last-child {
+  .header-next-mobile-discover button:last-of-type {
     border-bottom: 0;
   }
 
