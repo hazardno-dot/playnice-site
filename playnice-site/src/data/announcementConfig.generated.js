@@ -24,4 +24,16 @@ export const ANNOUNCEMENT_ITEMS = [
     action: "none",
     priority: 5,
   },
+  {
+    id: "new-year-greeting-2027",
+    enabled: true,
+    text: {
+      sr: "Srećna Nova 2027. godina! Neka bude ispunjena lepim trenucima, novim otkrićima i nezaboravnim mirisima. Vaš PlayNice.",
+      en: "Happy New Year 2027! May it be filled with beautiful moments, new discoveries and unforgettable scents. With love, PlayNice.",
+    },
+    icon: "✦",
+    tone: "success",
+    action: "none",
+    priority: 1,
+  },
 ];
