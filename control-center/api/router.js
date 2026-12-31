@@ -1,4 +1,5 @@
 const ROUTES = {
+  "seasonal-cta": () => import("../server/seasonal-cta.js"),
   "publish-gv-pdp-manifest": () => import("../server/publish-gv-pdp-manifest.js"),
   "review-discovery-global": () => import("../server/review-discovery-global.js"),
   "review-discovery-videos": () => import("../server/review-discovery-videos.js"),

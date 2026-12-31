@@ -1,4 +1,4 @@
-.seasonal-cc-panel { border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); }
+.seasonal-cc-panel { border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); border-radius: 16px; overflow: hidden; }
 .seasonal-cc-body { display: grid; gap: 18px; padding: 18px; }
 .seasonal-cc-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 .seasonal-cc-summary > div { display:grid; gap:6px; min-width:0; }
@@ -15,3 +15,6 @@
 .seasonal-cc-preview > span { color:#85cba0; font-size:11px; white-space:nowrap; }
 .seasonal-cc-note { margin:0; color:#9aa89e; font-size:12px; line-height:1.5; }
 @media(max-width:900px) { .seasonal-cc-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .seasonal-cc-previews { grid-template-columns:1fr; } }
+
+.seasonal-cc-workflow { border-top:1px solid rgba(255,255,255,.08); padding-top:16px; }
+.seasonal-cc-workflow .announcement-row-actions { margin-top:10px; align-items:center; }
