@@ -1,0 +1,39 @@
+/* Keep the existing CTA geometry and click target. */
+.seasonal-cta-copy {
+  position: relative;
+  max-width: 100%;
+  width: 100%;
+}
+.seasonal-cta-standard, .seasonal-cta-festive {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.seasonal-cta-festive {
+  position: absolute;
+  inset: 0;
+  animation: seasonalCtaFade .32s ease-out both;
+  pointer-events: none;
+}
+.seasonal-cta-copy:has(.seasonal-cta-festive) .seasonal-cta-standard { visibility: hidden; }
+.sticky-cta-main:hover .seasonal-cta-standard,
+.sticky-cta-main:focus-visible .seasonal-cta-standard { visibility: visible; }
+.sticky-cta-main:hover .seasonal-cta-festive,
+.sticky-cta-main:focus-visible .seasonal-cta-festive { visibility: hidden; }
+.seasonal-cta-copy .seasonal-cta-festive strong {
+  color: #e8cc91;
+  animation: none;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seasonal-cta-copy .seasonal-cta-festive strong::after { display: none; }
+.seasonal-cta-copy .seasonal-cta-festive small { color: #d7c4a0; max-width: 100%; }
+@keyframes seasonalCtaFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-cta-festive { animation: none; }
+}
