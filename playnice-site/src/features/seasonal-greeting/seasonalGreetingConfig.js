@@ -1,20 +1,12 @@
-export const SEASONAL_GREETING = {
-  id: "new-year-2027",
-  enabled: true,
-  startsAt: "2026-12-31T00:00:00+01:00",
-  endsAt: "2027-01-04T00:00:00+01:00",
-  standardMs: 10000,
-  greetingMs: 5000,
-  copy: {
-    sr: { title: "Srećna Nova 2027.", subtitle: "VAŠ PLAYNICE" },
-    en: { title: "Happy New Year 2027", subtitle: "WITH LOVE, PLAYNICE" },
-  },
-};
+import { SEASONAL_GREETING } from "./seasonalGreeting.generated";
+import { auditSeasonalGreeting } from "./seasonalGreetingContract.mjs";
+export { SEASONAL_GREETING };
+
 
 export function isGreetingActive(config, now = Date.now()) {
   const start = Date.parse(config?.startsAt);
   const end = Date.parse(config?.endsAt);
-  return Boolean(config?.enabled && config?.id && Number.isFinite(start) &&
+  return Boolean(config?.enabled && auditSeasonalGreeting(config).errors.length === 0 && Number.isFinite(start) &&
     Number.isFinite(end) && start <= now && now < end);
 }
 
