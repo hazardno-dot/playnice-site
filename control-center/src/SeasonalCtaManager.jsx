@@ -45,16 +45,17 @@ export default function SeasonalCtaManager() {
   const [live, setLive] = useState(SEASONAL_GREETING);
   const [row, setRow] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [applyAvailable, setApplyAvailable] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const refresh = async () => {
     const result = await api("read");
-    setLive(result.live); setRow(result.row || null); setLoaded(true);
+    setLive(result.live); setRow(result.row || null); setLoaded(true); setApplyAvailable(result.apply_available === true);
   };
   useEffect(() => {
     let cancelled = false;
     api("read").then(result => {
-      if (!cancelled) { setLive(result.live); setRow(result.row || null); setLoaded(true); }
+      if (!cancelled) { setLive(result.live); setRow(result.row || null); setLoaded(true); setApplyAvailable(result.apply_available === true); }
     }).catch(e => { if (!cancelled) setError(e.message); });
     return () => { cancelled = true; };
   }, []);
@@ -85,7 +86,7 @@ export default function SeasonalCtaManager() {
     <div className="announcement-section-head"><div><span>SEASONAL COMMUNICATION</span><h2>Sticky CTA</h2></div><div className="announcement-head-actions"><span className={"announcement-status " + (status === "ACTIVE" ? "enabled" : "disabled")}>{status}</span>{!editing && <button disabled={!loaded || Boolean(busy) || locked} onClick={startEdit}>Edit settings</button>}</div></div>
     <div className="seasonal-cc-body">
       <div className="seasonal-cc-summary">
-        <div><span>CAMPAIGN · MAIN CONFIG</span><strong>{live.id}</strong></div>
+        <div><span>CAMPAIGN · {applyAvailable ? "MAIN CONFIG" : "PREVIEW CONFIG"}</span><strong>{live.id}</strong></div>
         <div><span>START · MONTENEGRO</span><strong>{formatDate(live.startsAt)}</strong></div>
         <div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(live.endsAt)}</strong></div>
         <div><span>STANDARD / SEASONAL</span><strong>{live.standardMs / 1000}s / {live.greetingMs / 1000}s</strong></div>
@@ -104,6 +105,7 @@ export default function SeasonalCtaManager() {
         <div className="announcement-editor-actions"><button disabled={Boolean(busy)} onClick={() => setEditing(false)}>Cancel</button><button className="primary" disabled={Boolean(busy) || audit.errors.length > 0 || !loaded} onClick={() => run("save", { payload: audit.payload, revision: row?.updated_at || null })}>{busy === "save" ? "Saving…" : "Save draft"}</button></div>
         <p className="seasonal-cc-note">Draft only. Storefront changes require approval, Preview verification and explicit merge.</p>
       </div>}
+      {loaded && !applyAvailable && <p className="seasonal-cc-note" role="status">Preview setup: draft and approval testing available. Prepare and Apply unlock after the configuration is installed on main.</p>}
       {error && <div className="announcement-error" role="alert">{error} <button disabled={Boolean(busy)} onClick={() => run("read")}>Reload</button></div>}
       {!editing && row && <div className="seasonal-cc-workflow">
         <div className="announcement-row-top"><div><span className="announcement-draft-badge">{row.merged_at ? "MERGED" : row.preview_verified_at ? "VERIFIED" : row.apply_pr_number ? "PR CREATED" : row.prepared_at ? "PREPARED" : row.review_status.toUpperCase()}</span><code>{row.payload.id}</code></div></div>
@@ -111,8 +113,8 @@ export default function SeasonalCtaManager() {
           {!row.merged_at && !locked && row.review_status === "draft" && <button className="workflow" disabled={Boolean(busy)} onClick={() => run("ready")}>Mark ready</button>}
           {!row.merged_at && !locked && row.review_status === "ready" && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("approve")}>Approve</button>}
           {!row.merged_at && !locked && row.review_status !== "draft" && <button disabled={Boolean(busy)} onClick={() => run("back")}>Back to draft</button>}
-          {!row.merged_at && !locked && row.review_status === "approved" && !row.prepared_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("prepare")}>Prepare change</button>}
-          {!row.merged_at && !locked && row.prepared_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("create")}>Create draft PR</button>}
+          {!row.merged_at && !locked && row.review_status === "approved" && !row.prepared_at && <button className="workflow primary" disabled={Boolean(busy) || !applyAvailable} onClick={() => run("prepare")}>Prepare change</button>}
+          {!row.merged_at && !locked && row.prepared_at && <button className="workflow primary" disabled={Boolean(busy) || !applyAvailable} onClick={() => run("create")}>Create draft PR</button>}
           {row.apply_pr_number && <a href={"https://github.com/hazardno-dot/playnice-site/pull/" + row.apply_pr_number} target="_blank" rel="noreferrer">Open PR #{row.apply_pr_number}</a>}
           {locked && <button disabled={Boolean(busy)} onClick={openPreview}>Open Preview</button>}
           {locked && !row.preview_verified_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("verify")}>Mark preview verified</button>}

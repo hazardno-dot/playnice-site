@@ -18,3 +18,5 @@
 
 .seasonal-cc-workflow { border-top:1px solid rgba(255,255,255,.08); padding-top:16px; }
 .seasonal-cc-workflow .announcement-row-actions { margin-top:10px; align-items:center; }
+
+.seasonal-cc-panel .announcement-error button { margin-left:8px; border:1px solid rgba(241,167,167,.35); border-radius:8px; padding:5px 10px; background:#191411; color:#efa7a7; font:inherit; cursor:pointer; }

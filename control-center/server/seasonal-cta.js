@@ -138,7 +138,15 @@ export default async function handler(req,res) {
     if(auth.error) return json(res,auth.error[0],{error:auth.error[1]});
     const {token,user}=auth, action=req.body?.action;
     const row=await load(token);
-    if(action==="read") return json(res,200,{live:(await source()).live,row});
+    if(action==="read") {
+      try { return json(res,200,{live:(await source()).live,row,apply_available:true}); }
+      catch(e) {
+        if(e.status!==404 || process.env.VERCEL_ENV!=="preview") throw e;
+        const previewSha=process.env.VERCEL_GIT_COMMIT_SHA;
+        if(!/^[a-f0-9]{40}$/i.test(previewSha || "")) fail("Preview commit SHA unavailable.");
+        return json(res,200,{live:(await source(previewSha)).live,row,apply_available:false});
+      }
+    }
     const locked=Boolean(row?.apply_pr_number && !row.merged_at);
     if(action==="save") {
       if(locked) fail("Existing PR must be resolved first.");
@@ -161,7 +169,9 @@ export default async function handler(req,res) {
     } else if(action==="back") {
       await patch(token,row,reset);
     } else if(action==="prepare") {
-      const desired=approved(row), main=await source();
+      const desired=approved(row);
+      let main;
+      try { main=await source(); } catch(e) { if(e.status===404) fail("Seasonal CTA configuration must be installed on main before Controlled Apply."); throw e; }
       if(same(main.live,desired)) fail("No runtime change.");
       await patch(token,row,{baseline_snapshot:{source_sha:main.sha},prepared_at:stamp(),prepared_by:user.id});
     } else if(action==="create") {
