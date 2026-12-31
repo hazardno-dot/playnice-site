@@ -12,4 +12,16 @@ export const ANNOUNCEMENT_ITEMS = [
     slug: "thomas-kosmala-no-4-apres-lamour",
     priority: 10,
   },
+  {
+    id: "holiday-delivery-2027",
+    enabled: true,
+    text: {
+      sr: "Porudžbine od 31.12. do 03.01. biće na dostavi od 05.01. Nakon božićne pauze, dostava se redovno nastavlja od 11.01.",
+      en: "Orders placed from Dec 31 to Jan 3 will be out for delivery from Jan 5. Regular deliveries resume on Jan 11, after the Christmas break.",
+    },
+    icon: "✦",
+    tone: "neutral",
+    action: "none",
+    priority: 5,
+  },
 ];
