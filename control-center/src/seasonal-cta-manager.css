@@ -20,3 +20,9 @@
 .seasonal-cc-workflow .announcement-row-actions { margin-top:10px; align-items:center; }
 
 .seasonal-cc-panel .announcement-error button { margin-left:8px; border:1px solid rgba(241,167,167,.35); border-radius:8px; padding:5px 10px; background:#191411; color:#efa7a7; font:inherit; cursor:pointer; }
+
+.seasonal-cc-draft-summary { display:grid; gap:12px; padding:14px; border:1px solid rgba(220,181,107,.25); border-radius:12px; background:rgba(220,181,107,.035); }
+.seasonal-cc-draft-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.seasonal-cc-draft-heading strong { color:#e8cc91; font-size:11px; letter-spacing:.08em; }
+.seasonal-cc-draft-heading span { color:#9aa89e; font-size:12px; }
+.seasonal-cc-draft-summary .seasonal-cc-summary strong { color:#e8cc91; }

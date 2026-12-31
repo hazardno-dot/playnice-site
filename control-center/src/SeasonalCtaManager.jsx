@@ -15,10 +15,10 @@ function formatDate(value) {
   if (!Number.isFinite(time)) return "—";
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Podgorica", dateStyle: "medium", timeStyle: "short" }).format(time);
 }
-function Preview({ config, lang }) {
+function Preview({ config, lang, label }) {
   const copy = config.copy[lang];
   return <div className="seasonal-cc-preview-group">
-    <span>{lang.toUpperCase()} · STOREFRONT COPY</span>
+    <span>{lang.toUpperCase()} · {label}</span>
     <div className="seasonal-cc-preview">
       <div><strong>✧ {copy.title || "—"}</strong><small>{copy.subtitle || "—"}</small></div>
       <span>{lang === "sr" ? "Pročitaj" : "Read"} · Le Journal →</span>
@@ -91,6 +91,15 @@ export default function SeasonalCtaManager() {
         <div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(live.endsAt)}</strong></div>
         <div><span>STANDARD / SEASONAL</span><strong>{live.standardMs / 1000}s / {live.greetingMs / 1000}s</strong></div>
       </div>
+      {row && !row.merged_at && <div className="seasonal-cc-draft-summary">
+        <div className="seasonal-cc-draft-heading"><strong>SAVED DRAFT · {row.review_status.toUpperCase()}</strong><span>Not published</span></div>
+        <div className="seasonal-cc-summary">
+          <div><span>CAMPAIGN / STATUS</span><strong>{row.payload.id} · {row.payload.enabled ? "Enabled" : "Disabled"}</strong></div>
+          <div><span>START · MONTENEGRO</span><strong>{formatDate(row.payload.startsAt)}</strong></div>
+          <div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(row.payload.endsAt)}</strong></div>
+          <div><span>STANDARD / SEASONAL</span><strong>{row.payload.standardMs / 1000}s / {row.payload.greetingMs / 1000}s</strong></div>
+        </div>
+      </div>}
       {editing && <div className="seasonal-cc-editor">
         <div className={"announcement-editor-validation " + (audit.errors.length ? "blocked" : "ok")} aria-live="polite"><strong>{audit.errors.length ? "VALIDATION BLOCKED" : "VALIDATION PASSED"}</strong><span>{audit.errors.length ? audit.errors.join(" · ") : "Bilingual copy, dates and rotation are valid."}</span></div>
         <div className="announcement-editor-grid">
@@ -123,7 +132,7 @@ export default function SeasonalCtaManager() {
         </div>
         {busy && <p className="seasonal-cc-note" role="status">Working: {busy}…</p>}
       </div>}
-      <div className="seasonal-cc-previews">{["sr","en"].map(lang => <Preview key={lang} lang={lang} config={editing ? audit.payload : working} />)}</div>
+      <div className="seasonal-cc-previews">{["sr","en"].map(lang => <Preview key={lang} lang={lang} config={editing ? audit.payload : working} label={editing ? "UNSAVED COPY PREVIEW" : row && !row.merged_at ? "DRAFT COPY PREVIEW" : "STOREFRONT COPY"} />)}</div>
       <p className="seasonal-cc-note">One seasonal campaign at a time. The standard CTA action and Le Journal link remain unchanged. Expiry automatically restores standard copy.</p>
     </div>
   </section>;
