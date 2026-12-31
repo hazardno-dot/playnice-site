@@ -1,6 +1,7 @@
 import { productDisplayImage, fallbackProductImage, productCardImageSources, fallbackProductCardImage } from "./features/product-media/signatureMedia";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import "./App.css";
+import SeasonalGreeting from "./features/seasonal-greeting/SeasonalGreeting";
 import { isValidCheckoutEmail } from "./lib/checkoutEmailValidation";
 import HeaderNext, { CartIcon } from "./features/header/HeaderNext";
 import FragranceVoiceDictation from "./features/discovery/FragranceVoiceDictation";
@@ -9592,6 +9593,11 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
     </svg>
   </button>
 )}
+
+      <SeasonalGreeting
+        lang={lang}
+        blocked={hasBlockingOverlay || sideRailBlocked || Boolean(miniCartPreview) || isMobileProductPageActive || view === "global-voices"}
+      />
 
       {showStickyCta && (
         <div className="sticky-cta-shell" aria-live="polite">
