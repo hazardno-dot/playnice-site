@@ -1,41 +1,60 @@
 import React, { useEffect, useState } from "react";
-import { SEASONAL_GREETING, isGreetingActive } from "./seasonalGreetingConfig";
+import { SEASONAL_GREETING, shouldShowGreeting } from "./seasonalGreetingConfig";
 import "./SeasonalGreeting.css";
 
-const storageKey = "playnice:seasonal-greeting:" + SEASONAL_GREETING.id;
-
-export default function SeasonalGreeting({ lang, blocked }) {
+export default function SeasonalGreeting({ lang, label, sublabel }) {
+  const [started] = useState(Date.now);
   const [now, setNow] = useState(Date.now);
-  const [dismissed, setDismissed] = useState(() => {
-    try { return sessionStorage.getItem(storageKey) === "1"; }
-    catch { return false; }
-  });
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15000);
-    const sync = () => setNow(Date.now());
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", sync);
-    };
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => setReducedMotion(media.matches);
+    media.addEventListener?.("change", syncMotion);
+    syncMotion();
+    return () => media.removeEventListener?.("change", syncMotion);
   }, []);
 
-  if (blocked || dismissed || !isGreetingActive(SEASONAL_GREETING, now)) return null;
+  useEffect(() => {
+    const end = Date.parse(SEASONAL_GREETING.endsAt);
+    if (!SEASONAL_GREETING.enabled || !Number.isFinite(end) || Date.now() >= end || reducedMotion) return undefined;
+    let timer;
+    const sync = () => {
+      window.clearTimeout(timer);
+      const time = Date.now();
+      setNow(time);
+      if (time >= end) return;
+      const cycle = SEASONAL_GREETING.standardMs + SEASONAL_GREETING.greetingMs;
+      const phase = Math.max(0, time - started) % cycle;
+      const nextPhase = phase < SEASONAL_GREETING.standardMs ? SEASONAL_GREETING.standardMs : cycle;
+      const start = Date.parse(SEASONAL_GREETING.startsAt);
+      const next = time < start ? start - time : nextPhase - phase;
+      timer = window.setTimeout(sync, Math.max(1, Math.min(next, end - time, 2147483647)));
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [started, reducedMotion]);
+
+  const festive = !reducedMotion && shouldShowGreeting(SEASONAL_GREETING, now, Math.max(0, now - started));
   const copy = SEASONAL_GREETING.copy[lang] || SEASONAL_GREETING.copy.en;
   return (
-    <aside className="seasonal-greeting" aria-label={copy.title}>
-      <span className="seasonal-greeting__star" aria-hidden="true">✧</span>
-      <span className="seasonal-greeting__copy">
-        <small>{copy.kicker}</small>
-        <strong>{copy.title}</strong>
+    <span className="sticky-cta-copy seasonal-cta-copy" aria-hidden="true">
+      <span className="seasonal-cta-standard">
+        <strong>{label}</strong>
+        <small>{sublabel}</small>
       </span>
-      <button type="button" className="seasonal-greeting__close"
-        aria-label={lang === "sr" ? "Zatvori čestitku" : "Dismiss greeting"}
-        onClick={() => {
-          setDismissed(true);
-          try { sessionStorage.setItem(storageKey, "1"); } catch {}
-        }}>×</button>
-    </aside>
+      {festive && (
+        <span className="seasonal-cta-festive">
+          <strong>✧ {copy.title}</strong>
+          <small>{copy.subtitle}</small>
+        </span>
+      )}
+    </span>
   );
 }

@@ -1,28 +1,39 @@
-.seasonal-greeting {
-  position: fixed;
-  left: max(16px, env(safe-area-inset-left));
-  bottom: max(86px, calc(env(safe-area-inset-bottom) + 78px));
-  z-index: 130;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: calc(100vw - 32px);
-  padding: 8px 8px 8px 12px;
-  border: 1px solid rgba(220,181,107,.55);
-  border-radius: 16px;
-  background: rgba(18,24,31,.96);
-  color: #f3e7d0;
-  box-shadow: 0 6px 22px rgba(0,0,0,.22);
+/* Keep the existing CTA geometry and click target. */
+.seasonal-cta-copy {
+  position: relative;
+  max-width: 100%;
+  width: 100%;
 }
-.seasonal-greeting__star { color: #dcb56b; font-size: 27px; line-height: 1; }
-.seasonal-greeting__copy { display: flex; flex-direction: column; gap: 3px; }
-.seasonal-greeting__copy small { color: #dcb56b; font-size: 9px; letter-spacing: .1em; }
-.seasonal-greeting__copy strong { color: #f3e7d0; font-family: Georgia, serif; font-size: 15px; font-weight: 400; }
-.seasonal-greeting__close { display: grid; place-items: center; width: 32px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #d8d2c8; font: inherit; font-size: 22px; cursor: pointer; }
-.seasonal-greeting__close:focus-visible { outline: 2px solid #dcb56b; outline-offset: 2px; }
-@media (max-width: 640px) {
-  .seasonal-greeting { left: max(12px, env(safe-area-inset-left)); bottom: max(80px, calc(env(safe-area-inset-bottom) + 76px)); gap: 7px; padding: 5px 5px 5px 9px; max-width: calc(100vw - 24px); }
-  .seasonal-greeting__star { font-size: 22px; }
-  .seasonal-greeting__copy strong { font-size: 13px; }
-  .seasonal-greeting__close { width: 44px; height: 44px; }
+.seasonal-cta-standard, .seasonal-cta-festive {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.seasonal-cta-festive {
+  position: absolute;
+  inset: 0;
+  animation: seasonalCtaFade .32s ease-out both;
+  pointer-events: none;
+}
+.seasonal-cta-copy:has(.seasonal-cta-festive) .seasonal-cta-standard { visibility: hidden; }
+.sticky-cta-main:hover .seasonal-cta-standard,
+.sticky-cta-main:focus-visible .seasonal-cta-standard { visibility: visible; }
+.sticky-cta-main:hover .seasonal-cta-festive,
+.sticky-cta-main:focus-visible .seasonal-cta-festive { visibility: hidden; }
+.seasonal-cta-copy .seasonal-cta-festive strong {
+  color: #e8cc91;
+  animation: none;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seasonal-cta-copy .seasonal-cta-festive strong::after { display: none; }
+.seasonal-cta-copy .seasonal-cta-festive small { color: #d7c4a0; max-width: 100%; }
+@keyframes seasonalCtaFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-cta-festive { animation: none; }
 }

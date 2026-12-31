@@ -9594,23 +9594,16 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   </button>
 )}
 
-      <SeasonalGreeting
-        lang={lang}
-        blocked={hasBlockingOverlay || sideRailBlocked || Boolean(miniCartPreview) || isMobileProductPageActive || view === "global-voices"}
-      />
-
       {showStickyCta && (
-        <div className="sticky-cta-shell" aria-live="polite">
+        <div className="sticky-cta-shell">
          <div className="sticky-cta-button">
       <button
         type="button"
         className="sticky-cta-main"
+        aria-label={stickyCtaData.label + " — " + stickyCtaData.sublabel}
         onClick={stickyCtaData.onClick}
       >
-        <span className="sticky-cta-copy">
-          <strong>{stickyCtaData.label}</strong>
-          <small>{stickyCtaData.sublabel}</small>
-        </span>
+        <SeasonalGreeting lang={lang} label={stickyCtaData.label} sublabel={stickyCtaData.sublabel} />
       </button>
 
       <button
