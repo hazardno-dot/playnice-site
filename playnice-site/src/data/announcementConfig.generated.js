@@ -1,7 +1,7 @@
 export const ANNOUNCEMENT_ITEMS = [
   {
     id: "thomas-kosmala-no4-announcement",
-    enabled: true,
+    enabled: false,
     text: {
       sr: "✦ NOVO: Thomas Kosmala No. 4 Après l'Amour 10ml + Mystery Sample • Limited Stock!",
       en: "✦ NEW: Thomas Kosmala No. 4 Après l'Amour 10ml + Mystery Sample • Limited Stock!",
