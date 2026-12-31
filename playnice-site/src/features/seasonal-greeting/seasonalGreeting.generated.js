@@ -4,7 +4,7 @@ export const SEASONAL_GREETING = {
   "startsAt": "2026-12-31T00:00:00+01:00",
   "endsAt": "2027-01-04T00:00:00+01:00",
   "standardMs": 10000,
-  "greetingMs": 5000,
+  "greetingMs": 6000,
   "copy": {
     "sr": {
       "title": "Srećna Nova 2027.",
