@@ -26,3 +26,14 @@
 .seasonal-cc-draft-heading strong { color:#e8cc91; font-size:11px; letter-spacing:.08em; }
 .seasonal-cc-draft-heading span { color:#9aa89e; font-size:12px; }
 .seasonal-cc-draft-summary .seasonal-cc-summary strong { color:#e8cc91; }
+
+/* Match the existing Open Preview control while retaining native link semantics. */
+.seasonal-cc-workflow .announcement-row-actions > a,
+.seasonal-cc-workflow .announcement-row-actions > a:visited {
+  display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid rgba(255,255,255,.14); background:#101712;
+  color:#dfe9e2; border-radius:8px; padding:8px 12px;
+  font:inherit; text-decoration:none; cursor:pointer;
+}
+.seasonal-cc-workflow .announcement-row-actions > a:hover { border-color:rgba(94,232,161,.42); }
+.seasonal-cc-workflow .announcement-row-actions > a:focus-visible { outline:2px solid #85cba0; outline-offset:2px; }
