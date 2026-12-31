@@ -151,7 +151,7 @@ export default function AnnouncementManager() {
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error("Authenticated admin session is required.");
-      const response = await fetch("/api/create-apply", {
+      const response = await fetch("/api/prepare-announcement-change", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionData.session.access_token}` },
         body: JSON.stringify({ announcement_key: id }),
@@ -171,7 +171,7 @@ export default function AnnouncementManager() {
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error("Authenticated admin session is required.");
-      const response = await fetch("/api/create-apply", {
+      const response = await fetch("/api/create-announcement-apply-v2", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionData.session.access_token}` },
         body: JSON.stringify({ announcement_key: id, announcement_action: "create_apply" }),
@@ -192,7 +192,7 @@ export default function AnnouncementManager() {
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error("Authenticated admin session is required.");
-      const response = await fetch("/api/create-apply", {
+      const response = await fetch("/api/resolve-announcement-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionData.session.access_token}` },
         body: JSON.stringify({ announcement_key: id, announcement_action: "resolve_preview" }),
@@ -237,7 +237,7 @@ export default function AnnouncementManager() {
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error("Authenticated admin session is required.");
-      const response = await fetch("/api/create-apply", {
+      const response = await fetch("/api/finalize-announcement-apply", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionData.session.access_token}` },
         body: JSON.stringify({ announcement_key: id, announcement_action: "merge_apply" }),
