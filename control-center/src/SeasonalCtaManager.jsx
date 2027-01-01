@@ -139,7 +139,7 @@ export default function SeasonalCtaManager() {
           <a href={"https://github.com/hazardno-dot/playnice-site/pull/"+row.apply_pr_number} target="_blank" rel="noreferrer">Open PR #{row.apply_pr_number}</a>
           <button className="workflow primary" disabled={Boolean(busy)||!applyAvailable} onClick={()=>{if(window.confirm("Have you verified production and deleted the merged branch?"))run("finalize");}}>Finalize after merge</button>
         </div></div>
-      </div>
+      </div>}
       {!editing&&<details className="seasonal-cc-history"><summary>Campaign history / disabled campaigns</summary>{collection.filter(c=>!changedCampaigns.includes(c)&&(campaignStatus(c)==="EXPIRED"||!c.enabled)).map(campaignCard)}<p><a href="https://github.com/hazardno-dot/playnice-site/commits/main/playnice-site/src/features/seasonal-greeting/seasonalGreeting.generated.js" target="_blank" rel="noreferrer">Published configuration history</a></p>{row?.merged_at&&row.apply_pr_number&&<p><a href={"https://github.com/hazardno-dot/playnice-site/pull/"+row.apply_pr_number} target="_blank" rel="noreferrer">Last merged PR #{row.apply_pr_number}</a></p>}</details>}
       {editing && <div className="seasonal-cc-editor">
         <div className={"announcement-editor-validation " + (audit.errors.length || duplicate || !priorityValid ? "blocked" : "ok")} aria-live="polite"><strong>{audit.errors.length || duplicate || !priorityValid ? "VALIDATION BLOCKED" : "VALIDATION PASSED"}</strong><span>{[...audit.errors,...(duplicate?["Duplicate campaign ID."]:[]),...(!priorityValid?["Priority must be 0–999."]:[])].join(" · ") || "Bilingual copy, dates and rotation are valid."}</span></div>
