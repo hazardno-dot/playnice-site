@@ -67,6 +67,7 @@ import {
   upsertCommunityRequestVote,
 } from "./features/scent-request/communityRequestHelpers";
 import { buildAnnouncementItems } from "./features/announcement/announcementItems";
+import { useAnnouncementTiming } from "./features/announcement/useAnnouncementTiming";
 import {
   SMART_CTA_INITIAL_STATS,
   resolveSmartCtaVibe,
@@ -2315,6 +2316,8 @@ const announcementItems = useMemo(() => {
   latestJournalArticle,
   latestJournalArticleKey,
 ]);
+
+const announcementTrackRef = useAnnouncementTiming(announcementItems, view);
 
 const handleAnnouncementItemClick = (item) => {
   if (item?.action === "openProduct" && item?.slug) {
@@ -5491,7 +5494,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
   >
     <div className="announcement-bar-inner">
       <div className="announcement-marquee">
-        <div className="announcement-track">
+        <div className="announcement-track" ref={announcementTrackRef}>
           {[...announcementItems, ...announcementItems].map((item, index) => {
             const itemClassName = `announcement-text ${
               item.tone ? `announcement-${item.tone}` : ""
