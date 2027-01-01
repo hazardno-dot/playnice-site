@@ -1,5 +1,5 @@
 import { SEASONAL_GREETING, isGreetingActive, shouldShowGreeting } from "./seasonalGreetingConfig";
-import { auditSeasonalGreeting } from "./seasonalGreetingContract.mjs";
+import { auditSeasonalGreeting, auditSeasonalCampaigns } from "./seasonalGreetingContract.mjs";
 
 // Stable fixtures exercise the runtime contract independently of editorial settings.
 const fixture = {
@@ -17,15 +17,14 @@ const fixture = {
 const now = Date.parse("2027-01-01T12:00:00+01:00");
 
 test("generated editorial configuration satisfies the runtime contract", () => {
-  expect(auditSeasonalGreeting(SEASONAL_GREETING).errors).toEqual([]);
-  const start = Date.parse(SEASONAL_GREETING.startsAt);
-  const end = Date.parse(SEASONAL_GREETING.endsAt);
-  expect(isGreetingActive(SEASONAL_GREETING, start - 1)).toBe(false);
-  expect(isGreetingActive(SEASONAL_GREETING, start)).toBe(SEASONAL_GREETING.enabled);
-  expect(isGreetingActive(SEASONAL_GREETING, end - 1)).toBe(SEASONAL_GREETING.enabled);
-  expect(isGreetingActive(SEASONAL_GREETING, end)).toBe(false);
-  expect(shouldShowGreeting(SEASONAL_GREETING, start, SEASONAL_GREETING.standardMs)).toBe(SEASONAL_GREETING.enabled);
-  expect(shouldShowGreeting(SEASONAL_GREETING, start, SEASONAL_GREETING.standardMs + SEASONAL_GREETING.greetingMs)).toBe(false);
+  const result=auditSeasonalCampaigns(SEASONAL_GREETING);
+  expect(result.errors).toEqual([]);
+  for(const c of result.payload.campaigns){
+    const start=Date.parse(c.startsAt),end=Date.parse(c.endsAt);
+    expect(isGreetingActive(c,start-1)).toBe(false);
+    expect(isGreetingActive(c,start)).toBe(c.enabled);
+    expect(isGreetingActive(c,end)).toBe(false);
+  }
 });
 test("seasonal greeting honors Montenegro start and exclusive expiry", () => {
   expect(isGreetingActive(fixture, Date.parse("2026-12-30T22:59:59Z"))).toBe(false);

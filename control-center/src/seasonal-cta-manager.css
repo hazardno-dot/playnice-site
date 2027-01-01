@@ -37,3 +37,9 @@
 }
 .seasonal-cc-workflow .announcement-row-actions > a:hover { border-color:rgba(94,232,161,.42); }
 .seasonal-cc-workflow .announcement-row-actions > a:focus-visible { outline:2px solid #85cba0; outline-offset:2px; }
+
+.seasonal-campaign-card { display:grid; gap:14px; }
+.seasonal-cc-history { border-top:1px solid rgba(255,255,255,.08); padding:14px 0; }
+.seasonal-cc-history summary { cursor:pointer; color:#9aa89e; }
+.seasonal-cc-history .seasonal-campaign-card { margin-top:12px; }
+.seasonal-cc-history a { color:#d7c4a0; }

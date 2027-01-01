@@ -6,9 +6,8 @@ import { supabase } from "./supabase";
 import { ANNOUNCEMENT_ACTIONS, ANNOUNCEMENT_TONES, auditAnnouncementDraft, getAnnouncementDraftState, normalizeAnnouncementDraft } from "./announcementDraft.mjs";
 import "./announcement-manager.css";
 import "./announcement-draft.css";
-import SeasonalCtaManager from "./SeasonalCtaManager";
 
-const DRAFT_SELECT = "announcement_key,payload,review_status,approved_payload,reviewed_at,reviewed_by,baseline_snapshot,prepared_at,prepared_by,apply_branch,apply_pr_number,apply_created_at,apply_created_by,preview_verified_at,preview_verified_by,merged_at,merged_by,merged_commit_sha,updated_at";
+const DRAFT_SELECT = "announcement_key,payload,review_status,approved_payload,reviewed_at,reviewed_by,baseline_snapshot,prepared_at,prepared_by,apply_branch,apply_pr_number,apply_created_at,apply_created_by,preview_verified_at,preview_verified_by,merged_at,merged_by,merged_commit_sha,created_at,updated_at";
 
 function AnnouncementPreview({ item, lang }) {
   const text = item.text?.[lang] || item.text?.en || item.text?.sr || "";
@@ -101,6 +100,16 @@ export default function AnnouncementManager() {
     const draftOnly = Object.values(draftRows).filter((row) => !liveSet.has(row.announcement_key)).map((row) => ({ ...normalizeAnnouncementDraft(row.payload), __draft: true, __draftOnly: true }));
     return [...live, ...draftOnly].sort((a, b) => Number(a.priority || 0) - Number(b.priority || 0));
   }, [draftRows, liveIds, liveRows]);
+  // Management order is independent of storefront rotation priority.
+  const managedRows = useMemo(() => {
+    const sourceOrder = new Map(ANNOUNCEMENT_ITEMS.map((item, index) => [item.id, index]));
+    return [...rows].sort((a, b) => {
+      const created = item => Date.parse(draftRows[item.id]?.created_at || "") || 0;
+      return created(b) - created(a) ||
+        (sourceOrder.get(b.id) ?? -1) - (sourceOrder.get(a.id) ?? -1) ||
+        a.id.localeCompare(b.id);
+    });
+  }, [rows, draftRows]);
   const enabledCount = rows.filter((item) => item.enabled).length;
 
   const startEdit = (item) => { setEditingId(item.id); setNewSeed(null); setError(""); };
@@ -261,13 +270,12 @@ export default function AnnouncementManager() {
   if (editingItem) return createPortal(<section className="announcement-manager"><AnnouncementEditor initial={editingItem} isNew={Boolean(newSeed)} existingIds={[...new Set([...liveIds, ...Object.keys(draftRows)])]} saving={saving} onCancel={cancelEdit} onSave={saveDraft} />{error ? <div className="announcement-error">{error}</div> : null}</section>, slot);
 
   return createPortal(<section className="announcement-manager">
-    <SeasonalCtaManager />
     <div className="announcement-audit-strip"><div><span>EDITORIAL ANNOUNCEMENTS</span><strong>{enabledCount} enabled · {rows.length} total · {Object.keys(draftRows).length} drafts</strong></div><div className="announcement-audit-note">CONTROLLED DRAFT · generated config unchanged</div></div>
     {error ? <div className="announcement-error">{error}</div> : null}
     <div className="announcement-manager-grid">
       <div className="announcement-list-panel">
         <div className="announcement-section-head"><div><span>MANAGED ITEMS</span><h2>Current promo announcements</h2></div><div className="announcement-head-actions"><span className="announcement-count">{rows.length}</span><button onClick={startNew}>+ New</button></div></div>
-        <div className="announcement-list">{rows.map((item) => {
+        <div className="announcement-list">{managedRows.map((item) => {
           const draftRow = draftRows[item.id] || null;
           const state = getAnnouncementDraftState(draftRow);
           const prepared = Boolean(draftRow?.prepared_at && draftRow?.baseline_snapshot?.source_sha);
