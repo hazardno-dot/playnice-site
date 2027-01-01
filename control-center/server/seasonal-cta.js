@@ -93,6 +93,26 @@ async function db(path, token, options = {}) {
   return result;
 }
 async function load(token) { return (await db(draftPath+"&select=*",token))?.[0] || null; }
+function changedIds(before,after) {
+  const previous=new Map(canonical(before).campaigns.map(c=>[c.id,JSON.stringify(c)]));
+  return canonical(after).campaigns.filter(c=>previous.get(c.id)!==JSON.stringify(c)).map(c=>c.id);
+}
+async function readWorkflowRow(row) {
+  if(!row?.merged_at || row.baseline_snapshot?.finalized_at || Array.isArray(row.baseline_snapshot?.campaign_ids) || !row.apply_pr_number) return row;
+  // Recover the campaign association for merges performed before this feature existed.
+  try {
+    const pr=await github(root+"/pulls/"+row.apply_pr_number);
+    if(!pr.merged || pr.merge_commit_sha!==row.merged_commit_sha || pr.head?.ref!==row.apply_branch || pr.base?.ref!=="main") return row;
+    const commit=await github(root+"/commits/"+row.merged_commit_sha);
+    const parent=commit.parents?.[0]?.sha;
+    if(!parent) return row;
+    const before=await source(parent);
+    if(before.sha!==row.baseline_snapshot?.source_sha) return row;
+    const after=await source(row.merged_commit_sha);
+    if(!same(after.live,row.payload)) return row;
+    return {...row,baseline_snapshot:{...row.baseline_snapshot,campaign_ids:changedIds(before.live,after.live)}};
+  } catch { return row; }
+}
 async function patch(token,row,fields) {
   const result = await db(draftPath+"&updated_at=eq."+encodeURIComponent(row.updated_at),token,{method:"PATCH",body:JSON.stringify({...fields,updated_at:stamp()})});
   if (!result?.length) fail("Draft changed in another session. Reload.");
@@ -139,7 +159,7 @@ export default async function handler(req,res) {
     const {token,user}=auth, action=req.body?.action;
     const row=await load(token);
     if(action==="read") {
-      try { return json(res,200,{live:(await source()).live,row,apply_available:process.env.VERCEL_ENV!=="preview"}); }
+      try { return json(res,200,{live:(await source()).live,row:await readWorkflowRow(row),apply_available:process.env.VERCEL_ENV!=="preview"}); }
       catch(e) {
         if(e.status!==404 || process.env.VERCEL_ENV!=="preview") throw e;
         const previewSha=process.env.VERCEL_GIT_COMMIT_SHA;
@@ -149,7 +169,20 @@ export default async function handler(req,res) {
     }
     if(process.env.VERCEL_ENV==="preview") fail("Preview is read-only. Save and publish from production Control Center.");
     const locked=Boolean(row?.apply_pr_number && !row.merged_at);
+    if(action==="finalize") {
+      if(!row?.merged_at || !row.apply_pr_number || !row.apply_branch?.startsWith("cc-seasonal-cta-")) fail("No merged seasonal CTA PR to finalize.");
+      if(row.baseline_snapshot?.finalized_at) return json(res,200,{ok:true});
+      const pr=await github(root+"/pulls/"+row.apply_pr_number);
+      if(!pr.merged || pr.base?.ref!=="main" || pr.head?.ref!==row.apply_branch || pr.merge_commit_sha!==row.merged_commit_sha) fail("Merged PR identity could not be verified.");
+      try {
+        await github(root+"/git/ref/heads/"+encodeURIComponent(row.apply_branch));
+        fail("Delete the merged branch in GitHub before finalizing.");
+      } catch(e) { if(e.status!==404) throw e; }
+      await patch(token,row,{baseline_snapshot:{...row.baseline_snapshot,finalized_at:stamp(),finalized_by:user.id}});
+      return json(res,200,{ok:true});
+    }
     if(action==="save") {
+      if(row?.merged_at && row.apply_pr_number && !row.baseline_snapshot?.finalized_at) fail("Finalize the previous merged PR first.");
       if(locked) fail("Existing PR must be resolved first.");
       if((req.body.revision || null)!==(row?.updated_at || null)) fail("Draft changed. Reload.");
       const payload=canonical(req.body.payload);
@@ -174,7 +207,7 @@ export default async function handler(req,res) {
       let main;
       try { main=await source(); } catch(e) { if(e.status===404) fail("Seasonal CTA configuration must be installed on main before Controlled Apply."); throw e; }
       if(same(main.live,desired)) fail("No runtime change.");
-      await patch(token,row,{baseline_snapshot:{source_sha:main.sha},prepared_at:stamp(),prepared_by:user.id});
+      await patch(token,row,{baseline_snapshot:{source_sha:main.sha,campaign_ids:changedIds(main.live,desired)},prepared_at:stamp(),prepared_by:user.id});
     } else if(action==="create") {
       const desired=approved(row);
       if(!row.prepared_at || !row.baseline_snapshot?.source_sha) fail("Prepare first.");
