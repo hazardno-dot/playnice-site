@@ -43,3 +43,15 @@
 .seasonal-cc-history summary { cursor:pointer; color:#9aa89e; }
 .seasonal-cc-history .seasonal-campaign-card { margin-top:12px; }
 .seasonal-cc-history a { color:#d7c4a0; }
+
+/* Campaign manager only: separate summary, individual cards and shared changeset. */
+.seasonal-cc-overview { padding:16px; border:1px solid rgba(255,255,255,.12); border-radius:12px; background:rgba(255,255,255,.025); }
+.seasonal-cc-overview strong { font-size:20px; }
+.seasonal-cc-overview > div:last-child strong { font-size:14px; }
+.seasonal-campaign-list { display:grid; gap:14px; }
+.seasonal-cc-panel .seasonal-campaign-card { border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:16px; background:rgba(255,255,255,.015); }
+.seasonal-cc-panel .seasonal-campaign-pending { border-color:rgba(220,181,107,.38); }
+.seasonal-campaign-card .seasonal-cc-workflow { padding-top:12px; }
+.seasonal-cc-shared-workflow { border:1px solid rgba(220,181,107,.25); border-radius:12px; padding:14px; }
+.seasonal-cc-shared-workflow .seasonal-cc-workflow { border:0; padding:0; }
+@media(max-width:600px){ .seasonal-cc-panel .seasonal-campaign-card,.seasonal-cc-overview { padding:12px; } .seasonal-cc-panel .announcement-row-actions { flex-wrap:wrap; } }
