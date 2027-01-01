@@ -38,13 +38,14 @@ async function api(action, extra = {}) {
   return result;
 }
 
-function CampaignCard({campaign:c,live,canEdit,onEdit}) {
+function CampaignCard({campaign:c,live,canEdit,onEdit,workflow}) {
   const status=campaignStatus(c);
   const changed=JSON.stringify(live)!==JSON.stringify(c);
-  return <article className="announcement-row seasonal-campaign-card"><div className="announcement-row-top"><div><span className={"announcement-status "+(status==="ACTIVE"?"enabled":"disabled")}>{status}</span>{changed&&<span className="announcement-draft-badge">UNPUBLISHED</span>}<code>{c.id}</code></div><strong>Priority {c.priority}</strong></div>
+  return <article className={"announcement-row seasonal-campaign-card"+(changed?" seasonal-campaign-pending":"")}><div className="announcement-row-top"><div><span className={"announcement-status "+(!live?"disabled":status==="ACTIVE"?"enabled":"disabled")}>{!live?"DRAFT":status}</span>{changed&&<span className="announcement-draft-badge">UNPUBLISHED</span>}<code>{c.id}</code></div><strong>Priority {c.priority}</strong></div>
     <div className="seasonal-cc-summary"><div><span>START · MONTENEGRO</span><strong>{formatDate(c.startsAt)}</strong></div><div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(c.endsAt)}</strong></div><div><span>STANDARD / PROMO</span><strong>{c.standardMs/1000}s / {c.greetingMs/1000}s</strong></div><div><span>ACTION</span><strong>{c.action||"none"}</strong></div></div>
     <div className="seasonal-cc-previews">{["sr","en"].map(lang=><Preview key={lang} lang={lang} config={c} label={changed?"DRAFT COPY":"STOREFRONT COPY"}/>)}</div>
     <div className="announcement-row-actions"><button disabled={!canEdit} onClick={onEdit}>Edit campaign</button></div>
+    {workflow}
   </article>;
 }
 
@@ -104,13 +105,33 @@ export default function SeasonalCtaManager() {
   const setCopy = (lang, key, value) => setDraft(current => ({ ...current, copy: { ...current.copy, [lang]: { ...current.copy[lang], [key]: value } } }));
   const startEdit = campaign => { setOriginalId(campaign.id);setDraft(structuredClone(campaign));setEditing(true); };
   const startNew=()=>{setOriginalId(null);setDraft({id:"",enabled:true,priority:10,startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+7*86400000).toISOString(),standardMs:10000,greetingMs:6000,action:"none",copy:{sr:{title:"",subtitle:""},en:{title:"",subtitle:""}}});setEditing(true);};
+  const changedCampaigns=collection.filter(c=>JSON.stringify(liveIds.get(c.id))!==JSON.stringify(c));
+  const singleChangedId=changedCampaigns.length===1?changedCampaigns[0].id:null;
+  const sharedWorkflow=(!editing && row && !row.merged_at && applyAvailable && <div className="seasonal-cc-workflow">
+        <div className="announcement-row-top"><div><span className="announcement-draft-badge">{row.merged_at ? "MERGED" : row.preview_verified_at ? "VERIFIED" : row.apply_pr_number ? "PR CREATED" : row.prepared_at ? "PREPARED" : row.review_status.toUpperCase()}</span><code>{changedCampaigns.length === 1 ? "Campaign changeset" : "Shared campaign changeset"}</code></div></div>
+        <div className="announcement-row-actions">
+          {!row.merged_at && !locked && row.review_status === "draft" && <button className="workflow" disabled={Boolean(busy)} onClick={() => run("ready")}>Mark ready</button>}
+          {!row.merged_at && !locked && row.review_status === "ready" && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("approve")}>Approve</button>}
+          {!row.merged_at && !locked && row.review_status !== "draft" && <button disabled={Boolean(busy)} onClick={() => run("back")}>Back to draft</button>}
+          {!row.merged_at && !locked && row.review_status === "approved" && !row.prepared_at && <button className="workflow primary" disabled={Boolean(busy) || !applyAvailable} onClick={() => run("prepare")}>Prepare change</button>}
+          {!row.merged_at && !locked && row.prepared_at && <button className="workflow primary" disabled={Boolean(busy) || !applyAvailable} onClick={() => run("create")}>Create draft PR</button>}
+          {row.apply_pr_number && <a href={"https://github.com/hazardno-dot/playnice-site/pull/" + row.apply_pr_number} target="_blank" rel="noreferrer">Open PR #{row.apply_pr_number}</a>}
+          {locked && <button disabled={Boolean(busy)} onClick={openPreview}>Open Preview</button>}
+          {locked && !row.preview_verified_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("verify")}>Mark preview verified</button>}
+          {locked && row.preview_verified_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => { if (window.confirm("Merge verified PR for the entire pending campaign collection?")) run("merge"); }}>Merge verified PR #{row.apply_pr_number}</button>}
+          {!locked && !row.merged_at && <button className="danger" disabled={Boolean(busy)} onClick={() => { if (window.confirm("Discard the pending changes for all campaigns in this collection?")) run("discard"); }}>Discard draft</button>}
+        </div>
+        {busy && <p className="seasonal-cc-note" role="status">Working: {busy}…</p>}
+      </div>);
+  const campaignCard=c=><CampaignCard key={c.id} campaign={c} live={liveIds.get(c.id)} canEdit={canEdit} onEdit={()=>startEdit(c)} workflow={singleChangedId===c.id?sharedWorkflow:null}/>;
   return <section className="seasonal-cc-panel">
     <div className="announcement-section-head"><div><span>CAMPAIGN MANAGEMENT</span><h2>Sticky CTA campaigns</h2></div><div className="announcement-head-actions">{!editing&&<button disabled={!canEdit} onClick={startNew}>+ New campaign</button>}</div></div>
     <div className="seasonal-cc-body">
-      <div className="seasonal-cc-summary"><div><span>CAMPAIGNS</span><strong>{collection.length}</strong></div><div><span>LIVE ACTIVE</span><strong>{activeCount}</strong></div><div><span>PENDING CHANGESET</span><strong>{row&&!row.merged_at?"1":"0"}</strong></div><div><span>SOURCE</span><strong>{applyAvailable?"MAIN CONFIG":"READ-ONLY PREVIEW"}</strong></div></div>
+      <div className="seasonal-cc-summary seasonal-cc-overview"><div><span>CAMPAIGNS</span><strong>{collection.length}</strong></div><div><span>LIVE ACTIVE</span><strong>{activeCount}</strong></div><div><span>PENDING CHANGESET</span><strong>{row&&!row.merged_at?"1":"0"}</strong></div><div><span>SOURCE</span><strong>{applyAvailable?"MAIN CONFIG":"READ-ONLY PREVIEW"}</strong></div></div>
       {row&&!row.merged_at&&<p className="seasonal-cc-note">Saved collection draft · {row.review_status.toUpperCase()} · not published. All changes publish together.</p>}
-      {!editing&&collection.filter(c=>campaignStatus(c)!=="EXPIRED"&&c.enabled).map(c=><CampaignCard key={c.id} campaign={c} live={liveIds.get(c.id)} canEdit={canEdit} onEdit={()=>startEdit(c)}/>)}
-      {!editing&&<details className="seasonal-cc-history"><summary>Campaign history / disabled campaigns</summary>{collection.filter(c=>campaignStatus(c)==="EXPIRED"||!c.enabled).map(c=><CampaignCard key={c.id} campaign={c} live={liveIds.get(c.id)} canEdit={canEdit} onEdit={()=>startEdit(c)}/>)}<p><a href="https://github.com/hazardno-dot/playnice-site/commits/main/playnice-site/src/features/seasonal-greeting/seasonalGreeting.generated.js" target="_blank" rel="noreferrer">Published configuration history</a></p>{row?.merged_at&&row.apply_pr_number&&<p><a href={"https://github.com/hazardno-dot/playnice-site/pull/"+row.apply_pr_number} target="_blank" rel="noreferrer">Last merged PR #{row.apply_pr_number}</a></p>}</details>}
+      {!editing&&<div className="seasonal-campaign-list">{changedCampaigns.map(campaignCard)}{collection.filter(c=>!changedCampaigns.includes(c)&&campaignStatus(c)!=="EXPIRED"&&c.enabled).map(campaignCard)}</div>}
+      {!singleChangedId&&sharedWorkflow&&<div className="seasonal-cc-shared-workflow">{sharedWorkflow}</div>}
+      {!editing&&<details className="seasonal-cc-history"><summary>Campaign history / disabled campaigns</summary>{collection.filter(c=>!changedCampaigns.includes(c)&&(campaignStatus(c)==="EXPIRED"||!c.enabled)).map(campaignCard)}<p><a href="https://github.com/hazardno-dot/playnice-site/commits/main/playnice-site/src/features/seasonal-greeting/seasonalGreeting.generated.js" target="_blank" rel="noreferrer">Published configuration history</a></p>{row?.merged_at&&row.apply_pr_number&&<p><a href={"https://github.com/hazardno-dot/playnice-site/pull/"+row.apply_pr_number} target="_blank" rel="noreferrer">Last merged PR #{row.apply_pr_number}</a></p>}</details>}
       {editing && <div className="seasonal-cc-editor">
         <div className={"announcement-editor-validation " + (audit.errors.length || duplicate || !priorityValid ? "blocked" : "ok")} aria-live="polite"><strong>{audit.errors.length || duplicate || !priorityValid ? "VALIDATION BLOCKED" : "VALIDATION PASSED"}</strong><span>{[...audit.errors,...(duplicate?["Duplicate campaign ID."]:[]),...(!priorityValid?["Priority must be 0–999."]:[])].join(" · ") || "Bilingual copy, dates and rotation are valid."}</span></div>
         <div className="announcement-editor-grid">
@@ -129,22 +150,6 @@ export default function SeasonalCtaManager() {
       </div>}
       {loaded && !applyAvailable && <p className="seasonal-cc-note" role="status">Preview is read-only. Edit and inspect unsaved copy; saving and publishing are available from production Control Center.</p>}
       {error && <div className="announcement-error" role="alert">{error} <button disabled={Boolean(busy)} onClick={() => run("read")}>Reload</button></div>}
-      {!editing && row && !row.merged_at && applyAvailable && <div className="seasonal-cc-workflow">
-        <div className="announcement-row-top"><div><span className="announcement-draft-badge">{row.merged_at ? "MERGED" : row.preview_verified_at ? "VERIFIED" : row.apply_pr_number ? "PR CREATED" : row.prepared_at ? "PREPARED" : row.review_status.toUpperCase()}</span><code>Campaign collection</code></div></div>
-        <div className="announcement-row-actions">
-          {!row.merged_at && !locked && row.review_status === "draft" && <button className="workflow" disabled={Boolean(busy)} onClick={() => run("ready")}>Mark ready</button>}
-          {!row.merged_at && !locked && row.review_status === "ready" && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("approve")}>Approve</button>}
-          {!row.merged_at && !locked && row.review_status !== "draft" && <button disabled={Boolean(busy)} onClick={() => run("back")}>Back to draft</button>}
-          {!row.merged_at && !locked && row.review_status === "approved" && !row.prepared_at && <button className="workflow primary" disabled={Boolean(busy) || !applyAvailable} onClick={() => run("prepare")}>Prepare change</button>}
-          {!row.merged_at && !locked && row.prepared_at && <button className="workflow primary" disabled={Boolean(busy) || !applyAvailable} onClick={() => run("create")}>Create draft PR</button>}
-          {row.apply_pr_number && <a href={"https://github.com/hazardno-dot/playnice-site/pull/" + row.apply_pr_number} target="_blank" rel="noreferrer">Open PR #{row.apply_pr_number}</a>}
-          {locked && <button disabled={Boolean(busy)} onClick={openPreview}>Open Preview</button>}
-          {locked && !row.preview_verified_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("verify")}>Mark preview verified</button>}
-          {locked && row.preview_verified_at && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => { if (window.confirm("Merge verified seasonal CTA PR?")) run("merge"); }}>Merge verified PR #{row.apply_pr_number}</button>}
-          {!locked && !row.merged_at && <button className="danger" disabled={Boolean(busy)} onClick={() => { if (window.confirm("Discard seasonal CTA draft?")) run("discard"); }}>Discard draft</button>}
-        </div>
-        {busy && <p className="seasonal-cc-note" role="status">Working: {busy}…</p>}
-      </div>}
       {editing&&<div className="seasonal-cc-previews">{["sr","en"].map(lang=><Preview key={lang} lang={lang} config={audit.payload} label="UNSAVED COPY PREVIEW"/>)}</div>}
       <p className="seasonal-cc-note">Lower priority numbers rotate first. Standard CTA precedes each promotion. Checkout and saved selection take priority. Expired campaigns remain in history. The separate Le Journal link stays unchanged.</p>
     </div>
