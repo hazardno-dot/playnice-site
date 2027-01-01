@@ -97,7 +97,7 @@ export const translations = {
     announcement3: "Premium niche, designer & arabic fragrances",
     announcement4: "Limited stock drops — don’t miss out",
     announcement5: "Delivery across Montenegro",
-    announcement6: "✔ Trusted by customers across Montenegro",
+    announcement6: "✔ Trusted by fragrance lovers",
     announcementDynamicLocked: "Add {{amount}} more to unlock free shipping",
     announcementDynamicUnlocked: "Free shipping unlocked ✓",
     announcementDynamicEmpty1: "Free shipping over €49",
@@ -106,7 +106,7 @@ export const translations = {
     announcementDynamicEmpty3: "Premium niche, designer & arabic fragrances",
     announcementDynamicEmpty4: "Limited stock drops — don’t miss out",
     announcementDynamicEmpty5: "Delivery across Montenegro",
-    announcementDynamicEmpty6: "✔ Trusted by customers across Montenegro",
+    announcementDynamicEmpty6: "✔ Trusted by fragrance lovers",
     navStory: "Story",
     heroCampaigns: [
       {
@@ -290,7 +290,7 @@ export const translations = {
     announcement3: "Premium niche, dizajnerski & arapski parfemi",
     announcement4: "Ograničene količine — ne propusti",
     announcement5: "Dostava širom Crne Gore",
-    announcement6: "✔ Poverenje kupaca širom Crne Gore",
+    announcement6: "✔ Povjerenje ljubitelja parfema",
     announcementDynamicLocked:
       "Dodaj još {{amount}} za besplatnu dostavu",
     announcementDynamicUnlocked: "Besplatna dostava otključana ✓",
@@ -301,7 +301,7 @@ export const translations = {
       "Premium niche, dizajnerski i arapski parfemi",
     announcementDynamicEmpty4: "Ograničene količine — ne propusti",
     announcementDynamicEmpty5: "Dostava širom Crne Gore",
-    announcementDynamicEmpty6: "✔ Poverenje kupaca širom Crne Gore",
+    announcementDynamicEmpty6: "✔ Povjerenje ljubitelja parfema",
     navStory: "Priča",
     heroCampaigns: [
       {
