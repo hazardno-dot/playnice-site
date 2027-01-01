@@ -19,10 +19,10 @@
   pointer-events: none;
 }
 .seasonal-cta-copy:has(.seasonal-cta-festive) .seasonal-cta-standard { visibility: hidden; }
-.sticky-cta-main:hover .seasonal-cta-standard,
-.sticky-cta-main:focus-visible .seasonal-cta-standard { visibility: visible; }
-.sticky-cta-main:hover .seasonal-cta-festive,
-.sticky-cta-main:focus-visible .seasonal-cta-festive { visibility: hidden; }
+.sticky-cta-main:not(.seasonal-cta-actionable):hover .seasonal-cta-standard,
+.sticky-cta-main:not(.seasonal-cta-actionable):focus-visible .seasonal-cta-standard { visibility: visible; }
+.sticky-cta-main:not(.seasonal-cta-actionable):hover .seasonal-cta-festive,
+.sticky-cta-main:not(.seasonal-cta-actionable):focus-visible .seasonal-cta-festive { visibility: hidden; }
 .seasonal-cta-copy .seasonal-cta-festive strong {
   color: #e8cc91;
   animation: none;

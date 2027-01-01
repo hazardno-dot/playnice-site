@@ -88,6 +88,7 @@ function normalizeItem(item) {
 }
 
 function validateItem(item) {
+  if (!["none","openProduct","openShop","openGlobalVoices","openExhibition","openJournal","openCommunity"].includes(item.action)) throw new Error("Unsupported Announcement action.");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id)) throw new Error("Announcement id must use lowercase kebab-case.");
   if (!item.text.sr || !item.text.en) throw new Error("Announcement requires both SR and EN copy.");
   if (item.action === "openProduct" && !item.slug) throw new Error("openProduct Announcement requires a product slug.");

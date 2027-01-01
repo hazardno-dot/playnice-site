@@ -12,4 +12,12 @@ for (const patch of [{enabled:"true"}, {endsAt:live.startsAt}, {startsAt:"2027-0
 }
 assert.throws(()=>parseSeasonalGreeting(source+"console.log('unexpected')"));
 assert.deepEqual(auditSeasonalGreeting({...live,enabled:false}).errors, []);
+for (const action of ["openShop","openGlobalVoices","openExhibition","openJournal","openCommunity"]) {
+  const value = {...live,action};
+  assert.deepEqual(auditSeasonalGreeting(value).errors, []);
+  assert.equal(parseSeasonalGreeting(renderSeasonalGreeting(value)).action,action);
+}
+assert.ok(auditSeasonalGreeting({...live,action:"openProduct"}).errors.length);
+assert.ok(auditSeasonalGreeting({...live,action:"https://example.com"}).errors.length);
+assert.deepEqual(auditSeasonalGreeting({...live,action:"none"}).payload,live);
 console.log("PASS seasonal CTA validation and generated config roundtrip");

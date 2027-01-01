@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { SEASONAL_GREETING, shouldShowGreeting } from "./seasonalGreetingConfig";
 import "./SeasonalGreeting.css";
 
-export default function SeasonalGreeting({ lang, label, sublabel }) {
+export default function SeasonalGreeting({ lang, label, sublabel, onClick, promotionAllowed = true, onPromotionClick, promotionDestinationAvailable = true }) {
   const [started] = useState(Date.now);
   const [now, setNow] = useState(Date.now);
   const [reducedMotion, setReducedMotion] = useState(() =>
@@ -41,9 +41,14 @@ export default function SeasonalGreeting({ lang, label, sublabel }) {
     };
   }, [started, reducedMotion]);
 
-  const festive = !reducedMotion && shouldShowGreeting(SEASONAL_GREETING, now, Math.max(0, now - started));
+  const action = SEASONAL_GREETING.action || "none";
+  const actionable = action !== "none";
+  const festive = promotionAllowed && (!actionable || promotionDestinationAvailable) && !reducedMotion && shouldShowGreeting(SEASONAL_GREETING, now, Math.max(0, now - started));
+  const promotional = festive && actionable;
+  const handleClick = promotional ? () => onPromotionClick(action) : onClick;
   const copy = SEASONAL_GREETING.copy[lang] || SEASONAL_GREETING.copy.en;
   return (
+    <button type="button" className={`sticky-cta-main${promotional ? " seasonal-cta-actionable" : ""}`} aria-label={promotional ? copy.title + " — " + copy.subtitle : label + " — " + sublabel} onClick={handleClick}>
     <span className="sticky-cta-copy seasonal-cta-copy" aria-hidden="true">
       <span className="seasonal-cta-standard">
         <strong>{label}</strong>
@@ -56,5 +61,6 @@ export default function SeasonalGreeting({ lang, label, sublabel }) {
         </span>
       )}
     </span>
+    </button>
   );
 }
