@@ -36,4 +36,16 @@ export const ANNOUNCEMENT_ITEMS = [
     action: "none",
     priority: 1,
   },
+  {
+    id: "global-voices-launch",
+    enabled: true,
+    text: {
+      sr: "Predstavljamo Global Voices — Različiti glasovi. Jedna zajednička strast.",
+      en: "Introducing Global Voices — Different voices. One shared passion.",
+    },
+    icon: "🌐",
+    tone: "default",
+    action: "openGlobalVoices",
+    priority: 10,
+  },
 ];
