@@ -6,7 +6,6 @@ import { supabase } from "./supabase";
 import { ANNOUNCEMENT_ACTIONS, ANNOUNCEMENT_TONES, auditAnnouncementDraft, getAnnouncementDraftState, normalizeAnnouncementDraft } from "./announcementDraft.mjs";
 import "./announcement-manager.css";
 import "./announcement-draft.css";
-import SeasonalCtaManager from "./SeasonalCtaManager";
 
 const DRAFT_SELECT = "announcement_key,payload,review_status,approved_payload,reviewed_at,reviewed_by,baseline_snapshot,prepared_at,prepared_by,apply_branch,apply_pr_number,apply_created_at,apply_created_by,preview_verified_at,preview_verified_by,merged_at,merged_by,merged_commit_sha,updated_at";
 
@@ -261,7 +260,6 @@ export default function AnnouncementManager() {
   if (editingItem) return createPortal(<section className="announcement-manager"><AnnouncementEditor initial={editingItem} isNew={Boolean(newSeed)} existingIds={[...new Set([...liveIds, ...Object.keys(draftRows)])]} saving={saving} onCancel={cancelEdit} onSave={saveDraft} />{error ? <div className="announcement-error">{error}</div> : null}</section>, slot);
 
   return createPortal(<section className="announcement-manager">
-    <SeasonalCtaManager />
     <div className="announcement-audit-strip"><div><span>EDITORIAL ANNOUNCEMENTS</span><strong>{enabledCount} enabled · {rows.length} total · {Object.keys(draftRows).length} drafts</strong></div><div className="announcement-audit-note">CONTROLLED DRAFT · generated config unchanged</div></div>
     {error ? <div className="announcement-error">{error}</div> : null}
     <div className="announcement-manager-grid">

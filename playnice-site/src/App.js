@@ -2,7 +2,6 @@ import { productDisplayImage, fallbackProductImage, productCardImageSources, fal
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import "./App.css";
 import SeasonalGreeting from "./features/seasonal-greeting/SeasonalGreeting";
-import { SEASONAL_GREETING } from "./features/seasonal-greeting/seasonalGreetingConfig";
 import { isValidCheckoutEmail } from "./lib/checkoutEmailValidation";
 import HeaderNext, { CartIcon } from "./features/header/HeaderNext";
 import FragranceVoiceDictation from "./features/discovery/FragranceVoiceDictation";
@@ -9614,7 +9613,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
         sublabel={stickyCtaData.sublabel}
         onClick={stickyCtaData.onClick}
         promotionAllowed={cartCount === 0 && !(wishlist.length > 0 && view === "shop")}
-        promotionDestinationAvailable={SEASONAL_GREETING.action !== "openGlobalVoices" || gvNavigationEnabled}
+        globalVoicesAvailable={gvNavigationEnabled}
         onPromotionClick={action => handleAnnouncementItemClick({ action })}
       />
 

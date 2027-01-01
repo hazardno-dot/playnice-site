@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { SEASONAL_GREETING } from "@shop/features/seasonal-greeting/seasonalGreeting.generated.js";
-import { auditSeasonalGreeting, SEASONAL_CTA_ACTIONS } from "@shop/features/seasonal-greeting/seasonalGreetingContract.mjs";
+import { auditSeasonalGreeting, auditSeasonalCampaigns, SEASONAL_CTA_ACTIONS } from "@shop/features/seasonal-greeting/seasonalGreetingContract.mjs";
 import "./seasonal-cta-manager.css";
 import { supabase } from "./supabase";
 
@@ -38,11 +38,22 @@ async function api(action, extra = {}) {
   return result;
 }
 
+function CampaignCard({campaign:c,live,canEdit,onEdit}) {
+  const status=campaignStatus(c);
+  const changed=JSON.stringify(live)!==JSON.stringify(c);
+  return <article className="announcement-row seasonal-campaign-card"><div className="announcement-row-top"><div><span className={"announcement-status "+(status==="ACTIVE"?"enabled":"disabled")}>{status}</span>{changed&&<span className="announcement-draft-badge">UNPUBLISHED</span>}<code>{c.id}</code></div><strong>Priority {c.priority}</strong></div>
+    <div className="seasonal-cc-summary"><div><span>START · MONTENEGRO</span><strong>{formatDate(c.startsAt)}</strong></div><div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(c.endsAt)}</strong></div><div><span>STANDARD / PROMO</span><strong>{c.standardMs/1000}s / {c.greetingMs/1000}s</strong></div><div><span>ACTION</span><strong>{c.action||"none"}</strong></div></div>
+    <div className="seasonal-cc-previews">{["sr","en"].map(lang=><Preview key={lang} lang={lang} config={c} label={changed?"DRAFT COPY":"STOREFRONT COPY"}/>)}</div>
+    <div className="announcement-row-actions"><button disabled={!canEdit} onClick={onEdit}>Edit campaign</button></div>
+  </article>;
+}
+
 export default function SeasonalCtaManager() {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(() => structuredClone(SEASONAL_GREETING));
-  const audit = useMemo(() => auditSeasonalGreeting(draft), [draft]);
-  const [live, setLive] = useState(SEASONAL_GREETING);
+  const [originalId,setOriginalId]=useState(null);
+  const [draft, setDraft] = useState(null);
+  const audit = useMemo(() => auditSeasonalGreeting(draft || {}), [draft]);
+  const [live, setLive] = useState(()=>auditSeasonalCampaigns(SEASONAL_GREETING).payload);
   const [row, setRow] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [applyAvailable, setApplyAvailable] = useState(false);
@@ -50,12 +61,12 @@ export default function SeasonalCtaManager() {
   const [error, setError] = useState("");
   const refresh = async () => {
     const result = await api("read");
-    setLive(result.live); setRow(result.row || null); setLoaded(true); setApplyAvailable(result.apply_available === true);
+    setLive(auditSeasonalCampaigns(result.live).payload); setRow(result.row || null); setLoaded(true); setApplyAvailable(result.apply_available === true);
   };
   useEffect(() => {
     let cancelled = false;
     api("read").then(result => {
-      if (!cancelled) { setLive(result.live); setRow(result.row || null); setLoaded(true); setApplyAvailable(result.apply_available === true); }
+      if (!cancelled) { setLive(auditSeasonalCampaigns(result.live).payload); setRow(result.row || null); setLoaded(true); setApplyAvailable(result.apply_available === true); }
     }).catch(e => { if (!cancelled) setError(e.message); });
     return () => { cancelled = true; };
   }, []);
@@ -76,35 +87,36 @@ export default function SeasonalCtaManager() {
     if (popup) { popup.opener = null; popup.location.href = result.preview_url; }
     else window.open(result.preview_url, "_blank", "noopener,noreferrer");
   };
-  const working = row && !row.merged_at ? row.payload : live;
+  const working = row && !row.merged_at ? auditSeasonalCampaigns(row.payload).payload : live;
+  const collection = working.campaigns;
+  const liveIds = new Map(live.campaigns.map(c=>[c.id,c]));
   const locked = Boolean(row?.apply_pr_number && !row?.merged_at);
-  const status = campaignStatus(live);
+  const activeCount=live.campaigns.filter(c=>campaignStatus(c)==="ACTIVE").length;
+  const duplicate=editing&&collection.some(c=>c.id===audit.payload.id&&c.id!==originalId);
+  const priorityValid=Number.isInteger(draft?.priority)&&draft.priority>=0&&draft.priority<=999;
+  const canEdit=loaded&&!busy&&!locked;
+  const saveCampaign=()=>{
+    const next={...audit.payload,priority:draft.priority};
+    const campaigns=originalId?collection.map(c=>c.id===originalId?next:c):[...collection,next];
+    return run("save",{payload:{version:2,campaigns},revision:row?.updated_at||null});
+  };
   const setField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
   const setCopy = (lang, key, value) => setDraft(current => ({ ...current, copy: { ...current.copy, [lang]: { ...current.copy[lang], [key]: value } } }));
-  const startEdit = () => { setDraft(structuredClone(working)); setEditing(true); };
+  const startEdit = campaign => { setOriginalId(campaign.id);setDraft(structuredClone(campaign));setEditing(true); };
+  const startNew=()=>{setOriginalId(null);setDraft({id:"",enabled:true,priority:10,startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+7*86400000).toISOString(),standardMs:10000,greetingMs:6000,action:"none",copy:{sr:{title:"",subtitle:""},en:{title:"",subtitle:""}}});setEditing(true);};
   return <section className="seasonal-cc-panel">
-    <div className="announcement-section-head"><div><span>SEASONAL COMMUNICATION</span><h2>Sticky CTA</h2></div><div className="announcement-head-actions"><span className={"announcement-status " + (status === "ACTIVE" ? "enabled" : "disabled")}>{status}</span>{!editing && <button disabled={!loaded || Boolean(busy) || locked} onClick={startEdit}>Edit settings</button>}</div></div>
+    <div className="announcement-section-head"><div><span>CAMPAIGN MANAGEMENT</span><h2>Sticky CTA campaigns</h2></div><div className="announcement-head-actions">{!editing&&<button disabled={!canEdit} onClick={startNew}>+ New campaign</button>}</div></div>
     <div className="seasonal-cc-body">
-      <div className="seasonal-cc-summary">
-        <div><span>CAMPAIGN · {applyAvailable ? "MAIN CONFIG" : "PREVIEW CONFIG"}</span><strong>{live.id}</strong></div>
-        <div><span>START · MONTENEGRO</span><strong>{formatDate(live.startsAt)}</strong></div>
-        <div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(live.endsAt)}</strong></div>
-        <div><span>STANDARD / SEASONAL</span><strong>{live.standardMs / 1000}s / {live.greetingMs / 1000}s</strong></div>
-      </div>
-      {row && !row.merged_at && <div className="seasonal-cc-draft-summary">
-        <div className="seasonal-cc-draft-heading"><strong>SAVED DRAFT · {row.review_status.toUpperCase()}</strong><span>Not published</span></div>
-        <div className="seasonal-cc-summary">
-          <div><span>CAMPAIGN / STATUS</span><strong>{row.payload.id} · {row.payload.enabled ? "Enabled" : "Disabled"}</strong></div>
-          <div><span>START · MONTENEGRO</span><strong>{formatDate(row.payload.startsAt)}</strong></div>
-          <div><span>EXPIRY · MONTENEGRO</span><strong>{formatDate(row.payload.endsAt)}</strong></div>
-          <div><span>STANDARD / SEASONAL</span><strong>{row.payload.standardMs / 1000}s / {row.payload.greetingMs / 1000}s</strong></div>
-        </div>
-      </div>}
+      <div className="seasonal-cc-summary"><div><span>CAMPAIGNS</span><strong>{collection.length}</strong></div><div><span>LIVE ACTIVE</span><strong>{activeCount}</strong></div><div><span>PENDING CHANGESET</span><strong>{row&&!row.merged_at?"1":"0"}</strong></div><div><span>SOURCE</span><strong>{applyAvailable?"MAIN CONFIG":"READ-ONLY PREVIEW"}</strong></div></div>
+      {row&&!row.merged_at&&<p className="seasonal-cc-note">Saved collection draft · {row.review_status.toUpperCase()} · not published. All changes publish together.</p>}
+      {!editing&&collection.filter(c=>campaignStatus(c)!=="EXPIRED"&&c.enabled).map(c=><CampaignCard key={c.id} campaign={c} live={liveIds.get(c.id)} canEdit={canEdit} onEdit={()=>startEdit(c)}/>)}
+      {!editing&&<details className="seasonal-cc-history"><summary>Campaign history / disabled campaigns</summary>{collection.filter(c=>campaignStatus(c)==="EXPIRED"||!c.enabled).map(c=><CampaignCard key={c.id} campaign={c} live={liveIds.get(c.id)} canEdit={canEdit} onEdit={()=>startEdit(c)}/>)}<p><a href="https://github.com/hazardno-dot/playnice-site/commits/main/playnice-site/src/features/seasonal-greeting/seasonalGreeting.generated.js" target="_blank" rel="noreferrer">Published configuration history</a></p>{row?.merged_at&&row.apply_pr_number&&<p><a href={"https://github.com/hazardno-dot/playnice-site/pull/"+row.apply_pr_number} target="_blank" rel="noreferrer">Last merged PR #{row.apply_pr_number}</a></p>}</details>}
       {editing && <div className="seasonal-cc-editor">
-        <div className={"announcement-editor-validation " + (audit.errors.length ? "blocked" : "ok")} aria-live="polite"><strong>{audit.errors.length ? "VALIDATION BLOCKED" : "VALIDATION PASSED"}</strong><span>{audit.errors.length ? audit.errors.join(" · ") : "Bilingual copy, dates and rotation are valid."}</span></div>
+        <div className={"announcement-editor-validation " + (audit.errors.length || duplicate || !priorityValid ? "blocked" : "ok")} aria-live="polite"><strong>{audit.errors.length || duplicate || !priorityValid ? "VALIDATION BLOCKED" : "VALIDATION PASSED"}</strong><span>{[...audit.errors,...(duplicate?["Duplicate campaign ID."]:[]),...(!priorityValid?["Priority must be 0–999."]:[])].join(" · ") || "Bilingual copy, dates and rotation are valid."}</span></div>
         <div className="announcement-editor-grid">
+          <label><span>Priority</span><input type="number" min="0" max="999" step="1" value={draft.priority} onChange={e=>setField("priority",Number(e.target.value))}/></label>
           <label><span>Promotional action</span><select value={draft.action || "none"} onChange={e => setField("action", e.target.value)}>{SEASONAL_CTA_ACTIONS.map(action => <option key={action} value={action}>{action}</option>)}</select></label>
-          <label><span>Campaign ID</span><input value={draft.id} onChange={e => setField("id", e.target.value)} /></label>
+          <label><span>Campaign ID</span><input value={draft.id} disabled={originalId!==null} onChange={e => setField("id", e.target.value)} /></label>
           <label className="announcement-enabled-field"><input type="checkbox" checked={draft.enabled} onChange={e => setField("enabled", e.target.checked)} /><span>Enabled</span></label>
           <label><span>Start · ISO with timezone</span><input value={draft.startsAt} onChange={e => setField("startsAt", e.target.value)} placeholder="2027-01-01T00:00:00+01:00" /></label>
           <label><span>Expiry · ISO with timezone</span><input value={draft.endsAt} onChange={e => setField("endsAt", e.target.value)} placeholder="2027-01-04T00:00:00+01:00" /></label>
@@ -112,13 +124,13 @@ export default function SeasonalCtaManager() {
           <label><span>Seasonal message · seconds</span><input type="number" min="3" max="15" step="1" value={draft.greetingMs / 1000} onChange={e => setField("greetingMs", Number(e.target.value) * 1000)} /></label>
           {["sr","en"].flatMap(lang => ["title","subtitle"].map(key => <label key={lang + key}><span>{lang.toUpperCase()} {key} · {[...draft.copy[lang][key]].length}/25</span><input value={draft.copy[lang][key]} onChange={e => setCopy(lang,key,e.target.value)} /></label>))}
         </div>
-        <div className="announcement-editor-actions"><button disabled={Boolean(busy)} onClick={() => setEditing(false)}>Cancel</button><button className="primary" disabled={Boolean(busy) || audit.errors.length > 0 || !loaded} onClick={() => run("save", { payload: audit.payload, revision: row?.updated_at || null })}>{busy === "save" ? "Saving…" : "Save draft"}</button></div>
+        <div className="announcement-editor-actions"><button disabled={Boolean(busy)} onClick={() => setEditing(false)}>Cancel</button><button className="primary" disabled={Boolean(busy) || audit.errors.length > 0 || duplicate || !priorityValid || !applyAvailable || !loaded} onClick={saveCampaign}>{busy === "save" ? "Saving…" : "Save draft"}</button></div>
         <p className="seasonal-cc-note">Draft only. Storefront changes require approval, Preview verification and explicit merge.</p>
       </div>}
-      {loaded && !applyAvailable && <p className="seasonal-cc-note" role="status">Preview setup: draft and approval testing available. Prepare and Apply unlock after the configuration is installed on main.</p>}
+      {loaded && !applyAvailable && <p className="seasonal-cc-note" role="status">Preview is read-only. Edit and inspect unsaved copy; saving and publishing are available from production Control Center.</p>}
       {error && <div className="announcement-error" role="alert">{error} <button disabled={Boolean(busy)} onClick={() => run("read")}>Reload</button></div>}
-      {!editing && row && <div className="seasonal-cc-workflow">
-        <div className="announcement-row-top"><div><span className="announcement-draft-badge">{row.merged_at ? "MERGED" : row.preview_verified_at ? "VERIFIED" : row.apply_pr_number ? "PR CREATED" : row.prepared_at ? "PREPARED" : row.review_status.toUpperCase()}</span><code>{row.payload.id}</code></div></div>
+      {!editing && row && !row.merged_at && applyAvailable && <div className="seasonal-cc-workflow">
+        <div className="announcement-row-top"><div><span className="announcement-draft-badge">{row.merged_at ? "MERGED" : row.preview_verified_at ? "VERIFIED" : row.apply_pr_number ? "PR CREATED" : row.prepared_at ? "PREPARED" : row.review_status.toUpperCase()}</span><code>Campaign collection</code></div></div>
         <div className="announcement-row-actions">
           {!row.merged_at && !locked && row.review_status === "draft" && <button className="workflow" disabled={Boolean(busy)} onClick={() => run("ready")}>Mark ready</button>}
           {!row.merged_at && !locked && row.review_status === "ready" && <button className="workflow primary" disabled={Boolean(busy)} onClick={() => run("approve")}>Approve</button>}
@@ -133,8 +145,8 @@ export default function SeasonalCtaManager() {
         </div>
         {busy && <p className="seasonal-cc-note" role="status">Working: {busy}…</p>}
       </div>}
-      <div className="seasonal-cc-previews">{["sr","en"].map(lang => <Preview key={lang} lang={lang} config={editing ? audit.payload : working} label={editing ? "UNSAVED COPY PREVIEW" : row && !row.merged_at ? "DRAFT COPY PREVIEW" : "STOREFRONT COPY"} />)}</div>
-      <p className="seasonal-cc-note">One seasonal campaign at a time. The promotional destination applies only while promotional copy is visible. Checkout and saved selection take priority. The separate Le Journal link stays unchanged. Expiry restores standard CTA.</p>
+      {editing&&<div className="seasonal-cc-previews">{["sr","en"].map(lang=><Preview key={lang} lang={lang} config={audit.payload} label="UNSAVED COPY PREVIEW"/>)}</div>}
+      <p className="seasonal-cc-note">Lower priority numbers rotate first. Standard CTA precedes each promotion. Checkout and saved selection take priority. Expired campaigns remain in history. The separate Le Journal link stays unchanged.</p>
     </div>
   </section>;
 }

@@ -1,4 +1,4 @@
-import { auditSeasonalGreeting, parseSeasonalGreeting, renderSeasonalGreeting } from "../../playnice-site/src/features/seasonal-greeting/seasonalGreetingContract.mjs";
+import { auditSeasonalCampaigns, parseSeasonalCampaigns, renderSeasonalCampaigns } from "../../playnice-site/src/features/seasonal-greeting/seasonalGreetingContract.mjs";
 import { randomUUID } from "node:crypto";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -84,7 +84,7 @@ const draftPath = "/rest/v1/seasonal_cta_drafts?draft_key=eq." + KEY;
 const fail = (message, status = 409) => { const e = new Error(message); e.status = status; throw e; };
 const stamp = () => new Date().toISOString();
 const reset = { review_status:"draft", approved_payload:null, reviewed_at:null, reviewed_by:null, baseline_snapshot:null, prepared_at:null, prepared_by:null, apply_branch:null, apply_pr_number:null, apply_created_at:null, apply_created_by:null, preview_verified_at:null, preview_verified_by:null, verified_head_sha:null, merged_at:null, merged_by:null, merged_commit_sha:null };
-function canonical(value) { const result = auditSeasonalGreeting(value); if (result.errors.length) fail(result.errors.join(" "),400); return result.payload; }
+function canonical(value) { const result = auditSeasonalCampaigns(value); if (result.errors.length) fail(result.errors.join(" "),400); return result.payload; }
 const same = (a,b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 async function db(path, token, options = {}) {
   const response = await supabaseFetch(path,token,options);
@@ -100,7 +100,7 @@ async function patch(token,row,fields) {
 }
 async function source(ref="main") {
   const file = await github(root+"/contents/"+CONFIG_PATH+"?ref="+encodeURIComponent(ref));
-  return { sha:file.sha, live:parseSeasonalGreeting(Buffer.from(file.content,"base64").toString("utf8")) };
+  return { sha:file.sha, live:parseSeasonalCampaigns(Buffer.from(file.content,"base64").toString("utf8")) };
 }
 function approved(row) {
   if (row?.review_status !== "approved" || !row.approved_payload || !same(row.payload,row.approved_payload)) fail("Approval does not match draft.");
@@ -139,7 +139,7 @@ export default async function handler(req,res) {
     const {token,user}=auth, action=req.body?.action;
     const row=await load(token);
     if(action==="read") {
-      try { return json(res,200,{live:(await source()).live,row,apply_available:true}); }
+      try { return json(res,200,{live:(await source()).live,row,apply_available:process.env.VERCEL_ENV!=="preview"}); }
       catch(e) {
         if(e.status!==404 || process.env.VERCEL_ENV!=="preview") throw e;
         const previewSha=process.env.VERCEL_GIT_COMMIT_SHA;
@@ -147,6 +147,7 @@ export default async function handler(req,res) {
         return json(res,200,{live:(await source(previewSha)).live,row,apply_available:false});
       }
     }
+    if(process.env.VERCEL_ENV==="preview") fail("Preview is read-only. Save and publish from production Control Center.");
     const locked=Boolean(row?.apply_pr_number && !row.merged_at);
     if(action==="save") {
       if(locked) fail("Existing PR must be resolved first.");
@@ -184,8 +185,8 @@ export default async function handler(req,res) {
       await github(root+"/git/refs",{method:"POST",body:JSON.stringify({ref:"refs/heads/"+branch,sha:base})});
       let pr;
       try {
-        await github(root+"/contents/"+CONFIG_PATH,{method:"PUT",body:JSON.stringify({message:"Control Center seasonal CTA: "+desired.id,content:Buffer.from(renderSeasonalGreeting(desired)).toString("base64"),sha:main.sha,branch})});
-        pr=await github(root+"/pulls",{method:"POST",body:JSON.stringify({title:"Control Center seasonal CTA: "+desired.id,head:branch,base:"main",draft:true,body:"Controlled Apply. Changes only generated seasonal CTA config. Explicit Preview verification required."})});
+        await github(root+"/contents/"+CONFIG_PATH,{method:"PUT",body:JSON.stringify({message:"Control Center seasonal CTA: "+"campaign collection",content:Buffer.from(renderSeasonalCampaigns(desired)).toString("base64"),sha:main.sha,branch})});
+        pr=await github(root+"/pulls",{method:"POST",body:JSON.stringify({title:"Control Center seasonal CTA: "+"campaign collection",head:branch,base:"main",draft:true,body:"Controlled Apply. Changes only generated seasonal CTA config. Explicit Preview verification required."})});
         await patch(token,row,{apply_branch:branch,apply_pr_number:pr.number,apply_created_at:stamp(),apply_created_by:user.id});
       } catch(e) {
         if(pr) await github(root+"/pulls/"+pr.number,{method:"PATCH",body:JSON.stringify({state:"closed"})}).catch(()=>{});

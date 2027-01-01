@@ -51,3 +51,60 @@ export function parseSeasonalGreeting(source) {
   if (errors.length) throw new Error(errors.join(" "));
   return payload;
 }
+
+
+// V2 keeps the legacy single-campaign file readable; publishing writes the whole collection.
+export function auditSeasonalCampaigns(value) {
+  const errors = [];
+  const list = Array.isArray(value?.campaigns) ? value.campaigns : value?.id ? [value] : [];
+  if (!Array.isArray(value?.campaigns) && !value?.id) errors.push("Campaign collection is required.");
+  if (Array.isArray(value?.campaigns) && value.version !== 2) errors.push("Unsupported campaign collection version.");
+  if (list.length > 100) errors.push("Maximum 100 campaigns.");
+  const ids = new Set();
+  const campaigns = list.map(item => {
+    const result = auditSeasonalGreeting(item || {});
+    errors.push(...result.errors.map(error => (result.payload.id || "Campaign") + ": " + error));
+    const priority = item?.priority ?? 10;
+    if (!Number.isInteger(priority) || priority < 0 || priority > 999) errors.push("Priority must be an integer from 0 to 999.");
+    if (ids.has(result.payload.id)) errors.push("Duplicate campaign ID: " + result.payload.id);
+    ids.add(result.payload.id);
+    return {...result.payload, priority};
+  }).sort((a,b) => a.priority-b.priority || a.id.localeCompare(b.id));
+  return {payload:{version:2,campaigns},errors};
+}
+export function parseSeasonalCampaigns(source) {
+  const prefix = "export const SEASONAL_GREETING = ";
+  const text = source.trim();
+  if (!text.startsWith(prefix) || !text.endsWith(";")) throw new Error("Unexpected seasonal config format.");
+  const result = auditSeasonalCampaigns(JSON.parse(text.slice(prefix.length,-1)));
+  if(result.errors.length) throw new Error(result.errors.join(" "));
+  return result.payload;
+}
+export function renderSeasonalCampaigns(value) {
+  const {payload,errors}=auditSeasonalCampaigns(value);
+  if(errors.length) throw new Error(errors.join(" "));
+  return "export const SEASONAL_GREETING = " + JSON.stringify(payload,null,2) + ";\n";
+}
+// Every campaign gets its own standard phase followed by its promotional phase.
+// Priority determines order, not starvation. Recalculate at schedule boundaries.
+export function resolveCampaignPhase(value, now, started, globalVoicesAvailable=true) {
+  const {payload,errors}=auditSeasonalCampaigns(value);
+  if(errors.length || !Number.isFinite(now) || !Number.isFinite(started)) return {campaign:null,nextMs:null};
+  const eligible=payload.campaigns.filter(c=>c.enabled&&(c.action!=="openGlobalVoices"||globalVoicesAvailable));
+  const boundaries=eligible.flatMap(c=>[Date.parse(c.startsAt),Date.parse(c.endsAt)]);
+  const nextBoundary=Math.min(Infinity,...boundaries.filter(t=>t>now));
+  const active=eligible.filter(c=>Date.parse(c.startsAt)<=now&&now<Date.parse(c.endsAt));
+  const anchor=Math.max(started,...boundaries.filter(t=>t<=now));
+  const cycle=active.reduce((sum,c)=>sum+c.standardMs+c.greetingMs,0);
+  if(!cycle) return {campaign:null,nextMs:Number.isFinite(nextBoundary)?nextBoundary-now:null};
+  let phase=Math.max(0,now-anchor)%cycle;
+  for(const c of active){
+    const length=c.standardMs+c.greetingMs;
+    if(phase<length){
+      const standard=phase<c.standardMs;
+      return {campaign:standard?null:c,nextMs:Math.min((standard?c.standardMs:length)-phase,nextBoundary-now)};
+    }
+    phase-=length;
+  }
+  return {campaign:null,nextMs:null};
+}
