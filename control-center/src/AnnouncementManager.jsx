@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ANNOUNCEMENT_ITEMS } from "@shop/data/announcementConfig.generated.js";
 import { products } from "@shop/data/products/index.js";
@@ -20,9 +20,13 @@ function AnnouncementPreview({ item, lang }) {
 
 function AnnouncementEditor({ initial, isNew, existingIds, saving, onCancel, onSave }) {
   const [draft, setDraft] = useState(() => normalizeAnnouncementDraft(initial));
+  const editorRef = useRef(null);
+  useLayoutEffect(() => {
+    editorRef.current?.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+  }, []);
   const audit = useMemo(() => auditAnnouncementDraft(draft, existingIds, isNew ? "" : initial.id), [draft, existingIds, initial.id, isNew]);
   const setText = (lang, value) => setDraft((current) => ({ ...current, text: { ...current.text, [lang]: value } }));
-  return <div className="announcement-editor">
+  return <div ref={editorRef} className="announcement-editor" style={{ scrollMarginTop: "112px" }}>
     <div className="announcement-editor-head">
       <div><span>ANNOUNCEMENT / DRAFT EDITOR</span><h2>{draft.id || "New announcement"}</h2><p>Supabase draft only · storefront generated config remains unchanged.</p></div>
       <div className="announcement-editor-actions"><button onClick={onCancel} disabled={saving}>Cancel</button><button className="primary" onClick={() => onSave(audit.payload)} disabled={saving || audit.errors.length > 0}>{saving ? "Saving…" : audit.errors.length ? "Fix validation" : "Save draft"}</button></div>
