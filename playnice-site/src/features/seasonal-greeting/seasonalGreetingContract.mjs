@@ -1,4 +1,5 @@
 // Shared by storefront, Control Center and controlled publish endpoint.
+export const SEASONAL_CTA_ACTIONS = ["none","openShop","openGlobalVoices","openExhibition","openJournal","openCommunity"];
 export function auditSeasonalGreeting(value = {}) {
   const errors = [];
   const id = typeof value.id === "string" ? value.id.trim() : "";
@@ -29,7 +30,10 @@ export function auditSeasonalGreeting(value = {}) {
       copy[lang][key] = text;
     }
   }
-  return { payload: { id, enabled, ...dates, ...timings, copy }, errors };
+  const action = value.action ?? "none";
+  if (!SEASONAL_CTA_ACTIONS.includes(action)) errors.push("Unsupported seasonal CTA action.");
+  // Keep legacy generated configurations byte-for-byte compatible.
+  return { payload: { id, enabled, ...dates, ...timings, copy, ...(action === "none" ? {} : { action }) }, errors };
 }
 
 export function renderSeasonalGreeting(value) {

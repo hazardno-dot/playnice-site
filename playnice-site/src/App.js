@@ -2,6 +2,7 @@ import { productDisplayImage, fallbackProductImage, productCardImageSources, fal
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import "./App.css";
 import SeasonalGreeting from "./features/seasonal-greeting/SeasonalGreeting";
+import { SEASONAL_GREETING } from "./features/seasonal-greeting/seasonalGreetingConfig";
 import { isValidCheckoutEmail } from "./lib/checkoutEmailValidation";
 import HeaderNext, { CartIcon } from "./features/header/HeaderNext";
 import FragranceVoiceDictation from "./features/discovery/FragranceVoiceDictation";
@@ -2338,6 +2339,13 @@ const handleAnnouncementItemClick = (item) => {
     goToShop();
     return;
   }
+  if (item?.action === "openGlobalVoices") {
+    if (gvNavigationEnabled) switchView("global-voices");
+    return;
+  }
+  if (item?.action === "openExhibition") { switchView("exhibition"); return; }
+  if (item?.action === "openJournal") { handleJournalOpen(); return; }
+  if (item?.action === "openCommunity") { goToHomeSection(".community-requests-section"); return; }
 
   if (item?.action === "openLatestJournalArticle") {
     if (!latestJournalArticle) return;
@@ -5526,7 +5534,7 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
                       loading="lazy"
                     />
                   </a>
-                ) : item.action ? (
+                ) : item.action && item.action !== "none" && (item.action !== "openGlobalVoices" || gvNavigationEnabled) ? (
                   <button
                     type="button"
                     className={`${itemClassName} announcement-action`}
@@ -9600,14 +9608,15 @@ const DeliveryReturnsMini = ({ surface = "footer" }) => {
       {showStickyCta && (
         <div className="sticky-cta-shell">
          <div className="sticky-cta-button">
-      <button
-        type="button"
-        className="sticky-cta-main"
-        aria-label={stickyCtaData.label + " — " + stickyCtaData.sublabel}
+      <SeasonalGreeting
+        lang={lang}
+        label={stickyCtaData.label}
+        sublabel={stickyCtaData.sublabel}
         onClick={stickyCtaData.onClick}
-      >
-        <SeasonalGreeting lang={lang} label={stickyCtaData.label} sublabel={stickyCtaData.sublabel} />
-      </button>
+        promotionAllowed={cartCount === 0 && !(wishlist.length > 0 && view === "shop")}
+        promotionDestinationAvailable={SEASONAL_GREETING.action !== "openGlobalVoices" || gvNavigationEnabled}
+        onPromotionClick={action => handleAnnouncementItemClick({ action })}
+      />
 
       <button
         type="button"

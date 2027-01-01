@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { SEASONAL_GREETING } from "@shop/features/seasonal-greeting/seasonalGreeting.generated.js";
-import { auditSeasonalGreeting } from "@shop/features/seasonal-greeting/seasonalGreetingContract.mjs";
+import { auditSeasonalGreeting, SEASONAL_CTA_ACTIONS } from "@shop/features/seasonal-greeting/seasonalGreetingContract.mjs";
 import "./seasonal-cta-manager.css";
 import { supabase } from "./supabase";
 
@@ -103,6 +103,7 @@ export default function SeasonalCtaManager() {
       {editing && <div className="seasonal-cc-editor">
         <div className={"announcement-editor-validation " + (audit.errors.length ? "blocked" : "ok")} aria-live="polite"><strong>{audit.errors.length ? "VALIDATION BLOCKED" : "VALIDATION PASSED"}</strong><span>{audit.errors.length ? audit.errors.join(" · ") : "Bilingual copy, dates and rotation are valid."}</span></div>
         <div className="announcement-editor-grid">
+          <label><span>Promotional action</span><select value={draft.action || "none"} onChange={e => setField("action", e.target.value)}>{SEASONAL_CTA_ACTIONS.map(action => <option key={action} value={action}>{action}</option>)}</select></label>
           <label><span>Campaign ID</span><input value={draft.id} onChange={e => setField("id", e.target.value)} /></label>
           <label className="announcement-enabled-field"><input type="checkbox" checked={draft.enabled} onChange={e => setField("enabled", e.target.checked)} /><span>Enabled</span></label>
           <label><span>Start · ISO with timezone</span><input value={draft.startsAt} onChange={e => setField("startsAt", e.target.value)} placeholder="2027-01-01T00:00:00+01:00" /></label>
@@ -133,7 +134,7 @@ export default function SeasonalCtaManager() {
         {busy && <p className="seasonal-cc-note" role="status">Working: {busy}…</p>}
       </div>}
       <div className="seasonal-cc-previews">{["sr","en"].map(lang => <Preview key={lang} lang={lang} config={editing ? audit.payload : working} label={editing ? "UNSAVED COPY PREVIEW" : row && !row.merged_at ? "DRAFT COPY PREVIEW" : "STOREFRONT COPY"} />)}</div>
-      <p className="seasonal-cc-note">One seasonal campaign at a time. The standard CTA action and Le Journal link remain unchanged. Expiry automatically restores standard copy.</p>
+      <p className="seasonal-cc-note">One seasonal campaign at a time. The promotional destination applies only while promotional copy is visible. Checkout and saved selection take priority. The separate Le Journal link stays unchanged. Expiry restores standard CTA.</p>
     </div>
   </section>;
 }

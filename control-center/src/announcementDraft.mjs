@@ -1,5 +1,5 @@
 export const ANNOUNCEMENT_TONES = ["default", "neutral", "new-shop", "journal", "success", "warning"];
-export const ANNOUNCEMENT_ACTIONS = ["none", "openProduct", "openShop"];
+export const ANNOUNCEMENT_ACTIONS = ["none","openProduct","openShop","openGlobalVoices","openExhibition","openJournal","openCommunity"];
 export const ANNOUNCEMENT_REVIEW_STATES = ["draft", "ready", "approved"];
 
 export function normalizeAnnouncementDraft(value = {}) {
@@ -24,6 +24,7 @@ export function normalizeAnnouncementDraft(value = {}) {
 export function auditAnnouncementDraft(value = {}, existingIds = [], originalId = "") {
   const payload = normalizeAnnouncementDraft(value);
   const errors = [];
+  if (value.action != null && !ANNOUNCEMENT_ACTIONS.includes(value.action)) errors.push("Unsupported Announcement action.");
   if (!payload.id) errors.push("Announcement ID is required.");
   if (payload.id && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(payload.id)) errors.push("Announcement ID must use lowercase kebab-case.");
   if (payload.id && payload.id !== originalId && existingIds.includes(payload.id)) errors.push("Announcement ID already exists.");
